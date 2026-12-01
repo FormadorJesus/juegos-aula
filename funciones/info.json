@@ -1,7 +1,11 @@
 {
   "titulo": "Misión Dominio: Navegación Cósmica",
+  "tipo": "especialista",
+  "especialidad": "Dominio de Funciones",
   "curso": "1.º Bachillerato · Dominio de Funciones",
+  "caracteristicas": ["1.º Bachillerato", "Modo Lápiz", "Mecánica Dedicada"],
   "descripcion": "Pilota una nave espacial pixel-art cruzando barreras de funciones por los puntos fuera del dominio o usando el Salto Hiperespacial cuando Dom(f) = ℝ.",
   "icono": "🛸",
+  "portada": "portada.js",
   "entrada": "index.html"
 }

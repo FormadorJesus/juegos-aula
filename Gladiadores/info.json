@@ -1,7 +1,11 @@
 {
   "titulo": "Coliseo Matemático — Duelo de Gladiadores",
-  "curso": "1º ESO – 2º Bachillerato · Multi-tema",
+  "tipo": "normal",
+  "curso": "1.º ESO – 2.º Bachillerato · Multitema",
+  "participantes": "2 gladiadores",
+  "caracteristicas": ["Pixel Art 16-bit", "Multitema", "Personalizable"],
   "descripcion": "Duelo por turnos en el Coliseo Romano con sprites Pixel Art 16-bit personalizables, exportación GIF transparente y selector de temas y cursos.",
   "icono": "⚔️",
+  "portada": "portada.js",
   "entrada": "index.html"
 }

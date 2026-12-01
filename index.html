@@ -3,224 +3,747 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aula Interactiva · Lanzador de Juegos</title>
+  <meta name="description" content="Lanzador de juegos educativos de matemáticas para el aula con portadas dinámicas en Pixel Art 16-bit, divididos en Juegos Normales y Juegos de Especialista." />
+  <title>Aula Interactiva · Juegos de Matemáticas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #12101d;
-      --card: #1e1b2e;
-      --border: #3c345c;
-      --gold: #f1c40f;
-      --text: #f4f1ea;
-      --muted: #b3acc7;
+      --bg: #0b1220;
+      --surface: #121c30;
+      --card: #162238;
+      --inset: #0d1626;
+      --border: rgba(148, 163, 184, 0.24);
+      --border-strong: rgba(148, 163, 184, 0.44);
+      --gold: #f59e0b;
+      --gold-bright: #fde047;
+      --sky: #0ea5e9;
+      --emerald: #10b981;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: radial-gradient(circle at top, #241e38 0%, var(--bg) 75%);
+      font-family: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at 50% -12%, #182b4b 0%, var(--bg) 68%);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px 18px 40px;
+      padding: 24px 18px 54px;
+      line-height: 1.45;
     }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    /* CABECERA */
     header {
-      max-width: 1180px;
-      margin: 0 auto 24px;
-      text-align: center;
-    }
-    h1 { color: var(--gold); font-size: clamp(1.8rem, 3.2vw, 2.6rem); }
-    header p { color: var(--muted); margin-top: 6px; font-size: 1.05rem; }
-    .toolbar {
-      max-width: 1180px;
-      margin: 0 auto 20px;
+      background: linear-gradient(135deg, #132138 0%, #0e182a 100%);
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 24px;
+      margin-bottom: 22px;
       display: flex;
-      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
       flex-wrap: wrap;
-      justify-content: center;
+      box-shadow: 0 14px 36px rgba(3, 7, 18, 0.45);
     }
-    input[type="search"] {
+
+    .header-copy h1 {
+      font-family: 'Press Start 2P', monospace;
+      color: var(--gold-bright);
+      font-size: clamp(1rem, 2.1vw, 1.45rem);
+      line-height: 1.5;
+      letter-spacing: 0.03em;
+    }
+
+    .header-copy p {
+      color: var(--muted);
+      margin-top: 7px;
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
       background: var(--card);
       color: var(--text);
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border-strong);
       border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 1.05rem;
-      width: min(420px, 100%);
-    }
-    button.btn-refresh {
-      background: #2b2640;
-      color: var(--gold);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 18px;
-      font-size: 1rem;
-      font-weight: 800;
+      padding: 10px 15px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
     }
+
+    .action-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--gold);
+      background: #1d2d4a;
+    }
+
+    .action-btn.fs {
+      border-color: rgba(14, 165, 233, 0.55);
+      color: #bae6fd;
+    }
+
+    /* BARRA DE FILTROS Y BÚSQUEDA */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-tab {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.14s ease;
+    }
+
+    .filter-tab:hover {
+      border-color: var(--sky);
+      color: var(--text);
+    }
+
+    .filter-tab.active {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.28);
+    }
+
+    .tab-count {
+      background: rgba(15, 23, 42, 0.55);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    input[type="search"] {
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 600;
+      width: min(360px, 100%);
+    }
+
+    input[type="search"]:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    /* SECCIONES POR TIPO DE JUEGO */
+    .catalog-section {
+      margin-bottom: 34px;
+    }
+
+    .catalog-section.hidden {
+      display: none;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(0.86rem, 1.45vw, 1.06rem);
+      color: var(--gold-bright);
+    }
+
+    .section-title.specialist { color: #38bdf8; }
+    .section-title.tools { color: #34d399; }
+
+    .section-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(253, 224, 71, 0.4);
+      color: var(--gold-bright);
+    }
+
+    .section-badge.specialist {
+      background: rgba(14, 165, 233, 0.16);
+      border-color: rgba(56, 189, 248, 0.42);
+      color: #7dd3fc;
+    }
+
+    .section-badge.tools {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.42);
+      color: #6ee7b7;
+    }
+
+    .section-desc {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-top: 6px;
+      max-width: 78ch;
+    }
+
+    /* REJILLA DE PORTADAS PIXEL ART 16-BIT A TARJETA COMPLETA */
     .grid {
-      max-width: 1180px;
-      margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 18px;
     }
+
+    .grid.tools-grid {
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    }
+
     .game-card {
-      background: var(--card);
-      border: 3px solid var(--border);
+      position: relative;
+      display: block;
+      aspect-ratio: 16 / 10;
       border-radius: 18px;
-      padding: 20px;
+      overflow: hidden;
+      border: 2.5px solid var(--border-strong);
+      background: #070d1a;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 12px 28px rgba(3, 7, 18, 0.48);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .game-card:hover,
+    .game-card:focus-visible {
+      transform: translateY(-5px) scale(1.012);
+      border-color: var(--gold-bright);
+      box-shadow: 0 18px 38px rgba(245, 158, 11, 0.26), 0 0 0 2px rgba(253, 224, 71, 0.25);
+      outline: none;
+    }
+
+    .game-card.specialist:hover,
+    .game-card.specialist:focus-visible {
+      border-color: #38bdf8;
+      box-shadow: 0 18px 38px rgba(14, 165, 233, 0.28), 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .game-card.tool:hover,
+    .game-card.tool:focus-visible {
+      border-color: #34d399;
+      box-shadow: 0 18px 38px rgba(16, 185, 129, 0.26), 0 0 0 2px rgba(52, 211, 153, 0.25);
+    }
+
+    .card-pixel-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Marco mínimo inferior de una sola línea para dejar libre toda la escena pixel-art */
+    .card-overlay {
+      position: absolute;
+      inset: 0;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
-      text-decoration: none;
-      color: inherit;
-      transition: transform 0.14s, border-color 0.14s;
+      padding: 8px 10px;
+      background: linear-gradient(
+        180deg,
+        rgba(7, 13, 26, 0.16) 0%,
+        rgba(7, 13, 26, 0) 24%,
+        rgba(7, 13, 26, 0) 74%,
+        rgba(7, 13, 26, 0.88) 100%
+      );
+      pointer-events: none;
     }
-    .game-card:hover, .game-card:focus-visible {
-      transform: translateY(-4px);
-      border-color: var(--gold);
-      outline: none;
+
+    .card-top-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+      gap: 6px;
     }
-    .card-top { display: flex; align-items: center; gap: 12px; }
-    .card-icon { font-size: 2.4rem; }
-    .card-title { font-size: 1.25rem; font-weight: 900; color: var(--gold); }
-    .card-tag {
-      display: inline-block;
-      margin-top: 4px;
-      background: #2d2745;
-      color: #a9dfbf;
-      padding: 3px 10px;
-      border-radius: 20px;
-      font-size: 0.82rem;
-      font-weight: 700;
+
+    .card-pill {
+      background: rgba(7, 13, 26, 0.68);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      color: var(--gold-bright);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
     }
-    .card-desc { color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
-    .card-cta {
-      background: linear-gradient(135deg, #f1c40f, #e67e22);
-      color: #161322;
-      text-align: center;
-      padding: 11px;
-      border-radius: 12px;
-      font-weight: 900;
-      font-size: 1rem;
+
+    .game-card.specialist .card-pill {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
     }
+
+    .game-card.tool .card-pill {
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+
+    .card-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-family: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+      font-size: 0.96rem;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(7, 13, 26, 0.95);
+    }
+
+    .card-play-badge {
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #111827;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateX(4px);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .game-card.specialist .card-play-badge {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #ffffff;
+    }
+
+    .game-card.tool .card-play-badge {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+    }
+
+    .game-card:hover .card-play-badge,
+    .game-card:focus-visible .card-play-badge {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
     .status {
       text-align: center;
       color: var(--muted);
-      font-size: 1.1rem;
-      padding: 30px;
+      font-size: 1.05rem;
+      padding: 34px 16px;
+      background: var(--surface);
+      border: 1.5px dashed var(--border);
+      border-radius: 16px;
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>🎮 Actividades Interactivas de Aula</h1>
-    <p>Toca una actividad para abrirla en la pizarra digital</p>
-  </header>
+  <div class="container">
+    <header>
+      <div class="header-copy">
+        <h1>ACTIVIDADES DE AULA</h1>
+        <p>Toca cualquier portada animada 16-bit para abrirla en la pizarra digital</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh" class="action-btn" type="button">🔄 Actualizar</button>
+        <button id="btn-fullscreen" class="action-btn fs" type="button">⛶ Pantalla completa</button>
+      </div>
+    </header>
 
-  <div class="toolbar" role="search">
-    <input id="search-input" type="search" placeholder="Buscar actividad o curso..." aria-label="Buscar actividad" />
-    <button id="btn-refresh" class="btn-refresh" type="button">🔄 Actualizar lista</button>
+    <div class="toolbar" role="search">
+      <div class="filter-tabs" role="tablist" aria-label="Filtrar por tipo de juego">
+        <button type="button" class="filter-tab active" data-filter="todos">
+          Todos <span id="count-todos" class="tab-count">0</span>
+        </button>
+        <button type="button" class="filter-tab" data-filter="normal">
+          🎮 Juegos Normales <span id="count-normal" class="tab-count">0</span>
+        </button>
+        <button type="button" class="filter-tab" data-filter="especialista">
+          🎯 Especialista <span id="count-especialista" class="tab-count">0</span>
+        </button>
+      </div>
+
+      <input id="search-input" type="search" placeholder="Buscar juego, tema o curso..." aria-label="Buscar actividad" />
+    </div>
+
+    <div id="status-msg" class="status">Cargando portadas dinámicas del repositorio...</div>
+
+    <!-- SECCIÓN 1: JUEGOS NORMALES -->
+    <section id="sec-normal" class="catalog-section hidden" aria-labelledby="title-normal">
+      <div class="section-header">
+        <div>
+          <div class="section-title-row">
+            <h2 id="title-normal" class="section-title">🎮 JUEGOS NORMALES</h2>
+            <span class="section-badge">Pixel Art 16-Bit · Multitema</span>
+          </div>
+          <p class="section-desc">
+            Juegos generales de aula con pixel art 16-bit animado, fondos variados, selector de ejercicios y curso, pantalla completa y participantes personalizables.
+          </p>
+        </div>
+      </div>
+      <div id="grid-normal" class="grid"></div>
+    </section>
+
+    <!-- SECCIÓN 2: JUEGOS DE ESPECIALISTA -->
+    <section id="sec-especialista" class="catalog-section hidden" aria-labelledby="title-especialista">
+      <div class="section-header">
+        <div>
+          <div class="section-title-row">
+            <h2 id="title-especialista" class="section-title specialist">🎯 JUEGOS DE ESPECIALISTA</h2>
+            <span class="section-badge specialist">Contenidos y Mecánicas Específicas</span>
+          </div>
+          <p class="section-desc">
+            Actividades diseñadas a medida para trabajar un contenido matemático concreto con herramientas y dinámicas propias.
+          </p>
+        </div>
+      </div>
+      <div id="grid-especialista" class="grid"></div>
+    </section>
+
+    <!-- SECCIÓN 3: HERRAMIENTAS DEL AULA Y PLANTILLA -->
+    <section id="sec-herramientas" class="catalog-section hidden" aria-labelledby="title-tools">
+      <div class="section-header">
+        <div>
+          <div class="section-title-row">
+            <h2 id="title-tools" class="section-title tools">🛠️ HERRAMIENTAS Y PLANTILLA</h2>
+            <span class="section-badge tools">Docente y Desarrollo</span>
+          </div>
+          <p class="section-desc">
+            Banco de Ejercicios Matemáticos para el aula y plantilla base 16-bit para crear nuevos Juegos Normales rápidamente.
+          </p>
+        </div>
+      </div>
+      <div id="grid-herramientas" class="grid tools-grid"></div>
+    </section>
   </div>
 
-  <main id="apps-grid" class="grid" aria-live="polite"></main>
-  <div id="status-msg" class="status">Buscando actividades en el repositorio...</div>
-
+  <!-- Motor compartido de portadas dinámicas Pixel Art 16-bit -->
+  <script src="./js/portadas-engine.js"></script>
   <script>
-    // === CONFIGURA AQUÍ TUS DATOS DE GITHUB ===
+    // === CONFIGURACIÓN DEL REPOSITORIO ===
     const GITHUB_USER = 'FormadorJesus';
     const GITHUB_REPO = 'juegos-aula';
-    const BRANCH = 'main';
-    // Carpetas internas que NO son juegos
     const IGNORAR = new Set(['.github', 'assets', 'img', 'css', 'js', 'data']);
 
+    const CATALOGO_LOCAL = [
+      'motos',
+      'Gladiadores',
+      'Espacial',
+      'heromath_mazmorra',
+      'funciones',
+      'radar',
+      'banco_ejercicios',
+      'plantilla_juego_normal'
+    ];
+
     let catalogo = [];
+    let filtroActivo = 'todos';
+    let animStarted = false;
+    let coverCanvases = [];
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
     function formatearNombre(carpeta) {
       return carpeta
         .replace(/[-_]+/g, ' ')
-        .replace(/\b\w/g, l => l.toUpperCase());
+        .replace(/\b\w/g, (l) => l.toUpperCase());
+    }
+
+    function normalizarTipo(meta) {
+      const t = String(meta.tipo || '').toLowerCase();
+      if (t === 'especialista') return 'especialista';
+      if (t === 'herramienta' || meta.esPlantilla) return 'herramienta';
+      return 'normal';
+    }
+
+    async function descubrirCarpetas(cacheBust) {
+      try {
+        const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${cacheBust}`;
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error('API no disponible');
+        const items = await res.json();
+        if (!Array.isArray(items)) throw new Error('Respuesta inesperada');
+        const remotas = items
+          .filter((it) => it.type === 'dir' && !it.name.startsWith('.') && !IGNORAR.has(it.name))
+          .map((it) => it.name);
+        return Array.from(new Set([...remotas, ...CATALOGO_LOCAL]));
+      } catch (_) {
+        return CATALOGO_LOCAL.slice();
+      }
     }
 
     async function cargarActividades(forzar = false) {
       const status = document.getElementById('status-msg');
-      const grid = document.getElementById('apps-grid');
       status.style.display = 'block';
-      status.textContent = 'Buscando actividades en el repositorio...';
-      grid.innerHTML = '';
+      status.textContent = 'Cargando portadas dinámicas del aula...';
 
-      try {
-        const cacheBust = forzar ? `?t=${Date.now()}` : '';
-        const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${cacheBust}`;
-        const res = await fetch(apiUrl);
-        if (!res.ok) throw new Error('No se pudo leer el repositorio (¿es público?)');
-        const items = await res.json();
+      const cacheBust = forzar ? `?t=${Date.now()}` : '';
+      const carpetas = await descubrirCarpetas(cacheBust);
 
-        // Filtrar solo carpetas que representen actividades/juegos
-        const carpetas = items.filter(it => it.type === 'dir' && !it.name.startsWith('.') && !IGNORAR.has(it.name));
+      const resultados = await Promise.all(carpetas.map(async (nombre) => {
+        let meta = {
+          titulo: formatearNombre(nombre),
+          tipo: 'normal',
+          curso: 'Matemáticas · ESO',
+          descripcion: 'Actividad interactiva lista para jugar en pantalla digital.',
+          icono: '🎲',
+          portada: 'portada.js',
+          entrada: 'index.html',
+          caracteristicas: []
+        };
+        try {
+          const infoRes = await fetch(`./${nombre}/info.json${cacheBust}`);
+          if (infoRes.ok) {
+            const custom = await infoRes.json();
+            meta = { ...meta, ...custom };
+          } else if (!CATALOGO_LOCAL.includes(nombre)) {
+            return null;
+          }
+        } catch (_) {
+          if (CATALOGO_LOCAL.includes(nombre)) return null;
+        }
+        return {
+          carpeta: nombre,
+          ...meta,
+          tipo: normalizarTipo(meta)
+        };
+      }));
 
-        // Intentar leer un info.json opcional dentro de cada carpeta
-        catalogo = await Promise.all(carpetas.map(async dir => {
-          let meta = {
-            titulo: formatearNombre(dir.name),
-            curso: 'Matemáticas · ESO',
-            descripcion: 'Actividad interactiva lista para jugar en pantalla digital.',
-            icono: '🎲',
-            entrada: 'index.html'
-          };
-          try {
-            const infoRes = await fetch(`./${dir.name}/info.json${cacheBust}`);
-            if (infoRes.ok) {
-              const custom = await infoRes.json();
-              meta = { ...meta, ...custom };
-            }
-          } catch (_) {}
-          return { carpeta: dir.name, ...meta };
+      catalogo = resultados.filter(Boolean);
+
+      // Cargar en paralelo las portadas Pixel Art 16-bit de cada juego
+      if (window.PortadasPixel) {
+        await Promise.all(catalogo.map((app) => {
+          const coverFile = app.portada || 'portada.js';
+          return window.PortadasPixel.loadScript(app.carpeta, coverFile, cacheBust);
         }));
-
-        renderizar(catalogo);
-      } catch (err) {
-        status.textContent = `⚠️ ${err.message}. Comprueba GITHUB_USER y GITHUB_REPO en index.html.`;
       }
+
+      actualizarContadores();
+      renderizar();
+      iniciarAnimacionPortadas();
     }
 
-    function renderizar(lista) {
-      const status = document.getElementById('status-msg');
-      const grid = document.getElementById('apps-grid');
-      if (lista.length === 0) {
-        grid.innerHTML = '';
-        status.style.display = 'block';
-        status.textContent = 'No se encontraron carpetas de actividades.';
-        return;
-      }
-      status.style.display = 'none';
-      grid.innerHTML = lista.map(app => `
-        <a class="game-card" href="./${app.carpeta}/${app.entrada}" aria-label="Abrir ${app.titulo}">
-          <div>
-            <div class="card-top">
-              <span class="card-icon" aria-hidden="true">${app.icono}</span>
-              <div>
-                <div class="card-title">${app.titulo}</div>
-                <span class="card-tag">${app.curso}</span>
-              </div>
+    function actualizarContadores() {
+      const normales = catalogo.filter((a) => a.tipo === 'normal').length;
+      const especialistas = catalogo.filter((a) => a.tipo === 'especialista').length;
+      document.getElementById('count-normal').textContent = normales;
+      document.getElementById('count-especialista').textContent = especialistas;
+      document.getElementById('count-todos').textContent = normales + especialistas;
+    }
+
+    function crearTarjeta(app) {
+      const isEsp = app.tipo === 'especialista';
+      const isTool = app.tipo === 'herramienta';
+      const variant = isEsp ? 'specialist' : (isTool ? 'tool' : '');
+
+      const topBadge = app.especialidad
+        || app.participantes
+        || (app.esPlantilla ? 'Plantilla 16-Bit' : 'Banco de Aula');
+
+      const playLabel = isTool
+        ? (app.esPlantilla ? 'PROBAR ▶' : 'ABRIR ▶')
+        : 'JUGAR ▶';
+
+      const tooltip = `${app.titulo} · ${app.curso} — ${app.descripcion}`;
+
+      return `
+        <a class="game-card ${variant}"
+           href="./${encodeURIComponent(app.carpeta)}/${app.entrada}"
+           aria-label="${escapeHtml(app.titulo)}: ${escapeHtml(app.descripcion)}"
+           title="${escapeHtml(tooltip)}">
+          <canvas class="card-pixel-canvas" data-cover-id="${escapeHtml(app.carpeta)}" width="240" height="150"></canvas>
+          <div class="card-overlay">
+            <div class="card-top-bar">
+              <span class="card-pill">${escapeHtml(topBadge)}</span>
             </div>
-            <p class="card-desc" style="margin-top:12px">${app.descripcion}</p>
+            <div class="card-bottom-bar">
+              <div class="card-title">${escapeHtml(app.titulo)}</div>
+              <span class="card-play-badge">${playLabel}</span>
+            </div>
           </div>
-          <div class="card-cta">▶ ABRIR ACTIVIDAD</div>
         </a>
-      `).join('');
+      `;
     }
 
-    document.getElementById('search-input').addEventListener('input', e => {
-      const q = e.target.value.toLowerCase().trim();
-      const filtrados = catalogo.filter(a =>
-        a.titulo.toLowerCase().includes(q) ||
-        a.curso.toLowerCase().includes(q) ||
-        a.descripcion.toLowerCase().includes(q)
-      );
-      renderizar(filtrados);
+    function renderizar() {
+      const status = document.getElementById('status-msg');
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+
+      const filtrados = catalogo.filter((a) => {
+        if (!q) return true;
+        const blob = [
+          a.titulo,
+          a.curso,
+          a.descripcion,
+          a.especialidad || '',
+          a.participantes || '',
+          ...(a.caracteristicas || [])
+        ].join(' ').toLowerCase();
+        return blob.includes(q);
+      });
+
+      const normales = filtrados.filter((a) => a.tipo === 'normal');
+      const especialistas = filtrados.filter((a) => a.tipo === 'especialista');
+      const herramientas = filtrados.filter((a) => a.tipo === 'herramienta');
+
+      const showNormal = (filtroActivo === 'todos' || filtroActivo === 'normal') && normales.length > 0;
+      const showEsp = (filtroActivo === 'todos' || filtroActivo === 'especialista') && especialistas.length > 0;
+      const showTools = filtroActivo === 'todos' && herramientas.length > 0;
+
+      document.getElementById('sec-normal').classList.toggle('hidden', !showNormal);
+      document.getElementById('sec-especialista').classList.toggle('hidden', !showEsp);
+      document.getElementById('sec-herramientas').classList.toggle('hidden', !showTools);
+
+      document.getElementById('grid-normal').innerHTML = normales.map(crearTarjeta).join('');
+      document.getElementById('grid-especialista').innerHTML = especialistas.map(crearTarjeta).join('');
+      document.getElementById('grid-herramientas').innerHTML = herramientas.map(crearTarjeta).join('');
+
+      // Cachear lista de canvas activos para el bucle de animación
+      coverCanvases = Array.from(document.querySelectorAll('.card-pixel-canvas'));
+
+      // Pintar primer fotograma de inmediato
+      if (window.PortadasPixel) {
+        const nowSec = performance.now() / 1000;
+        coverCanvases.forEach((cv) => {
+          window.PortadasPixel.draw(cv, cv.dataset.coverId, nowSec);
+        });
+      }
+
+      if (!showNormal && !showEsp && !showTools) {
+        status.style.display = 'block';
+        status.textContent = 'No se encontraron actividades que coincidan con la búsqueda.';
+      } else {
+        status.style.display = 'none';
+      }
+    }
+
+    function iniciarAnimacionPortadas() {
+      if (animStarted) return;
+      animStarted = true;
+      function frame(ts) {
+        const t = ts / 1000;
+        if (window.PortadasPixel && !document.hidden) {
+          const vh = window.innerHeight || 900;
+          for (let i = 0; i < coverCanvases.length; i++) {
+            const cv = coverCanvases[i];
+            const rect = cv.getBoundingClientRect();
+            if (rect.width === 0 || rect.bottom < -40 || rect.top > vh + 40) continue;
+            window.PortadasPixel.draw(cv, cv.dataset.coverId, t + i * 0.35);
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // Filtros por tipo
+    document.querySelectorAll('.filter-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        filtroActivo = tab.dataset.filter;
+        document.querySelectorAll('.filter-tab').forEach((t) => t.classList.toggle('active', t === tab));
+        renderizar();
+      });
     });
 
+    document.getElementById('search-input').addEventListener('input', renderizar);
     document.getElementById('btn-refresh').addEventListener('click', () => cargarActividades(true));
+
+    // Pantalla completa en el lanzador del aula
+    (function setupFullscreen() {
+      const btn = document.getElementById('btn-fullscreen');
+      function sync() {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        btn.textContent = isFs ? '🗗 Salir pantalla' : '⛶ Pantalla completa';
+      }
+      btn.addEventListener('click', () => {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (fn) Promise.resolve(fn.call(el)).catch(() => {});
+        } else {
+          const fn = document.exitFullscreen || document.webkitExitFullscreen;
+          if (fn) Promise.resolve(fn.call(document)).catch(() => {});
+        }
+      });
+      document.addEventListener('fullscreenchange', sync);
+      document.addEventListener('webkitfullscreenchange', sync);
+      sync();
+    })();
+
     cargarActividades();
   </script>
 </body>

@@ -1,7 +1,11 @@
 {
   "titulo": "Operación Radar Subterráneo",
-  "curso": "1.º ESO – 2.º Bachillerato",
+  "tipo": "especialista",
+  "especialidad": "Coordenadas y Recta Numérica",
+  "curso": "1.º ESO – 2.º Bachillerato · Coordenadas y Retos",
+  "caracteristicas": ["Recta Vertical", "Panel Docente", "4 Cuadrillas"],
   "descripcion": "Juego cooperativo de 4 cuadrillas mineras con arte 16-bit animado: avanza 5 tramos mediante coordenadas manuales o retos del Banco de Ejercicios para localizar el cofre egipcio oculto.",
   "icono": "📡",
+  "portada": "portada.js",
   "entrada": "index.html"
 }

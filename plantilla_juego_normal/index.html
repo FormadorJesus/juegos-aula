@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Plantilla Base para Juegos Normales 16-Bit Pixel Art: fondos animados variados, selector de ejercicios y curso, pantalla completa, 1 a 4 participantes personalizables." />
+  <title>Aventura Pixel-Art 16-Bit — Plantilla de Juego Normal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../banco_ejercicios/selector.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- =====================================================================
+       BARRA SUPERIOR PERMANENTE (OBLIGATORIA EN TODOS LOS JUEGOS NORMALES)
+       ===================================================================== -->
+  <header class="top-bar">
+    <div class="brand">
+      <div id="brand-emblem" class="brand-emblem" aria-hidden="true">🧩</div>
+      <div>
+        <div id="brand-title" class="brand-title font-pixel">AVENTURA PIXEL-ART 16-BIT</div>
+        <div id="brand-sub" class="brand-sub">Juego Normal 16-Bit · 1.º ESO · Enteros</div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <a href="../index.html" class="ctrl-btn btn-home" title="Volver al lanzador de juegos del aula">
+        <span>🏠</span>
+        <span>Aula</span>
+      </a>
+      <button type="button" id="btn-selector-ejercicios" data-label="📚 Ejercicios" title="Elegir temas, curso y tipo de ejercicio"></button>
+      <button type="button" id="btn-sound" class="ctrl-btn" title="Activar o silenciar sonido">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-text">Sonido: ON</span>
+      </button>
+      <button type="button" id="btn-restart" class="ctrl-btn" title="Reiniciar partida o volver a configuración">
+        <span>🔄</span>
+        <span>Reiniciar</span>
+      </button>
+      <button type="button" id="btn-fullscreen" class="ctrl-btn btn-fullscreen" title="Alternar pantalla completa">
+        ⛶ Pantalla completa
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       PANTALLA 1: PREPARACIÓN (PARTICIPANTES, FONDOS Y PERSONALIZACIÓN)
+       ===================================================================== -->
+  <main id="setup-screen" class="setup-screen">
+    <div class="setup-container">
+      <section class="setup-hero" aria-label="Bienvenida al juego">
+        <div>
+          <h1 id="hero-title" class="font-pixel">AVENTURA PIXEL-ART 16-BIT</h1>
+          <p id="hero-desc">Elige de 1 a 4 participantes, personaliza su aspecto pixel-art 16-bit, selecciona un escenario animado y configura los ejercicios del Banco.</p>
+        </div>
+        <div class="setup-badges">
+          <span class="hero-chip">🎨 Pixel Art 16-Bit Animado</span>
+          <span class="hero-chip">🌄 5 Fondos Variados</span>
+          <span class="hero-chip">🧮 Multitema ESO / Bach</span>
+        </div>
+      </section>
+
+      <!-- PASO 1: NÚMERO DE PARTICIPANTES, RONDAS Y TEMPORIZADOR -->
+      <section class="setup-panel" aria-label="Configuración de partida">
+        <div class="panel-head">
+          <h2 class="panel-title font-pixel">1. PARTICIPANTES Y PARTIDA</h2>
+          <span class="panel-hint">Ajusta cuántos participantes juegan y el ritmo de los turnos</span>
+        </div>
+        <div class="quick-config-grid">
+          <div class="config-group">
+            <span class="config-label">👥 Número de participantes</span>
+            <div id="participant-count-row" class="seg-row" role="group" aria-label="Selector de número de participantes"></div>
+          </div>
+          <div class="config-group">
+            <span class="config-label">🔁 Rondas por participante</span>
+            <div id="rounds-row" class="seg-row" role="group" aria-label="Número de rondas"></div>
+          </div>
+          <div class="config-group">
+            <span class="config-label">⏱️ Tiempo por reto</span>
+            <div id="timer-row" class="seg-row" role="group" aria-label="Tiempo por pregunta"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PASO 2: SELECTOR DE FONDOS VARIADOS ANIMADOS 16-BIT -->
+      <section class="setup-panel" aria-label="Selección de escenario animado">
+        <div class="panel-head">
+          <h2 class="panel-title font-pixel">2. ELIGE EL ESCENARIO 16-BIT</h2>
+          <span class="panel-hint">Todos los fondos están animados en tiempo real en pixel art</span>
+        </div>
+        <div id="backgrounds-grid" class="backgrounds-grid"></div>
+      </section>
+
+      <!-- PASO 3: PERSONALIZACIÓN DE PARTICIPANTES -->
+      <section class="setup-panel" aria-label="Personalización de participantes">
+        <div class="panel-head">
+          <h2 class="panel-title font-pixel">3. PERSONALIZA A LOS PARTICIPANTES</h2>
+          <span class="panel-hint">Nombre, color de equipo, tono, clase, tocado y accesorio en vivo</span>
+        </div>
+        <div id="participants-grid" class="participants-grid"></div>
+      </section>
+
+      <!-- BARRA DE BANCO DE EJERCICIOS + BOTÓN DE INICIO -->
+      <div class="launch-bar">
+        <div class="launch-exercise-box">
+          <button type="button" id="btn-selector-setup" data-label="📚 Elegir Ejercicios y Curso"></button>
+          <div id="setup-config-summary" class="setup-config-summary">
+            Banco activo: <strong>1.º ESO · Enteros (Ambos)</strong>
+          </div>
+        </div>
+
+        <button type="button" id="btn-start-game" class="btn-start-game font-pixel">
+          ▶ ¡COMENZAR PARTIDA!
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       PANTALLA 2: ESCENARIO DE JUEGO EN VIVO
+       ===================================================================== -->
+  <section id="play-screen" class="play-screen hidden" aria-label="Escenario de juego en vivo">
+    <div class="status-strip">
+      <div class="status-pills">
+        <span id="status-round-pill" class="status-pill gold">Ronda 1 / 5</span>
+        <span id="status-bg-pill" class="status-pill">🌲 Bosque Encantado</span>
+        <span id="status-topic-pill" class="status-pill">📚 1.º ESO · Enteros</span>
+      </div>
+      <button type="button" id="btn-change-bg-live" class="ctrl-btn" title="Cambiar al siguiente fondo animado durante la partida">
+        🌄 Cambiar fondo
+      </button>
+    </div>
+
+    <div class="play-grid">
+      <!-- COLUMNA IZQUIERDA: LIENZO PIXEL ART ANIMADO + MARCADOR -->
+      <div class="stage-col">
+        <div class="stage-card">
+          <canvas id="stage-canvas" class="pixel-canvas stage-canvas" width="360" height="180" aria-label="Escenario pixel art animado"></canvas>
+        </div>
+
+        <div class="scoreboard-card">
+          <div id="scoreboard-list" class="scoreboard-list"></div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: PANEL DE TURNO Y EJERCICIO DEL BANCO -->
+      <div class="challenge-card">
+        <div class="active-turn-header">
+          <div class="turn-who">
+            <span id="active-turn-dot" class="score-dot"></span>
+            <div>
+              <div id="active-turn-kicker" class="turn-badge">TURNO ACTIVO</div>
+              <div id="active-turn-name" class="turn-name">Valeria</div>
+            </div>
+          </div>
+          <div id="turn-timer-pill" class="timer-pill font-mono">25.0s</div>
+        </div>
+
+        <!-- Puerta previa al ejercicio (permite el relevo frente a la pizarra) -->
+        <div id="ready-gate" class="ready-gate">
+          <div id="ready-title" class="ready-gate-title font-pixel">¡PREPARADO, VALERIA!</div>
+          <p id="ready-sub" class="ready-gate-sub">Pulsa el botón o Espacio / Enter cuando el participante esté frente a la pizarra.</p>
+          <button type="button" id="btn-reveal-challenge" class="btn-reveal-challenge font-pixel">
+            ⚡ VER RETO MATEMÁTICO
+          </button>
+        </div>
+
+        <!-- Vista de ejercicio activo (4 opciones del Banco) -->
+        <div id="exercise-view" class="exercise-view hidden">
+          <div id="exercise-tags" class="exercise-tags"></div>
+          <div id="timer-track" class="timer-track">
+            <div id="timer-fill" class="timer-fill"></div>
+          </div>
+          <div class="math-box">
+            <div id="math-prompt" class="math-prompt">Cargando ejercicio...</div>
+          </div>
+          <div id="options-grid" class="options-grid"></div>
+          <div id="feedback-banner" class="feedback-banner hidden"></div>
+          <div id="next-turn-bar" class="next-turn-bar hidden">
+            <button type="button" id="btn-next-turn" class="btn-next-turn">▶ Siguiente turno</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       MODAL DE PODIO FINAL
+       ===================================================================== -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card">
+      <div class="modal-icon">🏆</div>
+      <h2 id="victory-title" class="modal-title font-pixel">¡FIN DE LA PARTIDA!</h2>
+      <p id="victory-subtitle" class="modal-desc"></p>
+
+      <div class="winner-showcase">
+        <div class="winner-sprite-box">
+          <canvas id="winner-canvas" class="pixel-canvas" width="96" height="104"></canvas>
+        </div>
+        <div style="text-align:left">
+          <div style="font-size:0.78rem; color:#94a3b8; font-weight:700; text-transform:uppercase;">Campeón</div>
+          <div id="winner-name" style="font-size:1.35rem; font-weight:800; color:#fde047;"></div>
+          <div id="winner-score" class="font-mono" style="font-size:1.05rem; font-weight:800; color:#34d399; margin-top:2px;"></div>
+        </div>
+      </div>
+
+      <table class="podium-table" aria-label="Clasificación final">
+        <thead>
+          <tr>
+            <th>Pos</th>
+            <th>Participante</th>
+            <th>Puntos</th>
+            <th>Aciertos</th>
+            <th>Mejor racha</th>
+          </tr>
+        </thead>
+        <tbody id="podium-tbody"></tbody>
+      </table>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-rematch" class="modal-btn-primary">🔄 Revancha rápida</button>
+        <button type="button" id="btn-back-setup" class="modal-btn-secondary">🛠️ Cambiar participantes / fondo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE REINICIO
+       ===================================================================== -->
+  <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="modal-card modal-card--compact">
+      <div class="modal-icon">🔄</div>
+      <h3 id="reset-title" class="modal-title font-pixel">¿REINICIAR PARTIDA?</h3>
+      <p class="modal-desc">Puedes empezar de nuevo con la misma configuración o volver a la pantalla de personalización.</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-reset-now" class="modal-btn-primary">Reiniciar partida</button>
+        <button type="button" id="btn-reset-setup" class="modal-btn-secondary">Ir a personalización</button>
+        <button type="button" id="btn-reset-cancel" class="modal-btn-ghost">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banco de Ejercicios Matemáticos (motor compartido del repositorio) -->
+  <script src="../banco_ejercicios/engine/utils.js"></script>
+  <script src="../banco_ejercicios/engine/generators/enteros.js"></script>
+  <script src="../banco_ejercicios/engine/generators/fracciones.js"></script>
+  <script src="../banco_ejercicios/engine/generators/potencias.js"></script>
+  <script src="../banco_ejercicios/engine/generators/ecuaciones.js"></script>
+  <script src="../banco_ejercicios/engine/generators/funciones.js"></script>
+  <script src="../banco_ejercicios/api.js"></script>
+  <script src="../banco_ejercicios/selector.js"></script>
+
+  <!-- Módulos de la Plantilla de Juego Normal 16-Bit -->
+  <script src="data/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pixel-engine.js"></script>
+  <script src="js/fondos.js"></script>
+  <script src="js/pixel-art.js"></script>
+  <script src="js/juego.js"></script>
+</body>
+</html>

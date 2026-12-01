@@ -1,7 +1,11 @@
 {
   "titulo": "HeroMath: La Mazmorra Matemática",
+  "tipo": "normal",
   "curso": "1.º ESO – 2.º Bachillerato · Multitema",
+  "participantes": "2–4 equipos",
+  "caracteristicas": ["Pixel Art 16-bit", "Multitema", "Personalizable"],
   "descripcion": "Aventura RPG pixel-art 16-bit por equipos estilo HeroQuest con duelos (10 s), puertas y cofres (20 s). Compatible con Enteros, Fracciones, Potencias, Ecuaciones y Funciones.",
   "icono": "🏰",
+  "portada": "portada.js",
   "entrada": "index.html"
 }

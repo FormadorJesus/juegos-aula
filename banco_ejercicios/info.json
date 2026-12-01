@@ -1,7 +1,10 @@
 {
   "titulo": "Banco de Ejercicios Matemáticos",
+  "tipo": "herramienta",
   "curso": "1.º ESO – 2.º Bachillerato",
+  "caracteristicas": ["5 Temas", "6 Cursos", "Conectable"],
   "descripcion": "Central de ejercicios y problemas de opción múltiple (4 respuestas) conectable a cualquier juego del aula: enteros, fracciones, potencias, ecuaciones y funciones.",
   "icono": "🧮",
+  "portada": "portada.js",
   "entrada": "index.html"
 }

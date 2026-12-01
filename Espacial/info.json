@@ -1,7 +1,11 @@
 {
   "titulo": "Galaxia Matemática",
+  "tipo": "normal",
   "curso": "1.º ESO – 2.º Bachillerato · Multitema",
+  "participantes": "2 jugadores o equipos",
+  "caracteristicas": ["Pixel Art 16-bit", "Multitema", "Personalizable"],
   "descripcion": "Combate táctico de naves espaciales pixel-art 16-bit para 2 jugadores o equipos, conectado al Banco de Ejercicios.",
   "icono": "🚀",
+  "portada": "portada.js",
   "entrada": "index.html"
 }
