@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Ajedrez táctil para dos jugadores con tropas medievales animadas en Pixel Art 16-bit (lanceros, caballeros, torres, alfiles, reina y rey) y panel lateral en notación algebraica." />
+  <title>Ajedrez de la Corona · Batalla Medieval Táctil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BARRA SUPERIOR -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <a href="../index.html" class="btn btn-ghost btn-back" title="Volver al lanzador de juegos del aula">
+          ← Aula
+        </a>
+        <div class="brand-crest" aria-hidden="true">
+          <canvas id="brandCrestCanvas" width="44" height="44"></canvas>
+        </div>
+        <div class="brand-copy">
+          <h1>AJEDREZ DE LA CORONA</h1>
+          <span>Juego de Especialista · Tropas Medievales Animadas · 2 Jugadores Táctil</span>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <label class="theme-picker" title="Cambiar estilo del tablero">
+          <span class="sr-only">Estilo de tablero</span>
+          <select id="themeSelect" class="select-control" aria-label="Estilo de tablero">
+            <option value="piedra">🏰 Piedra Real</option>
+            <option value="esmeralda">🌲 Bosque Real</option>
+            <option value="castillo">🛡️ Pizarra y Mármol</option>
+          </select>
+        </label>
+
+        <button id="btnLegend" type="button" class="btn btn-gold" title="Ver guía de tropas y notación">
+          📖 Tropas
+        </button>
+        <button id="btnAudio" type="button" class="btn btn-ghost btn-icon" title="Activar o silenciar sonido" aria-label="Sonido">
+          🔊
+        </button>
+        <button id="btnFullscreen" type="button" class="btn btn-sky" title="Ver a pantalla completa">
+          ⛶ Pantalla
+        </button>
+      </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL: ESCENARIO DEL TABLERO + PANEL LATERAL DE NOTACIÓN -->
+    <main class="battle-layout">
+      <!-- COLUMNA DEL TABLERO -->
+      <section class="board-stage" aria-label="Tablero de ajedrez táctil">
+        <div id="topPlayerBar" class="player-bar" data-color="b">
+          <div class="player-identity">
+            <canvas id="topPlayerAvatar" class="player-avatar" width="44" height="48"></canvas>
+            <div class="player-meta">
+              <div class="player-name-row">
+                <strong id="topPlayerName">Legión Obsidiana</strong>
+                <span id="topPlayerSide" class="side-tag dark">Negras</span>
+              </div>
+              <div id="topCaptured" class="captured-row" aria-label="Piezas capturadas"></div>
+            </div>
+          </div>
+          <div class="player-status-right">
+            <span id="topMaterialAdv" class="material-badge hidden"></span>
+            <span id="topTurnPill" class="turn-pill hidden">⚔️ TURNO</span>
+          </div>
+        </div>
+
+        <div class="board-wrapper" id="boardWrapper">
+          <canvas id="chessCanvas" aria-label="Tablero de ajedrez interactivo 8 por 8"></canvas>
+
+          <div id="reviewBanner" class="review-banner hidden" role="status">
+            <span id="reviewBannerText">👁️ Revisando jugada</span>
+            <button id="btnReturnLive" type="button" class="btn btn-gold btn-sm">Volver al directo ▶</button>
+          </div>
+        </div>
+
+        <div id="bottomPlayerBar" class="player-bar active-turn" data-color="w">
+          <div class="player-identity">
+            <canvas id="bottomPlayerAvatar" class="player-avatar" width="44" height="48"></canvas>
+            <div class="player-meta">
+              <div class="player-name-row">
+                <strong id="bottomPlayerName">Reino de Marfil</strong>
+                <span id="bottomPlayerSide" class="side-tag light">Blancas</span>
+              </div>
+              <div id="bottomCaptured" class="captured-row" aria-label="Piezas capturadas"></div>
+            </div>
+          </div>
+          <div class="player-status-right">
+            <span id="bottomMaterialAdv" class="material-badge hidden"></span>
+            <span id="bottomTurnPill" class="turn-pill">⚔️ TURNO</span>
+          </div>
+        </div>
+
+        <p class="tactile-hint">
+          👆 <strong>Control táctil:</strong> arrastra cualquier guerrero hasta su casilla o toca origen y destino.
+        </p>
+      </section>
+
+      <!-- PANEL LATERAL: REGISTRO EN NOTACIÓN DE AJEDREZ -->
+      <aside class="notation-panel" aria-label="Panel lateral de movimientos en notación de ajedrez">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2>📜 NOTACIÓN</h2>
+            <span id="moveCountBadge" class="count-pill">0 jugadas</span>
+          </div>
+          <div class="notation-lang-toggle" role="group" aria-label="Idioma de notación algebraica">
+            <button id="btnLangES" type="button" class="lang-btn active" title="Notación algebraica en español (R, D, T, A, C)">ES</button>
+            <button id="btnLangEN" type="button" class="lang-btn" title="Notación internacional FIDE (K, Q, R, B, N)">FIDE</button>
+          </div>
+        </div>
+
+        <div id="statusBanner" class="status-banner turn-w" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="statusText">Turno de las Blancas · Jugada 1</span>
+        </div>
+
+        <div class="last-move-card" id="lastMoveCard">
+          <div class="last-move-code" id="lastMoveSan">—</div>
+          <div class="last-move-info">
+            <span class="last-move-label">Último movimiento</span>
+            <p id="lastMoveDesc">Mueve un Lancero o Caballero blanco para iniciar la partida.</p>
+          </div>
+        </div>
+
+        <div class="scoresheet-wrap">
+          <div class="scoresheet-head">
+            <span>#</span>
+            <span>Blancas</span>
+            <span>Negras</span>
+          </div>
+          <div id="movesList" class="moves-list" role="log" aria-live="polite">
+            <div class="moves-empty">
+              Los movimientos aparecerán aquí en notación algebraica estándar (ej. <code>1. e4 e5</code>, <code>2. Cf3 Cc6</code>).
+            </div>
+          </div>
+        </div>
+
+        <div class="history-nav">
+          <div class="nav-arrows">
+            <button id="btnStepStart" type="button" class="btn btn-ghost btn-sm" title="Ir al inicio">⏮</button>
+            <button id="btnStepPrev" type="button" class="btn btn-ghost btn-sm" title="Jugada anterior">◀</button>
+            <button id="btnStepNext" type="button" class="btn btn-ghost btn-sm" title="Jugada siguiente">▶</button>
+            <button id="btnStepEnd" type="button" class="btn btn-ghost btn-sm" title="Ir a la jugada actual">⏭</button>
+          </div>
+          <button id="btnCopyPGN" type="button" class="btn btn-ghost btn-sm" title="Copiar partida en notación PGN">
+            📋 Copiar PGN
+          </button>
+        </div>
+
+        <div class="panel-actions">
+          <button id="btnUndo" type="button" class="btn btn-secondary" title="Deshacer la última jugada">
+            ↩ Deshacer
+          </button>
+          <button id="btnFlip" type="button" class="btn btn-secondary" title="Girar el tablero 180 grados">
+            🔄 Girar
+          </button>
+          <button id="btnAutoFlip" type="button" class="btn btn-secondary" aria-pressed="false" title="Girar automáticamente al cambiar de turno">
+            🧭 Auto-giro: Off
+          </button>
+          <button id="btnNewGame" type="button" class="btn btn-danger-soft" title="Reiniciar la partida">
+            ⚔️ Nueva
+          </button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <div id="promoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+    <div class="modal-card promo-card">
+      <h3 id="promoTitle">👑 ¡CORONACIÓN DE LANCERO!</h3>
+      <p class="modal-sub">Elige en qué tropa real asciende tu Lancero al alcanzar la línea enemiga:</p>
+      <div id="promoOptions" class="promo-grid"></div>
+    </div>
+  </div>
+
+  <div id="legendModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="legendTitle">
+    <div class="modal-card legend-card">
+      <div class="modal-head">
+        <h3 id="legendTitle">📖 GUÍA DE TROPAS MEDIEVALES Y NOTACIÓN</h3>
+        <button id="btnCloseLegend" type="button" class="btn btn-ghost btn-sm" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="legendGrid" class="legend-grid"></div>
+      <div class="legend-symbols">
+        <span><code>x</code> Captura</span>
+        <span><code>+</code> Jaque</span>
+        <span><code>#</code> Jaque Mate</span>
+        <span><code>O-O</code> Enroque corto</span>
+        <span><code>O-O-O</code> Enroque largo</span>
+        <span><code>=D</code> Coronación</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+    <div class="modal-card gameover-card">
+      <canvas id="gameOverCanvas" width="92" height="100"></canvas>
+      <h3 id="gameOverTitle">🏆 ¡JAQUE MATE!</h3>
+      <p id="gameOverSubtitle" class="modal-sub"></p>
+      <div id="gameOverStats" class="gameover-stats"></div>
+      <div class="gameover-actions">
+        <button id="btnGameOverReview" type="button" class="btn btn-secondary">👁️ Ver tablero</button>
+        <button id="btnGameOverCopy" type="button" class="btn btn-gold">📋 Copiar PGN</button>
+        <button id="btnGameOverRematch" type="button" class="btn btn-emerald">⚔️ Revancha</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/chess-engine.js"></script>
+  <script src="js/pixel-art.js"></script>
+  <script src="js/juego.js"></script>
+</body>
+</html>

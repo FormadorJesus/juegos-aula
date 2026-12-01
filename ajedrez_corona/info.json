@@ -1,0 +1,12 @@
+{
+  "titulo": "Ajedrez de la Corona: Batalla Medieval",
+  "tipo": "especialista",
+  "especialidad": "Ajedrez Táctico · Notación",
+  "curso": "1.º ESO – 2.º Bachillerato · Ajedrez",
+  "participantes": "2 jugadores",
+  "caracteristicas": ["2 Jugadores", "Control Táctil", "Notación Algebraica", "Pixel Art 16-bit"],
+  "descripcion": "Ajedrez táctil para dos jugadores con tropas medievales animadas en Pixel Art 16-bit (lanceros, caballeros, torres, alfiles, reina y rey) y panel lateral con registro completo en notación algebraica.",
+  "icono": "♞",
+  "portada": "portada.js",
+  "entrada": "index.html"
+}
