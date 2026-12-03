@@ -1,0 +1,11 @@
+{
+  "titulo": "Invasión Alien",
+  "tipo": "normal",
+  "curso": "1.º ESO – 2.º Bachillerato · Multitema",
+  "participantes": "1–4 defensores",
+  "caracteristicas": ["Pixel Art 16-bit", "5 Fondos Animados", "Mejoras de Torres", "Récords"],
+  "descripcion": "Defiende la base activando una turbina generadora con preguntas matemáticas para disparar 4 torres defensivas contra oleadas crecientes de alienígenas. Mejora tus torres con más daño, hielo, veneno y disparo en cadena.",
+  "icono": "🛸",
+  "portada": "portada.js",
+  "entrada": "index.html"
+}

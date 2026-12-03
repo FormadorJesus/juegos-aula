@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Invasión Alien: Torres de Energía — Juego educativo de defensa por carriles en Pixel Art 16-bit conectado al Banco de Ejercicios Matemáticos." />
+  <title>Invasión Alien: Torres de Energía — Defensa Matemática 16-Bit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../banco_ejercicios/selector.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- =====================================================================
+       BARRA SUPERIOR PERMANENTE (ESTÁNDAR JUEGO NORMAL)
+       ===================================================================== -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-emblem" aria-hidden="true">🛸</div>
+      <div>
+        <div class="brand-title font-pixel">INVASIÓN ALIEN</div>
+        <div id="brand-sub" class="brand-sub">Defensa Pixel Art 16-Bit · 1.º ESO · Enteros</div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <a href="../index.html" class="ctrl-btn btn-home" title="Volver al lanzador de juegos del aula">
+        <span>🏠</span>
+        <span>Aula</span>
+      </a>
+      <button type="button" id="btn-selector-ejercicios" data-label="📚 Ejercicios" title="Elegir temas, curso y tipo de ejercicio"></button>
+      <button type="button" id="btn-records" class="ctrl-btn btn-records" title="Ver listado de récords de supervivencia">
+        <span>🏆</span>
+        <span>Récords</span>
+      </button>
+      <button type="button" id="btn-sound" class="ctrl-btn" title="Activar o silenciar sonido">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-text">Sonido: ON</span>
+      </button>
+      <button type="button" id="btn-restart" class="ctrl-btn" title="Reiniciar partida o volver a configuración">
+        <span>🔄</span>
+        <span>Reiniciar</span>
+      </button>
+      <button type="button" id="btn-fullscreen" class="ctrl-btn btn-fullscreen" title="Alternar pantalla completa">
+        ⛶ Pantalla completa
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       PANTALLA 1: PREPARACIÓN Y PERSONALIZACIÓN
+       ===================================================================== -->
+  <main id="setup-screen" class="setup-screen">
+    <div class="setup-container">
+      <section class="setup-hero" aria-label="Bienvenida al juego">
+        <div>
+          <h1 class="font-pixel">DEFENSA GALÁCTICA · TURBINA Y TORRES</h1>
+          <p>Responde retos matemáticos a la izquierda para activar la <strong>turbina generadora</strong> y disparar las <strong>4 torres defensivas</strong> contra oleadas cada vez más duras de alienígenas. ¡Gasta los puntos en mejorar tus torres y aguanta el máximo tiempo posible!</p>
+        </div>
+        <div class="setup-badges">
+          <span class="hero-chip">⚡ Acierto = +1 Disparo</span>
+          <span class="hero-chip">🔧 Mejoras: Daño · Hielo · Veneno · Enlace</span>
+          <span class="hero-chip">⏱️ Dificultad Creciente + Récords</span>
+        </div>
+      </section>
+
+      <!-- PASO 1: PARTICIPANTES Y DIFICULTAD -->
+      <section class="setup-panel" aria-label="Configuración de defensores y dificultad">
+        <div class="panel-head">
+          <h2 class="panel-title font-pixel">1. DEFENSORES Y RITMO DE INVASIÓN</h2>
+          <span id="setup-best-record" class="record-highlight-pill">🏆 Mejor récord (1.º ESO): Sin récord aún</span>
+        </div>
+        <div class="quick-config-grid">
+          <div class="config-group">
+            <span class="config-label">👥 Defensores en la turbina (1 solo o 2–4 en relevo cooperativo)</span>
+            <div id="participant-count-row" class="seg-row" role="group" aria-label="Número de defensores"></div>
+          </div>
+          <div class="config-group">
+            <span class="config-label">🚀 Velocidad inicial (siempre sube por oleadas)</span>
+            <div id="difficulty-row" class="seg-row" role="group" aria-label="Velocidad de invasión"></div>
+            <div id="difficulty-desc" class="config-subhint"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PASO 2: ESCENARIO 16-BIT ANIMADO -->
+      <section class="setup-panel" aria-label="Selección de escenario 16-bit">
+        <div class="panel-head">
+          <h2 class="panel-title font-pixel">2. ELIGE EL ESCENARIO PLANETARIO 16-BIT</h2>
+          <span class="panel-hint">5 fondos animados en tiempo real (también puedes cambiarlo en vivo)</span>
+        </div>
+        <div id="backgrounds-grid" class="backgrounds-grid"></div>
+      </section>
+
+      <!-- PASO 3: PERSONALIZACIÓN DE LA BASE, TORRES Y DEFENSORES -->
+      <section class="setup-panel" aria-label="Personalización de la base y participantes">
+        <div class="panel-head">
+          <h2 class="panel-title font-pixel">3. PERSONALIZA TU BASE Y DEFENSORES</h2>
+          <span class="panel-hint">Color de energía, chasis de torreta 16-bit y nombres de quienes defienden</span>
+        </div>
+        <div class="customize-layout">
+          <div class="base-preview-card">
+            <canvas id="setup-tower-preview" class="pixel-canvas tower-preview-canvas" width="128" height="128" aria-label="Vista previa de torreta"></canvas>
+            <div class="preview-meta">
+              <div id="preview-model-name" class="preview-model-title font-pixel">CENTINELA</div>
+              <div id="preview-model-desc" class="preview-model-desc">Cañón de pulso equilibrado</div>
+            </div>
+          </div>
+
+          <div class="customize-controls">
+            <div class="custom-row">
+              <span class="config-label">🎨 Color de energía y blindaje</span>
+              <div id="palette-row" class="swatch-row"></div>
+            </div>
+            <div class="custom-row">
+              <span class="config-label">🗼 Modelo de torres defensivas</span>
+              <div id="model-row" class="seg-row"></div>
+            </div>
+            <div class="custom-row">
+              <span class="config-label">🎖️ Nombres y emblemas de defensores</span>
+              <div id="defenders-list" class="defenders-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BARRA DE LANZAMIENTO -->
+      <div class="launch-bar">
+        <div class="launch-exercise-box">
+          <button type="button" id="btn-selector-setup" data-label="📚 Elegir Ejercicios y Curso"></button>
+          <div id="setup-config-summary" class="setup-config-summary">
+            Banco activo: <strong>1.º ESO · Enteros (Ambos)</strong>
+          </div>
+        </div>
+        <button type="button" id="btn-start-game" class="btn-start-game font-pixel">
+          ▶ ¡ACTIVAR DEFENSA!
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       PANTALLA 2: CAMPO DE BATALLA DIVIDIDO (IZQ: TURBINA · DER: 4 CARRILES)
+       ===================================================================== -->
+  <section id="play-screen" class="play-screen hidden" aria-label="Partida en curso">
+    <!-- Barra de telemetría superior -->
+    <div class="hud-strip">
+      <div class="hud-metrics">
+        <div class="hud-pill hud-time" title="Tiempo aguantado">
+          <span class="hud-label">⏱️ TIEMPO</span>
+          <span id="hud-timer" class="hud-value font-mono">00:00.0</span>
+        </div>
+        <div class="hud-pill hud-record" title="Récord actual del curso seleccionado">
+          <span class="hud-label">🏆 RÉCORD</span>
+          <span id="hud-best" class="hud-value font-mono">--:--</span>
+        </div>
+        <div class="hud-pill hud-wave">
+          <span class="hud-label">⚠️ OLEADA</span>
+          <span id="hud-wave" class="hud-value font-mono">1</span>
+        </div>
+        <div class="hud-pill hud-kills">
+          <span class="hud-label">👾 BAJAS</span>
+          <span id="hud-kills" class="hud-value font-mono">0</span>
+        </div>
+        <div class="hud-pill hud-points" id="hud-points-pill" title="Puntos para gastar en mejorar torres">
+          <span class="hud-label">🪙 PUNTOS</span>
+          <span id="hud-points" class="hud-value font-mono">0</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" id="btn-change-bg-live" class="ctrl-btn ctrl-compact" title="Cambiar fondo 16-bit en vivo">
+          🌄 Fondo
+        </button>
+        <button type="button" id="btn-pause" class="ctrl-btn ctrl-compact btn-pause" title="Pausar o reanudar (Espacio)">
+          <span id="pause-icon">⏸️</span>
+          <span id="pause-text">Pausa</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ÁREA DIVIDIDA PRINCIPAL -->
+    <div class="battle-split">
+
+      <!-- ================================================================
+           PARTE IZQUIERDA: TURBINA GENERADORA + PREGUNTAS MATEMÁTICAS
+           ================================================================ -->
+      <div class="left-turbine-col">
+        <!-- Módulo visual de la turbina -->
+        <div class="turbine-card" id="turbine-card">
+          <div class="turbine-header">
+            <div class="defender-chip">
+              <span id="active-defender-dot" class="defender-dot"></span>
+              <span id="active-defender-emblem">⭐</span>
+              <span id="active-defender-name" class="defender-name">Comandante Nova</span>
+            </div>
+            <div id="energy-counter-badge" class="energy-badge font-mono">
+              ⚡ <span id="hud-energy">0</span> / 8
+            </div>
+          </div>
+
+          <div class="turbine-canvas-wrap">
+            <canvas id="turbine-canvas" class="pixel-canvas turbine-canvas" width="260" height="74" aria-label="Turbina generadora de energía animada"></canvas>
+          </div>
+
+          <div id="turbine-status-line" class="turbine-status-line">
+            ⚙️ Responde correctamente para activar la turbina y cargar disparo
+          </div>
+        </div>
+
+        <!-- Módulo de reto matemático -->
+        <div class="question-card">
+          <div class="question-top-row">
+            <div id="exercise-tags" class="exercise-tags"></div>
+            <div id="streak-pill" class="streak-pill hidden">🔥 Racha x0</div>
+          </div>
+
+          <div class="math-box">
+            <div id="math-prompt" class="math-prompt">Cargando ejercicio...</div>
+          </div>
+
+          <div id="options-grid" class="options-grid" role="group" aria-label="Opciones de respuesta"></div>
+
+          <div id="feedback-banner" class="feedback-banner" aria-live="polite">
+            <span class="fb-hint">Atajos: teclas <strong>1–4</strong> responden · <strong>Q W E R</strong> disparan torres 1–4</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           PARTE DERECHA: 4 CARRILES VERTICALES + 4 TORRES DEFENSIVAS
+           ================================================================ -->
+      <div class="right-battle-col">
+        <div class="battlefield-frame" id="battlefield-frame">
+          <canvas id="battlefield-canvas" class="pixel-canvas battlefield-canvas" width="340" height="240" aria-label="Campo de defensa con 4 carriles verticales y 4 torres"></canvas>
+
+          <!-- Cartel flotante de oleada / jefe / aviso -->
+          <div id="field-banner" class="field-banner hidden" aria-live="polite"></div>
+
+          <!-- Aviso de disparo cuando hay energía lista -->
+          <div id="ready-fire-hint" class="ready-fire-hint hidden">
+            ⚡ ¡ENERGÍA CARGADA! Toca un carril o pulsa una torre para disparar
+          </div>
+
+          <!-- Cortina de pausa -->
+          <div id="pause-overlay" class="pause-overlay hidden">
+            <div class="pause-box">
+              <div class="font-pixel pause-title">⏸️ DEFENSA EN PAUSA</div>
+              <p class="pause-sub">Los invasores se han detenido temporalmente.</p>
+              <button type="button" id="btn-resume-overlay" class="btn-start-game font-pixel">▶ CONTINUAR</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Controles táctiles de torres (alineados bajo cada carril) -->
+        <div id="towers-deck" class="towers-deck" aria-label="Controles de las 4 torres defensivas"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       MODAL: TALLER DE MEJORAS DE TORRE (SE PAUSA AUTOMÁTICAMENTE)
+       ===================================================================== -->
+  <div id="upgrade-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-head-row">
+        <div>
+          <h2 id="upgrade-title" class="modal-title font-pixel">🔧 TALLER DE TORRES</h2>
+          <p class="modal-sub">⏸️ Partida pausada automáticamente mientras mejoras tus defensas</p>
+        </div>
+        <div class="upgrade-wallet font-mono">
+          🪙 <span id="upgrade-points-val">0</span> pts
+        </div>
+      </div>
+
+      <!-- Pestañas de las 4 torres -->
+      <div id="upgrade-tower-tabs" class="upgrade-tower-tabs" role="tablist"></div>
+
+      <div class="upgrade-body-grid">
+        <div class="upgrade-preview-panel">
+          <canvas id="upgrade-tower-canvas" class="pixel-canvas" width="112" height="112"></canvas>
+          <div id="upgrade-tower-stats" class="upgrade-tower-stats"></div>
+        </div>
+        <div id="upgrade-cards-grid" class="upgrade-cards-grid"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-close-upgrade" class="modal-btn-primary">▶ Volver a la defensa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: LISTADO DE RÉCORDS DE SUPERVIVENCIA
+       ===================================================================== -->
+  <div id="records-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="records-title">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-head-row">
+        <div>
+          <h2 id="records-title" class="modal-title font-pixel">🏆 RÉCORDS DE SUPERVIVENCIA</h2>
+          <p class="modal-sub">Mejores tiempos aguantados por curso (ordenados por mayor tiempo de defensa)</p>
+        </div>
+        <button type="button" id="btn-records-close" class="modal-close-x" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div id="records-level-tabs" class="records-level-tabs" role="tablist"></div>
+      <div id="records-body" class="records-body"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-records-clear" class="modal-btn-danger">🗑️ Borrar récords de este curso</button>
+        <button type="button" id="btn-records-done" class="modal-btn-primary">✓ Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: FIN DE PARTIDA (INFORME DE DEFENSA + RÉCORD)
+       ===================================================================== -->
+  <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="modal-card">
+      <div class="modal-icon" id="gameover-icon">💥</div>
+      <h2 id="gameover-title" class="modal-title font-pixel">¡TORRES ALCANZADAS!</h2>
+      <p id="gameover-subtitle" class="modal-desc">Un alienígena ha superado la línea defensiva.</p>
+
+      <div id="new-record-banner" class="new-record-banner hidden font-pixel">
+        🏆 ¡NUEVO RÉCORD DEL CURSO! 🏆
+      </div>
+
+      <div class="gameover-time-box">
+        <span class="go-time-label">TIEMPO AGUANTADO</span>
+        <span id="go-final-time" class="go-time-value font-mono">00:00.0</span>
+      </div>
+
+      <div class="go-stats-grid">
+        <div class="go-stat"><span>Oleada</span><strong id="go-wave" class="font-mono">1</strong></div>
+        <div class="go-stat"><span>Aliens derribados</span><strong id="go-kills" class="font-mono">0</strong></div>
+        <div class="go-stat"><span>Precisión</span><strong id="go-acc" class="font-mono">0%</strong></div>
+        <div class="go-stat"><span>Puntos totales</span><strong id="go-score" class="font-mono">0</strong></div>
+      </div>
+
+      <div id="go-mini-records" class="go-mini-records"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-play-again" class="modal-btn-primary">🔄 Defender de nuevo</button>
+        <button type="button" id="btn-go-records" class="modal-btn-secondary">🏆 Ver tabla completa</button>
+        <button type="button" id="btn-back-setup" class="modal-btn-ghost">🛠️ Cambiar base / escenario</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: CONFIRMAR REINICIO
+       ===================================================================== -->
+  <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="modal-card modal-card--compact">
+      <div class="modal-icon">🔄</div>
+      <h3 id="reset-title" class="modal-title font-pixel">¿REINICIAR DEFENSA?</h3>
+      <p class="modal-desc">Puedes empezar una nueva oleada desde 00:00 o volver a la pantalla de configuración.</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-reset-now" class="modal-btn-primary">Reiniciar partida</button>
+        <button type="button" id="btn-reset-setup" class="modal-btn-secondary">Ir a configuración</button>
+        <button type="button" id="btn-reset-cancel" class="modal-btn-ghost">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banco de Ejercicios Matemáticos (motor compartido del repositorio) -->
+  <script src="../banco_ejercicios/engine/utils.js"></script>
+  <script src="../banco_ejercicios/engine/generators/enteros.js"></script>
+  <script src="../banco_ejercicios/engine/generators/fracciones.js"></script>
+  <script src="../banco_ejercicios/engine/generators/potencias.js"></script>
+  <script src="../banco_ejercicios/engine/generators/ecuaciones.js"></script>
+  <script src="../banco_ejercicios/engine/generators/funciones.js"></script>
+  <script src="../banco_ejercicios/api.js"></script>
+  <script src="../banco_ejercicios/selector.js"></script>
+
+  <!-- Módulos del juego Invasión Alien -->
+  <script src="data/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pixel-engine.js"></script>
+  <script src="js/fondos.js"></script>
+  <script src="js/pixel-art.js"></script>
+  <script src="js/juego.js"></script>
+</body>
+</html>

@@ -16,6 +16,7 @@ Juegos multitema de uso general en cualquier curso y bloque de matemáticas. Tod
 - **Personalización de participantes** (nombre, colores, sprites/equipamiento)
 
 Juegos actuales:
+- `invasion_alien/` — **Invasión Alien: Torres de Energía** (1–4 defensores, turbina generadora, 4 carriles y torres mejorables, 5 fondos 16-bit y récords)
 - `motos/` — **Moto GP Matemático** (1–4 pilotos, 6 circuitos/fondos)
 - `Gladiadores/` — **Coliseo Matemático — Duelo de Gladiadores**
 - `Espacial/` — **Galaxia Matemática**
