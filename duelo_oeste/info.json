@@ -1,0 +1,11 @@
+{
+  "titulo": "Duelo en el Oeste",
+  "tipo": "normal",
+  "curso": "1.º ESO – 2.º Bachillerato · Multitema",
+  "participantes": "2 pistoleros",
+  "caracteristicas": ["Pixel Art 16-bit", "5 Fondos del Oeste", "2 Jugadores Simultáneos", "Personalizable"],
+  "descripcion": "Duelo de pistoleros en el Viejo Oeste para 2 jugadores simultáneos: una única pregunta central y 4 respuestas a cada lado. El primero que acierte dispara y hiere al rival. ¡Gana quien acierte 3 impactos!",
+  "icono": "🤠",
+  "portada": "portada.js",
+  "entrada": "index.html"
+}

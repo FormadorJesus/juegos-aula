@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Duelo en el Oeste — Juego educativo Pixel Art 16-bit para 2 jugadores simultáneos conectado al Banco de Ejercicios Matemáticos." />
+  <title>Duelo en el Oeste — Pistoleros Matemáticos 16-Bit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../banco_ejercicios/selector.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- =====================================================================
+       BARRA SUPERIOR PERMANENTE (ESTÁNDAR JUEGO NORMAL)
+       ===================================================================== -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-emblem" aria-hidden="true">🤠</div>
+      <div>
+        <div class="brand-title font-pixel">DUELO EN EL OESTE</div>
+        <div id="brand-sub" class="brand-sub">2 Pistoleros 16-Bit · 1.º ESO · Enteros</div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <a href="../index.html" class="ctrl-btn btn-home" title="Volver al lanzador de juegos del aula">
+        <span>🏠</span>
+        <span>Aula</span>
+      </a>
+      <button type="button" id="btn-selector-ejercicios" data-label="📚 Ejercicios" title="Elegir temas, curso y tipo de ejercicio"></button>
+      <button type="button" id="btn-sound" class="ctrl-btn" title="Activar o silenciar sonido">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-text">Sonido: ON</span>
+      </button>
+      <button type="button" id="btn-restart" class="ctrl-btn" title="Reiniciar duelo o volver a configuración">
+        <span>🔄</span>
+        <span>Reiniciar</span>
+      </button>
+      <button type="button" id="btn-fullscreen" class="ctrl-btn btn-fullscreen" title="Alternar pantalla completa">
+        ⛶ Pantalla completa
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       PANTALLA 1: PREPARACIÓN (2 PISTOLEROS Y 5 ESCENARIOS DEL OESTE)
+       ===================================================================== -->
+  <main id="setup-screen" class="setup-screen">
+    <div class="setup-container">
+      <section class="setup-hero" aria-label="Bienvenida al duelo">
+        <div>
+          <h1 class="font-pixel">DUELO DE PISTOLEROS · 2 JUGADORES</h1>
+          <p>Una <strong>única pregunta central</strong> y <strong>4 respuestas a cada lado</strong> (izquierda y derecha). El primero que acierte desenfunda y hiere al rival. Si fallas, tu revólver se encasquilla en esa ronda. <strong>¡Gana quien hiera 3 veces al otro!</strong></p>
+        </div>
+        <div class="setup-badges">
+          <span class="hero-chip">🤠 Solo 2 Jugadores</span>
+          <span class="hero-chip">⚡ Respuesta Simultánea</span>
+          <span class="hero-chip">❤️ 3 Impactos para Ganar</span>
+        </div>
+      </section>
+
+      <!-- PASO 1: ESCENARIO DEL VIEJO OESTE -->
+      <section class="setup-panel" aria-label="Selección de escenario del Oeste">
+        <div class="panel-head">
+          <h2 class="panel-title font-pixel">1. ELIGE EL ESCENARIO DEL VIEJO OESTE</h2>
+          <span class="panel-hint">5 fondos animados en Pixel Art 16-bit (cambiables en vivo)</span>
+        </div>
+        <div id="backgrounds-grid" class="backgrounds-grid"></div>
+      </section>
+
+      <!-- PASO 2: PERSONALIZACIÓN DE LOS 2 PISTOLEROS -->
+      <section class="setup-panel" aria-label="Personalización de los dos pistoleros">
+        <div class="panel-head">
+          <h2 class="panel-title font-pixel">2. PERSONALIZA A LOS 2 PISTOLEROS</h2>
+          <span class="panel-hint">Jugador 1 (Izquierda · teclas 1–4) vs Jugador 2 (Derecha · teclas 7–0)</span>
+        </div>
+        <div id="gunslingers-grid" class="gunslingers-grid"></div>
+      </section>
+
+      <!-- BARRA DE BANCO DE EJERCICIOS + LANZAMIENTO -->
+      <div class="launch-bar">
+        <div class="launch-exercise-box">
+          <button type="button" id="btn-selector-setup" data-label="📚 Elegir Ejercicios y Curso"></button>
+          <div id="setup-config-summary" class="setup-config-summary">
+            Banco activo: <strong>1.º ESO · Enteros (Ambos)</strong>
+          </div>
+        </div>
+        <button type="button" id="btn-start-game" class="btn-start-game font-pixel">
+          🤠 ¡COMENZAR DUELO!
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       PANTALLA 2: DUELO EN VIVO (ESCENARIO 16-BIT + 3 COLUMNAS SIMULTÁNEAS)
+       ===================================================================== -->
+  <section id="play-screen" class="play-screen hidden" aria-label="Duelo en curso">
+    <!-- Barra de vidas y marcador -->
+    <div class="duel-hud">
+      <div class="hud-fighter hud-p1" id="hud-p1">
+        <span id="hud-p1-dot" class="fighter-dot"></span>
+        <span id="hud-p1-name" class="fighter-name">Sheriff Clara</span>
+        <div id="hud-p1-hearts" class="hearts-row" aria-label="Vidas del Jugador 1"></div>
+        <span id="hud-p1-hits" class="hits-pill font-mono">🎯 0/3</span>
+      </div>
+
+      <div class="hud-center">
+        <span id="hud-round-pill" class="round-pill font-mono">Ronda 1</span>
+        <span id="hud-session-pill" class="session-pill font-mono" title="Duelos ganados en esta sesión">🏆 0 – 0</span>
+        <button type="button" id="btn-change-bg-live" class="ctrl-btn ctrl-compact" title="Cambiar escenario del Oeste">
+          🌄 Fondo
+        </button>
+      </div>
+
+      <div class="hud-fighter hud-p2" id="hud-p2">
+        <span id="hud-p2-hits" class="hits-pill font-mono">🎯 0/3</span>
+        <div id="hud-p2-hearts" class="hearts-row" aria-label="Vidas del Jugador 2"></div>
+        <span id="hud-p2-name" class="fighter-name">Forajido Jack</span>
+        <span id="hud-p2-dot" class="fighter-dot"></span>
+      </div>
+    </div>
+
+    <!-- Escenario Pixel Art 16-Bit del Duelo -->
+    <div class="stage-frame" id="stage-frame">
+      <canvas id="duel-canvas" class="pixel-canvas duel-canvas" width="460" height="148" aria-label="Escenario animado del duelo de pistoleros"></canvas>
+      <div id="stage-banner" class="stage-banner hidden font-pixel" aria-live="polite"></div>
+    </div>
+
+    <!-- Consola de 3 Columnas: [J1 4 Botones] | [Pregunta Única Central] | [J2 4 Botones] -->
+    <div class="duel-console">
+      <!-- PANEL IZQUIERDO: JUGADOR 1 -->
+      <div class="player-pad pad-left" id="pad-p1">
+        <div class="pad-head">
+          <div class="pad-title-wrap">
+            <span id="pad-p1-dot" class="fighter-dot"></span>
+            <span id="pad-p1-name" class="pad-name">Sheriff Clara</span>
+          </div>
+          <span id="pad-p1-status" class="pad-status ready">⚡ LISTO (1–4)</span>
+        </div>
+        <div id="options-p1" class="pad-options" role="group" aria-label="Respuestas Jugador 1"></div>
+      </div>
+
+      <!-- PANEL CENTRAL: PREGUNTA ÚNICA PARA AMBOS -->
+      <div class="center-question-card">
+        <div id="exercise-tags" class="exercise-tags"></div>
+        <div class="math-box">
+          <div id="math-prompt" class="math-prompt">Preparando duelo...</div>
+        </div>
+        <div id="duel-feedback" class="duel-feedback" aria-live="polite">
+          🤠 ¡El primero que acierte dispara y hiere al rival!
+        </div>
+        <button type="button" id="btn-next-round" class="btn-next-round hidden">
+          ▶ Siguiente ronda ahora
+        </button>
+      </div>
+
+      <!-- PANEL DERECHO: JUGADOR 2 -->
+      <div class="player-pad pad-right" id="pad-p2">
+        <div class="pad-head">
+          <div class="pad-title-wrap">
+            <span id="pad-p2-dot" class="fighter-dot"></span>
+            <span id="pad-p2-name" class="pad-name">Forajido Jack</span>
+          </div>
+          <span id="pad-p2-status" class="pad-status ready">⚡ LISTO (7–0)</span>
+        </div>
+        <div id="options-p2" class="pad-options" role="group" aria-label="Respuestas Jugador 2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       MODAL DE VICTORIA (CARTEL DEL VIEJO OESTE)
+       ===================================================================== -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card wanted-card">
+      <div class="wanted-ribbon font-pixel">★ CAMPEÓN DEL DUELO ★</div>
+      <h2 id="victory-title" class="modal-title font-pixel">¡SHERIFF CLARA GANA!</h2>
+      <p id="victory-subtitle" class="modal-desc">Ha herido 3 veces a su rival con la puntería más rápida del Oeste.</p>
+
+      <div class="winner-showcase">
+        <div class="winner-canvas-box">
+          <canvas id="winner-canvas" class="pixel-canvas" width="112" height="120"></canvas>
+        </div>
+        <div class="winner-stats-col">
+          <div class="stat-line"><span>Resultado del duelo</span><strong id="vic-score" class="font-mono">3 – 0</strong></div>
+          <div class="stat-line"><span>Disparo más rápido</span><strong id="vic-fastest" class="font-mono">1.25 s</strong></div>
+          <div class="stat-line"><span>Rondas jugadas</span><strong id="vic-rounds" class="font-mono">3</strong></div>
+          <div class="stat-line"><span>Marcador de sesión</span><strong id="vic-session" class="font-mono">1 – 0</strong></div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-rematch" class="modal-btn-primary">🔄 Revancha rápida</button>
+        <button type="button" id="btn-back-setup" class="modal-btn-secondary">🛠️ Cambiar pistoleros / escenario</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE CONFIRMAR REINICIO
+       ===================================================================== -->
+  <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="modal-card modal-card--compact">
+      <div class="modal-icon">🔄</div>
+      <h3 id="reset-title" class="modal-title font-pixel">¿REINICIAR DUELO?</h3>
+      <p class="modal-desc">Puedes reiniciar este duelo a 3 vidas cada uno o volver a la pantalla de personalización.</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-reset-now" class="modal-btn-primary">Reiniciar duelo</button>
+        <button type="button" id="btn-reset-setup" class="modal-btn-secondary">Ir a configuración</button>
+        <button type="button" id="btn-reset-cancel" class="modal-btn-ghost">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banco de Ejercicios Matemáticos (motor compartido del repositorio) -->
+  <script src="../banco_ejercicios/engine/utils.js"></script>
+  <script src="../banco_ejercicios/engine/generators/enteros.js"></script>
+  <script src="../banco_ejercicios/engine/generators/fracciones.js"></script>
+  <script src="../banco_ejercicios/engine/generators/potencias.js"></script>
+  <script src="../banco_ejercicios/engine/generators/ecuaciones.js"></script>
+  <script src="../banco_ejercicios/engine/generators/funciones.js"></script>
+  <script src="../banco_ejercicios/api.js"></script>
+  <script src="../banco_ejercicios/selector.js"></script>
+
+  <!-- Módulos de Duelo en el Oeste -->
+  <script src="data/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pixel-engine.js"></script>
+  <script src="js/fondos.js"></script>
+  <script src="js/pixel-art.js"></script>
+  <script src="js/juego.js"></script>
+</body>
+</html>
