@@ -630,17 +630,37 @@
   }
 
   // ===========================================================================
-  // 8. ICONOS PIXEL-ART DE HERRAMIENTAS (24x24)
+  // 8. ICONOS PIXEL-ART DE HERRAMIENTAS (24x24) Y EMPALME DE CARRETERA (20x20)
   // ===========================================================================
-  function buildToolIcon(tool) {
-    if (tool === 'mine') return buildMineSprite(1, 0);
-    if (tool === 'square') return buildSquareFactorySprite(1, 0);
-    if (tool === 'cube') return buildCubeFactorySprite(1, 0);
-    if (tool === 'multiply') return buildMultiplyFactorySprite(1, 0);
+  function buildJunctionSprite(frame) {
+    const g = new PixelGrid(20, 20);
+    const blink = frame % 2 === 0;
+    // Glorieta / empalme empedrado 16-bit
+    g.ellipse(10, 10, 8, 8, '#334155');
+    g.ellipse(10, 10, 7, 7, '#cbd5e1');
+    g.ellipse(10, 10, 5, 5, '#64748b');
+    // Hito central dorado de cruce compartido
+    g.ellipse(10, 10, 3, 3, '#b45309');
+    g.ellipse(10, 10, 2, 2, blink ? '#fef08a' : '#f59e0b');
+    g.set(9, 9, '#ffffff');
+    // Marcas cardinales de conexión
+    g.rect(9, 2, 2, 2, '#f59e0b');
+    g.rect(9, 16, 2, 2, '#f59e0b');
+    g.rect(2, 9, 2, 2, '#f59e0b');
+    g.rect(16, 9, 2, 2, '#f59e0b');
+    g.applyOutline('#0f172a');
+    return g.toCanvas();
+  }
+
+  function buildToolIcon(tool, owner) {
+    const team = owner === 2 ? 2 : 1;
+    if (tool === 'mine') return buildMineSprite(team, 0);
+    if (tool === 'square') return buildSquareFactorySprite(team, 0);
+    if (tool === 'cube') return buildCubeFactorySprite(team, 0);
+    if (tool === 'multiply') return buildMultiplyFactorySprite(team, 0);
 
     const g = new PixelGrid(24, 24);
     if (tool === 'road') {
-      // Vía de adoquines y raíles en curva
       for (let i = 0; i < 18; i++) {
         const x = 3 + i;
         const y = Math.round(14 - Math.sin((i / 17) * Math.PI) * 6);
@@ -648,25 +668,21 @@
         g.rect(x, y - 1, 2, 3, '#cbd5e1');
         if (i % 3 === 0) g.vline(x, y - 2, 5, '#78350f');
       }
-      g.rect(17, 10, 4, 4, '#38bdf8');
+      g.rect(17, 10, 4, 4, '#fbbf24');
       g.set(19, 11, '#ffffff');
     } else if (tool === 'demolish') {
-      // Dinamita pixel-art con mecha encendida
       g.rect(7, 9, 10, 11, '#dc2626');
       g.rect(8, 10, 2, 9, '#f87171');
       g.rect(11, 10, 2, 9, '#ef4444');
       g.rect(14, 10, 2, 9, '#b91c1c');
-      // Cintas negras
       g.hline(7, 12, 10, '#1e293b');
       g.hline(7, 17, 10, '#1e293b');
-      // Mecha y chispa
       g.line(12, 8, 16, 4, '#d97706');
       g.rect(15, 2, 3, 3, '#f59e0b');
       g.set(16, 3, '#fef08a');
       g.set(18, 2, '#ffffff');
       g.set(16, 1, '#ffffff');
     } else if (tool === 'buy') {
-      // Saco de oro / Moneda corona x2
       g.ellipse(12, 13, 8, 8, '#b45309');
       g.ellipse(12, 12, 7, 7, '#f59e0b');
       g.ellipse(11, 11, 5, 5, '#fbbf24');
@@ -821,8 +837,13 @@
       const f = ((frame % 2) + 2) % 2;
       return cached(`tr_${owner}_${tier}_${f}`, () => buildTransportSprite(owner, tier, f));
     },
-    getToolIcon(tool) {
-      return cached(`tool_${tool}`, () => buildToolIcon(tool));
+    getJunction(frame) {
+      const f = ((frame % 2) + 2) % 2;
+      return cached(`junc_${f}`, () => buildJunctionSprite(f));
+    },
+    getToolIcon(tool, owner) {
+      const team = owner === 2 ? 2 : 1;
+      return cached(`tool_${tool}_${team}`, () => buildToolIcon(tool, team));
     },
     getTerrain(worldW, worldH, cityPos) {
       return getTerrainCanvas(worldW, worldH, cityPos);

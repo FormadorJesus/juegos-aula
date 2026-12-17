@@ -1,12 +1,13 @@
 /**
  * primopolis/js/juego.js
  * ============================================================================
- * CONTROLADOR PRINCIPAL DE PRIMOPOLIS: IMPERIO DE NÚMEROS
- * - Ciudad Central en el centro que recibe recursos y paga cada 5 segundos
- * - Ambos jugadores empiezan con una Mina de 2 ya conectada a la Ciudad Central
- * - Construcción de minas, fábricas (x², x³, A×B), vías sin cruces,
- *   destrucción de carreteras y compra hostil (×2)
- * - Control táctil/puntero optimizado para pizarra digital y pantalla completa
+ * CONTROLADOR MULTITÁCTIL SIMULTÁNEO DE PRIMOPOLIS
+ * - Ambos jugadores actúan A LA VEZ usando pointerId independientes:
+ *   · J1 (Azul) arrastra construcciones/acciones desde el panel IZQUIERDO
+ *   · J2 (Rojo) arrastra construcciones/acciones desde el panel DERECHO
+ * - Carreteras compartidas conectables entre sí (empalmes) sin bloqueo de cruces
+ * - Ciudad Central que paga cada 5 segundos a ambos jugadores
+ * - Ambos empiezan con una Mina de 2 ya conectada a la Ciudad Central
  * ============================================================================
  */
 (function (root) {
@@ -19,24 +20,20 @@
   const R = root.PrimoRenderer;
 
   const state = {
-    currentPlayer: 1,
     cycleCount: 0,
     goal: 2000,
-    selectedTool: 'mine',
     players: {
       1: { money: C.STARTING_MONEY, income: 0 },
       2: { money: C.STARTING_MONEY, income: 0 }
     },
     deposits: [],
     buildings: [],
+    junctions: [],
     roads: [],
     particles: [],
     floatingTexts: [],
+    activeDrags: new Map(), // pointerId -> estado de arrastre simultáneo
     nextId: 1,
-    drawingRoad: null,
-    hoveredRoadId: null,
-    pointerWorld: null,
-    pendingBuyBuildingId: null,
     payoutElapsed: 0,
     cityPayoutFlash: 0,
     paused: false,
@@ -56,13 +53,10 @@
     ctx = canvas.getContext('2d');
 
     const ids = [
-      'p1Card', 'p2Card', 'p1Money', 'p2Money', 'p1Income', 'p2Income',
-      'p1ActiveBadge', 'p2ActiveBadge',
+      'p1Money', 'p2Money', 'p1Income', 'p2Income',
       'goalBadge', 'payoutTimerText', 'payoutBarFill',
-      'statusBanner', 'btnSwitchPlayer', 'btnPause', 'btnSound', 'btnFullscreen',
+      'statusBanner', 'btnPause', 'btnSound', 'btnFullscreen',
       'btnRules', 'btnNewGame',
-      'buyModal', 'buyModalDesc', 'buyOldPrice', 'buyNewPrice',
-      'buyModalWarning', 'btnCancelBuy', 'btnConfirmBuy',
       'newGameModal', 'btnStartGame',
       'rulesModal', 'btnCloseRules', 'btnCloseRulesBottom',
       'victoryModal', 'victoryTitle', 'victorySubtitle',
@@ -71,15 +65,16 @@
     ids.forEach((id) => {
       ui[id] = document.getElementById(id);
     });
-    ui.toolButtons = document.querySelectorAll('.tool-btn[data-tool]');
+    ui.dragItems = document.querySelectorAll('.drag-item[data-player][data-tool]');
     ui.goalOptions = document.querySelectorAll('.goal-opt');
   }
 
-  function renderToolIcons() {
-    ui.toolButtons.forEach((btn) => {
+  function renderDockIcons() {
+    ui.dragItems.forEach((btn) => {
       const iconCv = btn.querySelector('canvas.tool-icon');
       if (!iconCv) return;
-      const sprite = S.getToolIcon(btn.dataset.tool);
+      const playerId = parseInt(btn.dataset.player, 10);
+      const sprite = S.getToolIcon(btn.dataset.tool, playerId);
       const ictx = iconCv.getContext('2d');
       ictx.imageSmoothingEnabled = false;
       ictx.clearRect(0, 0, iconCv.width, iconCv.height);
@@ -109,8 +104,18 @@
     };
   }
 
+  function isClientInsideCanvas(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return (
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top &&
+      clientY <= rect.bottom
+    );
+  }
+
   // ===========================================================================
-  // EFECTOS VISUALES (PARTÍCULAS Y TEXTO FLOTANTE)
+  // EFECTOS VISUALES
   // ===========================================================================
   function addFloatingText(x, y, text, color, size) {
     state.floatingTexts.push({
@@ -148,7 +153,7 @@
   }
 
   // ===========================================================================
-  // GENERACIÓN DEL MAPA CON CIUDAD CENTRAL Y 2 MINAS DE 2 CONECTADAS
+  // MAPA INICIAL: CIUDAD CENTRAL, 2 MINAS DE 2 CONECTADAS Y MENOS YACIMIENTOS
   // ===========================================================================
   function makeStraightRoadPoints(from, to) {
     const pts = [];
@@ -167,9 +172,10 @@
   function setupInitialMap() {
     state.deposits = [];
     state.buildings = [];
+    state.junctions = [];
     state.roads = [];
 
-    // 1. Ciudad Central en el corazón del mapa
+    // 1. Ciudad Central
     const city = {
       id: state.nextId++,
       type: 'city',
@@ -186,7 +192,7 @@
     };
     state.buildings.push(city);
 
-    // 2. Minas iniciales de 2 para Jugador 1 (izquierda) y Jugador 2 (derecha) conectadas a la Ciudad Central
+    // 2. Minas iniciales de 2 para J1 (izquierda) y J2 (derecha) conectadas a la Ciudad
     const startMineCost = C.getMineCost(C.STARTING_PRIME);
     [1, 2].forEach((owner) => {
       const cfg = C.STARTING_MINES[owner];
@@ -221,42 +227,40 @@
         fromId: mine.id,
         toId: city.id,
         points: pts,
-        cost: Math.max(C.ROAD_MIN_COST, Math.ceil(N.polylineLength(pts) * C.ROAD_COST_PER_PX))
+        cost: Math.max(C.ROAD_MIN_COST, Math.ceil(N.polylineLength(pts) * C.ROAD_COST_PER_PX)),
+        builder: owner
       });
     });
 
-    // 3. Generar el resto de yacimientos primos distribuidos equitativamente
+    // 3. Yacimientos primos reducidos y bien separados para dejar gran espacio a fábricas
     const pool = C.EXTRA_PRIME_POOL.slice();
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
 
-    const marginX = 95;
-    const marginY = 95;
-    const minSpacing = 148;
+    const marginX = 115;
+    const marginY = 105;
+    const minSpacing = 220;
 
     for (let idx = 0; idx < pool.length; idx++) {
       const prime = pool[idx];
-      // Alternar hemisferio izquierdo/derecho para equilibrio competitivo
       const preferLeft = idx % 2 === 0;
 
       for (let attempt = 0; attempt < 260; attempt++) {
         let x;
-        if (attempt < 150) {
-          const halfW = C.WORLD_W / 2 - marginX - 30;
+        if (attempt < 180) {
+          const halfW = C.WORLD_W / 2 - marginX - 50;
           x = preferLeft
             ? marginX + Math.random() * halfW
-            : C.WORLD_W / 2 + 30 + Math.random() * halfW;
+            : C.WORLD_W / 2 + 50 + Math.random() * halfW;
         } else {
           x = marginX + Math.random() * (C.WORLD_W - marginX * 2);
         }
         const y = marginY + Math.random() * (C.WORLD_H - marginY * 2);
 
-        // Lejos de la Ciudad Central
-        if (Math.hypot(x - city.x, y - city.y) < C.CITY_RADIUS + 115) continue;
+        if (Math.hypot(x - city.x, y - city.y) < C.CITY_RADIUS + 170) continue;
 
-        // Lejos de otros yacimientos
         let bad = false;
         for (const d of state.deposits) {
           if (Math.hypot(d.x - x, d.y - y) < minSpacing) {
@@ -266,10 +270,9 @@
         }
         if (bad) continue;
 
-        // Lejos de las 2 carreteras iniciales
         for (const r of state.roads) {
           for (let s = 0; s < r.points.length - 1; s++) {
-            if (N.distToSegment({ x, y }, r.points[s], r.points[s + 1]) < C.DEPOSIT_RADIUS + 46) {
+            if (N.distToSegment({ x, y }, r.points[s], r.points[s + 1]) < C.DEPOSIT_RADIUS + 70) {
               bad = true;
               break;
             }
@@ -291,13 +294,12 @@
   }
 
   // ===========================================================================
-  // ECONOMÍA POR PERIODOS DE 5 SEGUNDOS (PAGA LA CIUDAD CENTRAL)
+  // ECONOMÍA POR PERIODOS DE 5 SEGUNDOS
   // ===========================================================================
   function isModalOpen() {
     return (
       !ui.newGameModal.classList.contains('hidden') ||
       !ui.rulesModal.classList.contains('hidden') ||
-      !ui.buyModal.classList.contains('hidden') ||
       !ui.victoryModal.classList.contains('hidden')
     );
   }
@@ -319,24 +321,20 @@
     }
 
     if (city) {
-      if (inc1 > 0) {
-        addFloatingText(city.x - 56, city.y - 42, `J1 +${C.formatNumber(inc1)}`, '#60a5fa', 24);
-      }
-      if (inc2 > 0) {
-        addFloatingText(city.x + 56, city.y - 42, `J2 +${C.formatNumber(inc2)}`, '#f87171', 24);
-      }
+      if (inc1 > 0) addFloatingText(city.x - 56, city.y - 42, `J1 +${C.formatNumber(inc1)}`, '#60a5fa', 24);
+      if (inc2 > 0) addFloatingText(city.x + 56, city.y - 42, `J2 +${C.formatNumber(inc2)}`, '#f87171', 24);
       if (inc1 > 0 || inc2 > 0) {
         spawnParticles(city.x, city.y - 12, 16, ['#fef08a', '#fbbf24', '#f59e0b', '#ffffff'], 115, 140);
       }
     }
 
-    // Comprobar victoria (en caso de empate en el mismo ciclo, gana quien tenga mayor dinero)
     if (state.goal > 0 && !state.gameOver) {
       const m1 = state.players[1].money;
       const m2 = state.players[2].money;
       if (m1 >= state.goal || m2 >= state.goal) {
         const winner = m1 >= m2 ? 1 : 2;
         state.gameOver = true;
+        state.activeDrags.clear();
         updateHUD();
         A.win();
         ui.victoryTitle.textContent = `¡${C.PLAYERS[winner].name} Gana!`;
@@ -350,135 +348,174 @@
     updateHUD();
   }
 
-  // ===========================================================================
-  // HUD, HERRAMIENTAS Y CONTROL DE JUGADOR ACTIVO
-  // ===========================================================================
   function updateHUD() {
     ui.p1Money.textContent = C.formatNumber(state.players[1].money);
     ui.p2Money.textContent = C.formatNumber(state.players[2].money);
     ui.p1Income.textContent = `+${C.formatNumber(state.players[1].income)} / 5s`;
     ui.p2Income.textContent = `+${C.formatNumber(state.players[2].income)} / 5s`;
-
-    ui.p1Card.classList.toggle('active-p1', state.currentPlayer === 1);
-    ui.p2Card.classList.toggle('active-p2', state.currentPlayer === 2);
-    ui.p1ActiveBadge.classList.toggle('hidden', state.currentPlayer !== 1);
-    ui.p2ActiveBadge.classList.toggle('hidden', state.currentPlayer !== 2);
-
     ui.goalBadge.textContent = state.goal > 0 ? `Meta: ${C.formatNumber(state.goal)}` : 'Modo Libre (∞)';
-
-    const nextPlayer = state.currentPlayer === 1 ? 2 : 1;
-    ui.btnSwitchPlayer.textContent = `🔄 Turno a J${nextPlayer}`;
-    ui.btnSwitchPlayer.className = 'btn-switch-player ' + (nextPlayer === 1 ? 'to-p1' : 'to-p2');
 
     ui.btnPause.textContent = state.paused ? '▶ Reanudar' : '⏸ Pausa';
     ui.btnPause.classList.toggle('is-paused', state.paused);
+
+    // Indicar visualmente en cada panel lateral qué fábricas puede pagar cada jugador ahora
+    ui.dragItems.forEach((btn) => {
+      const pid = parseInt(btn.dataset.player, 10);
+      const tool = btn.dataset.tool;
+      const money = state.players[pid].money;
+      let minCost = 0;
+      if (tool === 'mine') minCost = C.getMineCost(2);
+      else if (C.BUILDING_COSTS[tool]) minCost = C.BUILDING_COSTS[tool];
+      btn.classList.toggle('cant-afford', minCost > 0 && money < minCost);
+    });
   }
 
   function updatePayoutBar() {
     const ratio = Math.max(0, Math.min(1, state.payoutElapsed / C.PAYOUT_INTERVAL_SEC));
     const remaining = Math.max(0, C.PAYOUT_INTERVAL_SEC - state.payoutElapsed);
     ui.payoutBarFill.style.width = `${(ratio * 100).toFixed(1)}%`;
-    ui.payoutTimerText.textContent = state.paused
-      ? '⏸ Pausado'
-      : `🪙 Pago Ciudad: ${remaining.toFixed(1)}s`;
-  }
-
-  function setActivePlayer(playerId) {
-    if (state.gameOver || state.currentPlayer === playerId) return;
-    state.currentPlayer = playerId;
-    state.drawingRoad = null;
-    A.switchPlayer();
-    updateHUD();
-    setStatus(`Ahora actúa ${C.PLAYERS[playerId].name}. ${C.TOOL_HINTS[state.selectedTool] || ''}`, 'info');
-  }
-
-  function selectTool(tool) {
-    state.selectedTool = tool;
-    state.drawingRoad = null;
-    state.hoveredRoadId = null;
-    A.click();
-    ui.toolButtons.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tool === tool);
-    });
-    canvas.style.cursor = tool === 'demolish' ? 'pointer' : (tool === 'road' ? 'crosshair' : 'default');
-    setStatus(C.TOOL_HINTS[tool] || '', 'info');
+    ui.payoutTimerText.textContent = state.paused ? '⏸ Pausa' : `🪙 ${remaining.toFixed(1)}s`;
   }
 
   // ===========================================================================
-  // ACCIONES EN EL TABLERO
+  // ACTUALIZACIÓN DE ARRASTRES SIMULTÁNEOS (POR pointerId)
   // ===========================================================================
-  function handleBoardClick(pt) {
-    if (state.gameOver) return;
-    const p = state.currentPlayer;
+  function updateDragState(drag, clientX, clientY) {
+    const pt = screenToWorld(clientX, clientY);
+    drag.worldPt = pt;
+    if (isClientInsideCanvas(clientX, clientY)) {
+      drag.everInsideCanvas = true;
+    }
+
+    const player = state.players[drag.playerId];
+
+    if (drag.kind === 'place-mine') {
+      const dep = N.getDepositAt(state, pt, 24);
+      if (dep && !dep.mineId) {
+        const cost = C.getMineCost(dep.prime);
+        drag.hoverDepositId = dep.id;
+        drag.snapPt = { x: dep.x, y: dep.y };
+        drag.cost = cost;
+        if (player.money >= cost) {
+          drag.isValid = true;
+          drag.reason = '';
+        } else {
+          drag.isValid = false;
+          drag.reason = `Faltan monedas (${cost})`;
+        }
+      } else {
+        drag.hoverDepositId = null;
+        drag.snapPt = pt;
+        drag.cost = 0;
+        drag.isValid = false;
+        drag.reason = dep && dep.mineId ? 'Ya tiene mina' : 'Arrastra a un yacimiento';
+      }
+    } else if (drag.kind === 'place-factory') {
+      const cost = C.BUILDING_COSTS[drag.factoryType];
+      drag.cost = cost;
+      drag.snapPt = pt;
+      const check = N.canPlaceFactoryAt(state, pt);
+      if (!check.ok) {
+        drag.isValid = false;
+        drag.reason = check.reason;
+      } else if (player.money < cost) {
+        drag.isValid = false;
+        drag.reason = `Faltan monedas (${cost})`;
+      } else {
+        drag.isValid = true;
+        drag.reason = '';
+      }
+    } else if (drag.kind === 'demolish') {
+      const road = N.getRoadAt(state, pt, C.ROAD_HIT_DIST);
+      drag.hoverRoadId = road ? road.id : null;
+      drag.canDemolish = road ? N.canDemolishRoad(state, road, drag.playerId) : false;
+    } else if (drag.kind === 'buy') {
+      const b = N.getBuildingAt(state, pt, 12);
+      if (b && b.type !== 'city' && b.owner !== drag.playerId) {
+        drag.hoverBuildingId = b.id;
+        drag.newPrice = b.pricePaid * 2;
+        drag.canAfford = player.money >= drag.newPrice;
+      } else {
+        drag.hoverBuildingId = null;
+        drag.newPrice = 0;
+        drag.canAfford = false;
+      }
+    } else if (drag.kind === 'road') {
+      const lastPt = drag.points[drag.points.length - 1];
+
+      // 1. Detectar destino posible: edificio (Ciudad o fábrica propia), empalme o carretera existente
+      let target = null;
+      const hoverB = N.getBuildingAt(state, pt, 16);
+      if (hoverB && hoverB.id !== drag.fromNodeId && hoverB.type !== 'mine') {
+        const allowBuilding =
+          hoverB.type === 'city' ||
+          drag.fromIsShared ||
+          hoverB.owner === drag.playerId;
+        if (allowBuilding) {
+          target = { kind: hoverB.type === 'city' ? 'city' : 'building', nodeId: hoverB.id, point: { x: hoverB.x, y: hoverB.y } };
+          // Si salió de un empalme compartido y entra a una fábrica, cobra al dueño de esa fábrica
+          if (drag.fromIsShared && hoverB.owner) {
+            drag.playerId = hoverB.owner;
+          }
+        }
+      }
+      if (!target) {
+        const hoverJ = N.getJunctionAt(state, pt, 16);
+        if (hoverJ && hoverJ.id !== drag.fromNodeId) {
+          target = { kind: 'junction', nodeId: hoverJ.id, point: { x: hoverJ.x, y: hoverJ.y } };
+        }
+      }
+      if (!target) {
+        const excludeRoadId = drag.fromRoadSnap ? drag.fromRoadSnap.roadId : null;
+        const snap = N.getRoadSnapAt(state, pt, C.ROAD_SNAP_DIST, excludeRoadId);
+        if (snap) {
+          target = { kind: 'road-snap', nodeId: null, snap, point: snap.point };
+        }
+      }
+      drag.hoverTarget = target;
+
+      if (N.dist(lastPt, pt) >= C.ROAD_SAMPLE_DIST) {
+        drag.points.push({ x: pt.x, y: pt.y });
+        N.validateDrawingRoad(state, drag);
+      }
+    }
+  }
+
+  function finishDrag(drag, clientX, clientY) {
+    if (drag.buttonEl) {
+      drag.buttonEl.classList.remove('dragging');
+    }
+
+    const inside = isClientInsideCanvas(clientX, clientY);
+    const p = drag.playerId;
     const player = state.players[p];
 
-    // 1. Herramienta: Destruir Carretera
-    if (state.selectedTool === 'demolish') {
-      const road = N.getRoadAt(state, pt, C.ROAD_HIT_DIST);
-      if (!road) {
-        A.error();
-        setStatus('Toca directamente sobre una de tus carreteras para destruirla.', 'error');
-        return;
-      }
-      if (!N.canDemolishRoad(state, road, p)) {
-        A.error();
-        setStatus('No puedes destruir carreteras activas del rival. Solo las tuyas o vías grises inactivas.', 'error');
-        return;
-      }
-      // Eliminar carretera y generar partículas de escombros a lo largo de la traza
-      const idx = state.roads.findIndex((r) => r.id === road.id);
-      if (idx !== -1) {
-        state.roads.splice(idx, 1);
-      }
-      state.hoveredRoadId = null;
-      A.demolish();
-      const samples = Math.min(8, Math.max(3, Math.floor((road.length || 120) / 50)));
-      for (let i = 1; i <= samples; i++) {
-        const sp = N.samplePolyline(road.points, i / (samples + 1));
-        spawnParticles(sp.x, sp.y, 7, ['#94a3b8', '#cbd5e1', '#f97316', '#78350f', '#fde047'], 95, 160);
-      }
-      const mid = N.samplePolyline(road.points, 0.5);
-      addFloatingText(mid.x, mid.y - 12, '💥 VÍA DESTRUIDA', '#f87171', 20);
-      N.recalculateNetwork(state);
-      updateHUD();
-      setStatus('Carretera destruida. Ahora puedes redirigir tus edificios por una nueva ruta.', 'success');
+    // Si tocó un botón del panel sin arrastrarlo hasta el mapa, mostrar ayuda
+    if (drag.kind !== 'road' && !inside && !drag.everInsideCanvas) {
+      A.click();
+      setStatus(`👆 J${p}: mantén pulsado y arrastra la construcción desde tu panel lateral hasta el mapa.`, 'info');
       return;
     }
 
-    // 2. Comprobar clic sobre un edificio existente
-    const clickedBuilding = N.getBuildingAt(state, pt, 6);
-    if (clickedBuilding) {
-      if (clickedBuilding.type === 'city') {
-        A.click();
-        setStatus(
-          `🏙️ Ciudad Central: paga cada 5s a las cadenas conectadas (J1: +${C.formatNumber(state.players[1].income)} | J2: +${C.formatNumber(state.players[2].income)}).`,
-          'info'
-        );
-        return;
-      }
-      if (clickedBuilding.owner !== p && (state.selectedTool === 'buy' || state.selectedTool !== 'road')) {
-        openBuyModal(clickedBuilding);
-        return;
-      }
+    if (drag.kind !== 'road' && !inside) {
+      return; // Cancelado al devolverlo fuera del mapa
     }
 
-    // 3. Herramienta: Construir Mina
-    if (state.selectedTool === 'mine') {
-      const dep = N.getDepositAt(state, pt, 12);
-      if (!dep) {
+    updateDragState(drag, clientX, clientY);
+
+    // 1. Soltar Mina
+    if (drag.kind === 'place-mine') {
+      if (!drag.isValid || !drag.hoverDepositId) {
         A.error();
-        setStatus('Toca sobre un yacimiento de número primo libre para construir una Mina.', 'error');
+        setStatus(`J${p}: ${drag.reason || 'Suelta la Mina sobre un yacimiento primo libre.'}`, 'error');
         return;
       }
-      if (dep.mineId) {
-        A.error();
-        setStatus('Este yacimiento ya tiene una Mina construida.', 'error');
-        return;
-      }
+      const dep = state.deposits.find((d) => d.id === drag.hoverDepositId);
+      if (!dep || dep.mineId) return;
       const cost = C.getMineCost(dep.prime);
       if (player.money < cost) {
         A.error();
-        setStatus(`Necesitas ${cost} monedas para construir una Mina de ${dep.prime}.`, 'error');
+        setStatus(`J${p} necesita ${cost} monedas para la Mina de ${dep.prime}.`, 'error');
         return;
       }
       player.money -= cost;
@@ -499,32 +536,32 @@
       dep.mineId = b.id;
       state.buildings.push(b);
       A.build();
-      spawnParticles(b.x, b.y, 12, ['#fde047', '#cbd5e1', C.PLAYERS[p].ring], 85, 120);
-      addFloatingText(b.x, b.y - 32, `-${cost}`, '#fbbf24', 22);
+      spawnParticles(b.x, b.y, 14, ['#fde047', '#cbd5e1', C.PLAYERS[p].ring], 90, 120);
+      addFloatingText(b.x, b.y - 32, `J${p} -${cost}`, '#fbbf24', 22);
       N.recalculateNetwork(state);
       updateHUD();
-      setStatus(`¡Mina de ${dep.prime} construida por ${cost}! Conéctala hacia la Ciudad Central para cobrar.`, 'success');
+      setStatus(`¡J${p} construyó Mina de ${dep.prime}! Arrastra desde ella para conectar una carretera.`, 'success');
       return;
     }
 
-    // 4. Herramientas: Fábricas (x², x³, A×B)
-    if (['square', 'cube', 'multiply'].includes(state.selectedTool)) {
-      const cost = C.BUILDING_COSTS[state.selectedTool];
+    // 2. Soltar Fábrica (x², x³, A×B)
+    if (drag.kind === 'place-factory') {
+      if (!drag.isValid) {
+        A.error();
+        setStatus(`J${p}: ${drag.reason || 'No se puede construir ahí.'}`, 'error');
+        return;
+      }
+      const cost = C.BUILDING_COSTS[drag.factoryType];
       if (player.money < cost) {
         A.error();
-        setStatus(`Saldo insuficiente. Esta fábrica cuesta ${cost} monedas.`, 'error');
+        setStatus(`J${p} no tiene ${cost} monedas para esta fábrica.`, 'error');
         return;
       }
-      const check = N.canPlaceFactoryAt(state, pt);
-      if (!check.ok) {
-        A.error();
-        setStatus(check.reason, 'error');
-        return;
-      }
+      const pt = drag.snapPt;
       player.money -= cost;
       const b = {
         id: state.nextId++,
-        type: state.selectedTool,
+        type: drag.factoryType,
         owner: p,
         x: pt.x,
         y: pt.y,
@@ -538,247 +575,368 @@
       };
       state.buildings.push(b);
       A.build();
-      spawnParticles(b.x, b.y, 14, ['#e2e8f0', '#38bdf8', C.PLAYERS[p].ring], 95, 110);
-      addFloatingText(b.x, b.y - 32, `-${cost}`, '#fbbf24', 22);
+      spawnParticles(b.x, b.y, 16, ['#e2e8f0', '#38bdf8', C.PLAYERS[p].ring], 95, 110);
+      addFloatingText(b.x, b.y - 32, `J${p} -${cost}`, '#fbbf24', 22);
       N.recalculateNetwork(state);
       updateHUD();
-      setStatus(`¡${C.BUILDING_NAMES[b.type]} construida! Conéctala con vías hasta la Ciudad Central.`, 'success');
+      setStatus(`¡J${p} construyó ${C.BUILDING_NAMES[b.type]}! Conéctala a tus minas y a las vías.`, 'success');
       return;
     }
 
-    // 5. Herramienta: Compra Hostil sin objetivo válido
-    if (state.selectedTool === 'buy') {
-      if (!clickedBuilding) {
-        setStatus('Toca una Mina o Fábrica del rival para comprarla al doble de su precio.', 'info');
-      } else if (clickedBuilding.owner === p) {
+    // 3. Soltar Dinamita (Destruir Vía)
+    if (drag.kind === 'demolish') {
+      const road = state.roads.find((r) => r.id === drag.hoverRoadId);
+      if (!road) {
         A.error();
-        setStatus('Ese edificio ya te pertenece.', 'error');
+        setStatus(`J${p}: suelta 🧨 directamente sobre una carretera para destruirla.`, 'error');
+        return;
       }
+      if (!N.canDemolishRoad(state, road, p)) {
+        A.error();
+        setStatus(`J${p}: solo puedes destruir carreteras construidas por ti o conectadas a tus edificios.`, 'error');
+        return;
+      }
+      state.roads = state.roads.filter((r) => r.id !== road.id);
+      N.cleanupJunctions(state);
+      A.demolish();
+      const samples = Math.min(8, Math.max(3, Math.floor((road.length || 120) / 50)));
+      for (let i = 1; i <= samples; i++) {
+        const sp = N.samplePolyline(road.points, i / (samples + 1));
+        spawnParticles(sp.x, sp.y, 7, ['#94a3b8', '#cbd5e1', '#f97316', '#78350f', '#fde047'], 95, 160);
+      }
+      const mid = N.samplePolyline(road.points, 0.5);
+      addFloatingText(mid.x, mid.y - 12, `J${p} 💥 VÍA DESTRUIDA`, '#f87171', 20);
+      N.recalculateNetwork(state);
+      updateHUD();
+      setStatus(`J${p} destruyó una carretera.`, 'success');
+      return;
     }
-  }
 
-  // --- Compra Hostil ---
-  function openBuyModal(building) {
-    const p = state.currentPlayer;
-    const newPrice = building.pricePaid * 2;
-    const canAfford = state.players[p].money >= newPrice;
-    const name = building.type === 'mine'
-      ? `Mina de ${building.prime}`
-      : C.BUILDING_NAMES[building.type];
+    // 4. Soltar Compra Hostil (×2) directamente sin bloquear al otro jugador
+    if (drag.kind === 'buy') {
+      const b = N.getBuildingById(state, drag.hoverBuildingId);
+      if (!b || b.type === 'city' || b.owner === p) {
+        A.error();
+        setStatus(`J${p}: suelta 💰 sobre una Mina o Fábrica del rival para comprarla al doble.`, 'error');
+        return;
+      }
+      const newPrice = b.pricePaid * 2;
+      if (player.money < newPrice) {
+        A.error();
+        setStatus(`J${p} necesita ${C.formatNumber(newPrice)} monedas para comprar ese edificio.`, 'error');
+        return;
+      }
+      player.money -= newPrice;
+      b.owner = p;
+      b.pricePaid = newPrice;
+      A.buy();
+      spawnParticles(b.x, b.y, 18, ['#fde047', '#f59e0b', C.PLAYERS[p].ring, '#ffffff'], 115, 120);
+      addFloatingText(b.x, b.y - 36, `J${p} ¡COMPRADO! -${C.formatNumber(newPrice)}`, '#fde047', 23);
+      N.recalculateNetwork(state);
+      updateHUD();
+      setStatus(`¡J${p} compró un edificio rival por ${C.formatNumber(newPrice)} monedas!`, 'success');
+      return;
+    }
 
-    state.pendingBuyBuildingId = building.id;
-    ui.buyModalDesc.textContent = `¿Comprar ${name} de ${C.PLAYERS[building.owner].name}?`;
-    ui.buyOldPrice.textContent = C.formatNumber(building.pricePaid);
-    ui.buyNewPrice.textContent = C.formatNumber(newPrice);
-    ui.buyModalWarning.classList.toggle('hidden', canAfford);
-    ui.btnConfirmBuy.disabled = !canAfford;
-    ui.buyModal.classList.remove('hidden');
-    A.click();
-  }
+    // 5. Completar Carretera Compartida (edificio/empalme/carretera -> edificio/empalme/carretera)
+    if (drag.kind === 'road') {
+      const target = drag.hoverTarget;
+      if (!target) {
+        setStatus('Carretera cancelada. Suelta sobre una Fábrica, la Ciudad Central u otra carretera.', 'info');
+        return;
+      }
 
-  function confirmBuyBuilding() {
-    const b = N.getBuildingById(state, state.pendingBuyBuildingId);
-    if (!b || b.type === 'city') return;
-    const p = state.currentPlayer;
-    const newPrice = b.pricePaid * 2;
-    if (state.players[p].money < newPrice) return;
+      // Validar última vez la polilínea hasta el punto destino exacto
+      drag.points.push({ x: target.point.x, y: target.point.y });
+      N.validateDrawingRoad(state, drag);
+      if (!drag.isValid) {
+        A.error();
+        setStatus(drag.invalidReason || 'No se puede construir la carretera.', 'error');
+        return;
+      }
 
-    state.players[p].money -= newPrice;
-    b.owner = p;
-    b.pricePaid = newPrice;
+      const payer = drag.playerId;
+      if (state.players[payer].money < drag.cost) {
+        A.error();
+        setStatus(`Saldo insuficiente de J${payer} (Coste carretera: ${drag.cost}).`, 'error');
+        return;
+      }
 
-    ui.buyModal.classList.add('hidden');
-    state.pendingBuyBuildingId = null;
+      // Comprobar límite de 1 entrada directa en x² y x³
+      if (target.kind === 'building') {
+        const targetB = N.getBuildingById(state, target.nodeId);
+        if (targetB && (targetB.type === 'square' || targetB.type === 'cube')) {
+          const directIn = state.roads.filter((r) => r.toId === targetB.id);
+          if (directIn.length >= 1) {
+            A.error();
+            setStatus('Las fábricas x² y x³ solo aceptan 1 entrada. Destruye su vía actual si deseas cambiarla.', 'error');
+            return;
+          }
+        }
+      }
 
-    A.buy();
-    spawnParticles(b.x, b.y, 18, ['#fde047', '#f59e0b', C.PLAYERS[p].ring, '#ffffff'], 110, 120);
-    addFloatingText(b.x, b.y - 36, `¡COMPRADO! -${C.formatNumber(newPrice)}`, '#fde047', 24);
-    N.recalculateNetwork(state);
-    updateHUD();
-    setStatus(`¡Compra hostil completada! Nuevo precio del edificio: ${C.formatNumber(newPrice)}.`, 'success');
-  }
+      // Comprobar ciclos antes de dividir carreteras
+      const checkFromId = drag.fromNodeId || (drag.fromRoadSnap ? drag.fromRoadSnap.road.toId : null);
+      const checkToId = target.nodeId || (target.snap ? target.snap.road.fromId : null);
+      if (checkFromId && checkToId && N.wouldCreateCycle(state, checkFromId, checkToId)) {
+        A.error();
+        setStatus('Conexión rechazada: crearía un ciclo cerrado en las carreteras.', 'error');
+        return;
+      }
 
-  // ===========================================================================
-  // EVENTOS DE PUNTERO (TÁCTIL / RATÓN)
-  // ===========================================================================
-  function bindCanvasEvents() {
-    canvas.addEventListener('pointerdown', (e) => {
-      if (state.gameOver) return;
-      canvas.setPointerCapture(e.pointerId);
-      const pt = screenToWorld(e.clientX, e.clientY);
-      state.pointerWorld = pt;
+      // Si empezó en medio de una carretera, crear empalme de origen
+      let fromId = drag.fromNodeId;
+      if (!fromId && drag.fromRoadSnap) {
+        const jStart = N.splitRoadWithJunction(state, drag.fromRoadSnap);
+        if (!jStart) return;
+        fromId = jStart.id;
+        drag.points[0] = { x: jStart.x, y: jStart.y };
+      }
 
-      if (state.selectedTool === 'road') {
-        const fromB = N.getBuildingAt(state, pt, 12);
-        if (!fromB) {
+      // Si terminó en medio de una carretera, crear empalme de destino
+      let toId = target.nodeId;
+      let createdJunction = false;
+      if (!toId && target.snap) {
+        // Re-localizar el tramo (por si la división de origen cambió los tramos)
+        const freshSnap = N.getRoadSnapAt(state, target.point, C.ROAD_SNAP_DIST + 10);
+        if (!freshSnap) {
           A.error();
-          setStatus('Para dibujar una carretera, empieza tocando una Mina o Fábrica tuya.', 'error');
+          setStatus('No se pudo crear el empalme de carretera.', 'error');
           return;
         }
-        if (fromB.type === 'city') {
-          A.error();
-          setStatus('La Ciudad Central solo recibe recursos; inicia la vía desde tu Mina o Fábrica.', 'error');
-          return;
-        }
-        if (fromB.owner !== state.currentPlayer) {
-          A.error();
-          setStatus('Solo puedes iniciar carreteras desde tus propios edificios.', 'error');
-          return;
-        }
-        if (N.hasActiveOutgoingRoad(state, fromB.id)) {
-          A.error();
-          setStatus('Este edificio ya tiene una carretera de salida activa. Usa 🧨 Destruir Vía para redirigirlo.', 'error');
-          return;
-        }
-        state.drawingRoad = {
-          fromId: fromB.id,
-          points: [{ x: fromB.x, y: fromB.y }],
-          isValid: true,
-          invalidReason: '',
-          cost: C.ROAD_MIN_COST,
-          hoverTargetId: null
-        };
-        A.click();
-      } else {
-        handleBoardClick(pt);
-      }
-    });
-
-    canvas.addEventListener('pointermove', (e) => {
-      const pt = screenToWorld(e.clientX, e.clientY);
-      state.pointerWorld = pt;
-
-      if (state.selectedTool === 'demolish') {
-        const hoverRoad = N.getRoadAt(state, pt, C.ROAD_HIT_DIST);
-        state.hoveredRoadId = hoverRoad ? hoverRoad.id : null;
-        return;
+        const jEnd = N.splitRoadWithJunction(state, freshSnap);
+        if (!jEnd) return;
+        toId = jEnd.id;
+        createdJunction = true;
+        drag.points[drag.points.length - 1] = { x: jEnd.x, y: jEnd.y };
       }
 
-      if (!state.drawingRoad) return;
-      const dr = state.drawingRoad;
-      const lastPt = dr.points[dr.points.length - 1];
+      if (!fromId || !toId || fromId === toId) return;
 
-      const hoverB = N.getBuildingAt(state, pt, 14);
-      if (
-        hoverB &&
-        hoverB.id !== dr.fromId &&
-        (hoverB.type === 'city' || (hoverB.owner === state.currentPlayer && hoverB.type !== 'mine'))
-      ) {
-        dr.hoverTargetId = hoverB.id;
-      } else {
-        dr.hoverTargetId = null;
-      }
-
-      if (N.dist(lastPt, pt) >= C.ROAD_SAMPLE_DIST) {
-        dr.points.push({ x: pt.x, y: pt.y });
-        N.validateDrawingRoad(state, dr);
-        if (!dr.isValid) {
-          setStatus(dr.invalidReason, 'error');
-        } else {
-          setStatus(`Dibujando carretera... Coste: ${dr.cost}. Suelta sobre una Fábrica tuya o la Ciudad Central.`, 'info');
-        }
-      }
-    });
-
-    function finishDrawingRoad(e) {
-      if (!state.drawingRoad) return;
-      const dr = state.drawingRoad;
-      state.drawingRoad = null;
-
-      const pt = screenToWorld(e.clientX, e.clientY);
-      const targetB = N.getBuildingAt(state, pt, 18);
-
-      if (!targetB || targetB.id === dr.fromId) {
-        setStatus('Carretera cancelada. Suelta sobre una Fábrica tuya o la Ciudad Central.', 'info');
-        return;
-      }
-      if (targetB.type !== 'city' && targetB.owner !== state.currentPlayer) {
+      if (state.roads.some((r) => r.fromId === fromId && r.toId === toId)) {
         A.error();
-        setStatus('Solo puedes conectar vías hacia tus propias fábricas o la Ciudad Central.', 'error');
+        setStatus('Ya existe una carretera entre esos dos puntos.', 'error');
         return;
       }
-      if (targetB.type === 'mine') {
+
+      if (N.wouldCreateCycle(state, fromId, toId)) {
+        N.cleanupJunctions(state);
         A.error();
-        setStatus('Las Minas no pueden recibir entradas, solo enviar producción.', 'error');
-        return;
-      }
-      if (state.roads.some((r) => r.fromId === dr.fromId && r.toId === targetB.id)) {
-        A.error();
-        setStatus('Ya existe una carretera conectando estos dos edificios.', 'error');
+        setStatus('Conexión rechazada: no se permiten ciclos cerrados.', 'error');
         return;
       }
 
-      // Límite de 1 entrada activa para x² y x³
-      if (targetB.type === 'square' || targetB.type === 'cube') {
-        const existingIn = state.roads.filter((r) => r.toId === targetB.id && N.isRoadActive(state, r));
-        if (existingIn.length >= 1) {
-          A.error();
-          setStatus('Las fábricas x² y x³ solo aceptan 1 entrada. Destruye su vía actual si deseas cambiarla.', 'error');
-          return;
-        }
-      }
-
-      if (N.wouldCreateCycle(state, dr.fromId, targetB.id)) {
-        A.error();
-        setStatus('¡Conexión rechazada! No se permiten ciclos entre fábricas.', 'error');
-        return;
-      }
-
-      dr.hoverTargetId = targetB.id;
-      dr.points.push({ x: targetB.x, y: targetB.y });
-      N.validateDrawingRoad(state, dr);
-
-      if (!dr.isValid) {
-        A.error();
-        setStatus(dr.invalidReason || 'No se puede construir la carretera aquí.', 'error');
-        return;
-      }
-
-      state.players[state.currentPlayer].money -= dr.cost;
+      state.players[payer].money -= drag.cost;
       state.roads.push({
         id: state.nextId++,
-        fromId: dr.fromId,
-        toId: targetB.id,
-        points: dr.points,
-        cost: dr.cost
+        fromId,
+        toId,
+        points: drag.points,
+        cost: drag.cost,
+        builder: payer
       });
 
       A.road();
-      const mid = N.samplePolyline(dr.points, 0.5);
-      addFloatingText(mid.x, mid.y - 16, `-${dr.cost}`, '#fbbf24', 20);
-      spawnParticles(mid.x, mid.y, 10, ['#cbd5e1', '#fde047', C.PLAYERS[state.currentPlayer].ring], 70, 90);
+      const mid = N.samplePolyline(drag.points, 0.5);
+      addFloatingText(mid.x, mid.y - 16, `J${payer} -${drag.cost}`, '#fbbf24', 20);
+      spawnParticles(mid.x, mid.y, 10, ['#cbd5e1', '#fde047', C.PLAYERS[payer].ring], 75, 90);
       N.recalculateNetwork(state);
       updateHUD();
 
-      if (targetB.type === 'city') {
-        setStatus(`¡Ruta conectada a la Ciudad Central por ${dr.cost}! Cobrarás cada 5 segundos.`, 'success');
+      if (createdJunction || target.kind === 'junction') {
+        setStatus(`¡Empalme de carretera compartida creado por J${payer} (-${drag.cost})! Ambos jugadores pueden usar esta vía.`, 'success');
+      } else if (target.kind === 'city') {
+        setStatus(`¡Ruta conectada a la Ciudad Central por J${payer} (-${drag.cost})! Cobrará cada 5 segundos.`, 'success');
       } else {
-        setStatus(`¡Carretera construida por ${dr.cost}! Conecta la salida final a la Ciudad Central para cobrar.`, 'success');
+        setStatus(`¡Carretera construida por J${payer} (-${drag.cost})!`, 'success');
       }
     }
+  }
 
-    canvas.addEventListener('pointerup', finishDrawingRoad);
-    canvas.addEventListener('pointercancel', () => { state.drawingRoad = null; });
-    canvas.addEventListener('pointerleave', () => {
-      state.pointerWorld = null;
-      state.hoveredRoadId = null;
+  // ===========================================================================
+  // ENLACE DE EVENTOS MULTITÁCTILES (PANELES LATERALES + CANVAS)
+  // ===========================================================================
+  function bindPointerEvents() {
+    // 1. Iniciar arrastre desde panel lateral J1 (izquierda) o J2 (derecha)
+    ui.dragItems.forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        if (state.gameOver || isModalOpen()) return;
+        e.preventDefault();
+
+        const playerId = parseInt(btn.dataset.player, 10);
+        const tool = btn.dataset.tool;
+        const pt = screenToWorld(e.clientX, e.clientY);
+
+        let drag = null;
+        if (tool === 'mine') {
+          drag = {
+            kind: 'place-mine',
+            playerId,
+            buttonEl: btn,
+            worldPt: pt,
+            snapPt: pt,
+            hoverDepositId: null,
+            cost: 0,
+            isValid: false,
+            reason: 'Arrastra a un yacimiento',
+            everInsideCanvas: false
+          };
+        } else if (['square', 'cube', 'multiply'].includes(tool)) {
+          drag = {
+            kind: 'place-factory',
+            factoryType: tool,
+            playerId,
+            buttonEl: btn,
+            worldPt: pt,
+            snapPt: pt,
+            cost: C.BUILDING_COSTS[tool],
+            isValid: false,
+            reason: 'Arrastra al mapa',
+            everInsideCanvas: false
+          };
+        } else if (tool === 'demolish') {
+          drag = {
+            kind: 'demolish',
+            playerId,
+            buttonEl: btn,
+            worldPt: pt,
+            hoverRoadId: null,
+            canDemolish: false,
+            everInsideCanvas: false
+          };
+        } else if (tool === 'buy') {
+          drag = {
+            kind: 'buy',
+            playerId,
+            buttonEl: btn,
+            worldPt: pt,
+            hoverBuildingId: null,
+            newPrice: 0,
+            canAfford: false,
+            everInsideCanvas: false
+          };
+        }
+
+        if (drag) {
+          btn.classList.add('dragging');
+          state.activeDrags.set(e.pointerId, drag);
+          A.click();
+        }
+      });
+    });
+
+    // 2. Iniciar dibujo directo de carretera en el mapa (desde edificio, empalme o carretera)
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.gameOver || isModalOpen()) return;
+      e.preventDefault();
+      const pt = screenToWorld(e.clientX, e.clientY);
+
+      // Comprobar si tocó un edificio
+      const fromB = N.getBuildingAt(state, pt, 12);
+      if (fromB) {
+        if (fromB.type === 'city') {
+          A.click();
+          setStatus(
+            `🏙️ Ciudad Central: paga cada 5s (J1 +${C.formatNumber(state.players[1].income)} | J2 +${C.formatNumber(state.players[2].income)}).`,
+            'info'
+          );
+          return;
+        }
+        if (N.hasOutgoingRoad(state, fromB.id)) {
+          A.error();
+          setStatus(`Ese edificio de J${fromB.owner} ya tiene carretera de salida. Usa 🧨 Destruir Vía o conéctate desde un empalme.`, 'error');
+          return;
+        }
+        state.activeDrags.set(e.pointerId, {
+          kind: 'road',
+          playerId: fromB.owner,
+          fromNodeId: fromB.id,
+          fromRoadSnap: null,
+          fromIsShared: false,
+          points: [{ x: fromB.x, y: fromB.y }],
+          hoverTarget: null,
+          cost: C.ROAD_MIN_COST,
+          isValid: true,
+          invalidReason: ''
+        });
+        A.click();
+        return;
+      }
+
+      // Comprobar si tocó un empalme existente
+      const fromJ = N.getJunctionAt(state, pt, 16);
+      if (fromJ) {
+        const defaultPayer = pt.x <= C.WORLD_W / 2 ? 1 : 2;
+        state.activeDrags.set(e.pointerId, {
+          kind: 'road',
+          playerId: defaultPayer,
+          fromNodeId: fromJ.id,
+          fromRoadSnap: null,
+          fromIsShared: true,
+          points: [{ x: fromJ.x, y: fromJ.y }],
+          hoverTarget: null,
+          cost: C.ROAD_MIN_COST,
+          isValid: true,
+          invalidReason: ''
+        });
+        A.click();
+        return;
+      }
+
+      // Comprobar si tocó sobre una carretera existente para sacar un ramal
+      const snap = N.getRoadSnapAt(state, pt, C.ROAD_SNAP_DIST);
+      if (snap) {
+        const defaultPayer = snap.road.builder || (pt.x <= C.WORLD_W / 2 ? 1 : 2);
+        state.activeDrags.set(e.pointerId, {
+          kind: 'road',
+          playerId: defaultPayer,
+          fromNodeId: null,
+          fromRoadSnap: snap,
+          fromIsShared: true,
+          points: [{ x: snap.point.x, y: snap.point.y }],
+          hoverTarget: null,
+          cost: C.ROAD_MIN_COST,
+          isValid: true,
+          invalidReason: ''
+        });
+        A.click();
+      }
+    });
+
+    // 3. Movimiento y fin de cualquier puntero activo (soporta múltiples dedos simultáneos)
+    window.addEventListener('pointermove', (e) => {
+      const drag = state.activeDrags.get(e.pointerId);
+      if (!drag) return;
+      updateDragState(drag, e.clientX, e.clientY);
+    });
+
+    function onPointerEnd(e) {
+      const drag = state.activeDrags.get(e.pointerId);
+      if (!drag) return;
+      state.activeDrags.delete(e.pointerId);
+      finishDrag(drag, e.clientX, e.clientY);
+    }
+
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', (e) => {
+      const drag = state.activeDrags.get(e.pointerId);
+      if (!drag) return;
+      if (drag.buttonEl) drag.buttonEl.classList.remove('dragging');
+      state.activeDrags.delete(e.pointerId);
     });
   }
 
   // ===========================================================================
-  // EVENTOS DE INTERFAZ Y PANTALLA COMPLETA
+  // CONTROLES DE INTERFAZ Y PARTIDA
   // ===========================================================================
   function startNewGame(goal) {
-    state.currentPlayer = 1;
     state.cycleCount = 0;
     state.goal = goal;
     state.players[1] = { money: C.STARTING_MONEY, income: 0 };
     state.players[2] = { money: C.STARTING_MONEY, income: 0 };
     state.particles = [];
     state.floatingTexts = [];
-    state.drawingRoad = null;
-    state.hoveredRoadId = null;
-    state.pendingBuyBuildingId = null;
+    state.activeDrags.clear();
     state.payoutElapsed = 0;
     state.cityPayoutFlash = 0;
     state.paused = false;
@@ -788,32 +946,21 @@
 
     setupInitialMap();
     N.recalculateNetwork(state);
-    selectTool('mine');
     updateHUD();
     updatePayoutBar();
 
     ui.newGameModal.classList.add('hidden');
     ui.victoryModal.classList.add('hidden');
-    setStatus('¡Partida iniciada! Ambos empezáis con una Mina de 2 conectada a la Ciudad Central (+2 cada 5s).', 'success');
+    setStatus('¡A la vez! Arrastra minas/fábricas desde vuestro lateral o conectad carreteras compartidas.', 'success');
   }
 
   function bindUIEvents() {
-    ui.toolButtons.forEach((btn) => {
-      btn.addEventListener('click', () => selectTool(btn.dataset.tool));
-    });
-
-    ui.p1Card.addEventListener('click', () => setActivePlayer(1));
-    ui.p2Card.addEventListener('click', () => setActivePlayer(2));
-    ui.btnSwitchPlayer.addEventListener('click', () => {
-      setActivePlayer(state.currentPlayer === 1 ? 2 : 1);
-    });
-
     ui.btnPause.addEventListener('click', () => {
       state.paused = !state.paused;
       A.click();
       updateHUD();
       updatePayoutBar();
-      setStatus(state.paused ? '⏸ Economía de 5 segundos en pausa.' : '▶ Economía reanudada.', 'info');
+      setStatus(state.paused ? '⏸ Pagos cada 5 segundos en pausa.' : '▶ Economía reanudada.', 'info');
     });
 
     ui.btnSound.addEventListener('click', () => {
@@ -824,10 +971,6 @@
     ui.btnRules.addEventListener('click', () => { A.click(); ui.rulesModal.classList.remove('hidden'); });
     ui.btnCloseRules.addEventListener('click', () => { A.click(); ui.rulesModal.classList.add('hidden'); });
     ui.btnCloseRulesBottom.addEventListener('click', () => { A.click(); ui.rulesModal.classList.add('hidden'); });
-
-    ui.btnCancelBuy.addEventListener('click', () => { A.click(); ui.buyModal.classList.add('hidden'); });
-    ui.btnConfirmBuy.addEventListener('click', confirmBuyBuilding);
-
     ui.btnNewGame.addEventListener('click', () => { A.click(); ui.newGameModal.classList.remove('hidden'); });
 
     ui.goalOptions.forEach((btn) => {
@@ -877,20 +1020,9 @@
     document.addEventListener('webkitfullscreenchange', syncFullscreen);
     syncFullscreen();
 
-    // Atajos de teclado útiles en pizarra / ordenador
     window.addEventListener('keydown', (e) => {
       if (isModalOpen()) return;
-      if (e.key === '1') selectTool('mine');
-      else if (e.key === '2') selectTool('square');
-      else if (e.key === '3') selectTool('cube');
-      else if (e.key === '4') selectTool('multiply');
-      else if (e.key === '5') selectTool('road');
-      else if (e.key === '6' || e.key === 'Delete' || e.key === 'Backspace') selectTool('demolish');
-      else if (e.key === '7') selectTool('buy');
-      else if (e.key === 'Tab') {
-        e.preventDefault();
-        setActivePlayer(state.currentPlayer === 1 ? 2 : 1);
-      } else if (e.key === ' ') {
+      if (e.key === ' ') {
         e.preventDefault();
         ui.btnPause.click();
       }
@@ -898,7 +1030,7 @@
   }
 
   // ===========================================================================
-  // BUCLE PRINCIPAL (60 FPS + TEMPORIZADOR DE 5 SEGUNDOS)
+  // BUCLE PRINCIPAL (60 FPS)
   // ===========================================================================
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -923,13 +1055,12 @@
 
   function init() {
     cacheDom();
-    renderToolIcons();
+    renderDockIcons();
     resizeCanvas();
-    bindCanvasEvents();
+    bindPointerEvents();
     bindUIEvents();
     setupInitialMap();
     N.recalculateNetwork(state);
-    selectTool('mine');
     updateHUD();
     updatePayoutBar();
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="description" content="PrimoPolis: Juego de Especialista en Pixel Art 16-bit sobre números primos, potencias y productos. Conecta minas y fábricas a la Ciudad Central para cobrar cada 5 segundos." />
+  <meta name="description" content="PrimoPolis: Juego de Especialista simultáneo para 2 jugadores en Pixel Art 16-bit. Arrastra minas y fábricas desde tu panel lateral, conecta carreteras compartidas y cobra en la Ciudad Central cada 5 segundos." />
   <title>PrimoPolis · Imperio de Números</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,13 +14,13 @@
   <div class="app-shell">
     <!-- ==================== BARRA SUPERIOR (HUD) ==================== -->
     <header class="top-hud">
-      <!-- Jugador 1 (Azul) -->
-      <div id="p1Card" class="player-card p1 active-p1" title="Toca para actuar como Jugador 1">
+      <!-- Marcador Jugador 1 (Azul · Izquierda) -->
+      <div class="player-card p1">
         <div class="player-avatar p1">J1</div>
         <div class="player-meta">
           <div class="player-title-row">
             <span class="player-name">Jugador 1</span>
-            <span id="p1ActiveBadge" class="active-badge p1">ACTIVO</span>
+            <span class="side-badge p1">IZQUIERDA</span>
           </div>
           <div class="player-stats-row">
             <span id="p1Money" class="player-money">40</span>
@@ -29,23 +29,22 @@
         </div>
       </div>
 
-      <!-- Centro: Título, Temporizador de Pago cada 5s y Controles -->
+      <!-- Centro: Título, Temporizador de 5s y Controles -->
       <div class="hud-center">
         <div class="hud-title-row">
           <h1 class="brand-title">PRIMO<span>POLIS</span></h1>
           <span id="goalBadge" class="pill-badge">Meta: 2.000</span>
-        </div>
-
-        <div class="payout-meter" title="La Ciudad Central paga cada 5 segundos por los recursos que llegan a ella">
-          <span id="payoutTimerText" class="payout-timer-text">🪙 Pago Ciudad: 5.0s</span>
-          <div class="payout-bar-track">
-            <div id="payoutBarFill" class="payout-bar-fill"></div>
+          <div class="payout-meter" title="La Ciudad Central paga cada 5 segundos a ambos jugadores">
+            <span id="payoutTimerText" class="payout-timer-text">🪙 5.0s</span>
+            <div class="payout-bar-track">
+              <div id="payoutBarFill" class="payout-bar-fill"></div>
+            </div>
           </div>
         </div>
 
         <div class="hud-actions">
           <a href="../index.html" class="hud-btn" title="Volver al lanzador de juegos del aula">← Aula</a>
-          <button id="btnPause" type="button" class="hud-btn" title="Pausar o reanudar la economía de 5s">⏸ Pausa</button>
+          <button id="btnPause" type="button" class="hud-btn" title="Pausar o reanudar los pagos de 5s">⏸ Pausa</button>
           <button id="btnSound" type="button" class="hud-btn" title="Activar o silenciar sonido">🔊</button>
           <button id="btnRules" type="button" class="hud-btn accent" title="Cómo jugar">❓ Guía</button>
           <button id="btnNewGame" type="button" class="hud-btn" title="Nueva partida">🔄 Nueva</button>
@@ -53,11 +52,11 @@
         </div>
       </div>
 
-      <!-- Jugador 2 (Rojo) -->
-      <div id="p2Card" class="player-card p2" title="Toca para actuar como Jugador 2">
+      <!-- Marcador Jugador 2 (Rojo · Derecha) -->
+      <div class="player-card p2">
         <div class="player-meta">
           <div class="player-title-row">
-            <span id="p2ActiveBadge" class="active-badge p2 hidden">ACTIVO</span>
+            <span class="side-badge p2">DERECHA</span>
             <span class="player-name">Jugador 2</span>
           </div>
           <div class="player-stats-row">
@@ -69,100 +68,130 @@
       </div>
     </header>
 
-    <!-- ==================== ÁREA DEL MAPA 16-BIT ==================== -->
-    <main class="board-stage">
-      <canvas id="gameCanvas" aria-label="Mapa interactivo de PrimoPolis"></canvas>
-      <div class="status-wrap">
-        <div id="statusBanner" class="status-banner info" role="status" aria-live="polite">
-          Toca un yacimiento primo libre para construir una Mina.
+    <!-- ==================== ZONA DE JUEGO SIMULTÁNEO (J1 | MAPA | J2) ==================== -->
+    <div class="workspace-row">
+      <!-- PANEL LATERAL IZQUIERDO: JUGADOR 1 (AZUL) -->
+      <aside class="side-dock dock-p1" aria-label="Construcciones del Jugador 1">
+        <div class="dock-header p1">
+          <span class="dock-title">J1 AZUL</span>
+          <span class="dock-sub">Arrastra al mapa</span>
         </div>
-      </div>
-    </main>
 
-    <!-- ==================== BARRA INFERIOR DE HERRAMIENTAS ==================== -->
-    <footer class="toolbar-footer">
-      <div class="tools-group">
-        <button data-tool="mine" type="button" class="tool-btn active" title="Construir Mina de Primos (Tecla 1)">
-          <canvas class="tool-icon" width="30" height="30"></canvas>
-          <span class="tool-label">Mina</span>
-          <span class="tool-cost">8 + p×2</span>
-        </button>
+        <div class="dock-items">
+          <button type="button" class="drag-item p1" data-player="1" data-tool="mine" title="Arrastra hasta un yacimiento primo libre">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Mina</span>
+            <span class="item-cost">8 + p×2</span>
+          </button>
 
-        <button data-tool="square" type="button" class="tool-btn" title="Construir Fábrica Cuadrado x² (Tecla 2)">
-          <canvas class="tool-icon" width="30" height="30"></canvas>
-          <span class="tool-label">Cuadrado x²</span>
-          <span class="tool-cost">Coste: 24</span>
-        </button>
+          <button type="button" class="drag-item p1" data-player="1" data-tool="square" title="Arrastra al mapa para construir Cuadrado x²">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Cuadrado x²</span>
+            <span class="item-cost">Coste 24</span>
+          </button>
 
-        <button data-tool="multiply" type="button" class="tool-btn" title="Construir Fábrica Multiplicadora A×B (Tecla 4)">
-          <canvas class="tool-icon" width="30" height="30"></canvas>
-          <span class="tool-label">Multiplicar</span>
-          <span class="tool-cost">Coste: 35</span>
-        </button>
+          <button type="button" class="drag-item p1" data-player="1" data-tool="multiply" title="Arrastra al mapa para construir Multiplicadora A×B">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Multiplicar</span>
+            <span class="item-cost">Coste 35</span>
+          </button>
 
-        <button data-tool="cube" type="button" class="tool-btn" title="Construir Fábrica Cubo x³ (Tecla 3)">
-          <canvas class="tool-icon" width="30" height="30"></canvas>
-          <span class="tool-label">Cubo x³</span>
-          <span class="tool-cost">Coste: 75</span>
-        </button>
+          <button type="button" class="drag-item p1" data-player="1" data-tool="cube" title="Arrastra al mapa para construir Cubo x³">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Cubo x³</span>
+            <span class="item-cost">Coste 75</span>
+          </button>
 
-        <button data-tool="road" type="button" class="tool-btn" title="Dibujar Carretera sin cruces (Tecla 5)">
-          <canvas class="tool-icon" width="30" height="30"></canvas>
-          <span class="tool-label">Carretera</span>
-          <span class="tool-cost">1 / 35px</span>
-        </button>
+          <button type="button" class="drag-item p1 danger" data-player="1" data-tool="demolish" title="Arrastra sobre una carretera tuya para destruirla">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Destruir Vía</span>
+            <span class="item-cost free">Gratis</span>
+          </button>
 
-        <button data-tool="demolish" type="button" class="tool-btn danger" title="Destruir una de tus carreteras (Tecla 6)">
-          <canvas class="tool-icon" width="30" height="30"></canvas>
-          <span class="tool-label">Destruir Vía</span>
-          <span class="tool-cost free">Gratis</span>
-        </button>
-
-        <button data-tool="buy" type="button" class="tool-btn" title="Comprar edificio del rival al doble (Tecla 7)">
-          <canvas class="tool-icon" width="30" height="30"></canvas>
-          <span class="tool-label">Comprar ×2</span>
-          <span class="tool-cost hostile">Precio ×2</span>
-        </button>
-      </div>
-
-      <button id="btnSwitchPlayer" type="button" class="btn-switch-player to-p2" title="Cambiar jugador activo en pizarra (Tecla Tab)">
-        🔄 Turno a J2
-      </button>
-    </footer>
-  </div>
-
-  <!-- ==================== MODAL: COMPRA HOSTIL AL RIVAL ==================== -->
-  <div id="buyModal" class="modal-backdrop hidden">
-    <div class="modal-card gold-border">
-      <div class="modal-pill">Adquisición Hostil</div>
-      <h2 class="modal-title">💰 Compra al Rival</h2>
-      <p id="buyModalDesc" class="modal-subtitle">¿Quieres comprar este edificio del rival?</p>
-      <div class="buy-price-grid">
-        <div class="price-box">
-          <div class="price-box-label">Precio anterior</div>
-          <div id="buyOldPrice" class="price-box-val">24</div>
+          <button type="button" class="drag-item p1" data-player="1" data-tool="buy" title="Arrastra sobre un edificio de J2 para comprarlo al doble">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Comprar ×2</span>
+            <span class="item-cost hostile">Precio ×2</span>
+          </button>
         </div>
-        <div class="price-box highlight">
-          <div class="price-box-label">Nuevo Precio (×2)</div>
-          <div id="buyNewPrice" class="price-box-val">48</div>
+
+        <div class="dock-road-tip">
+          <span class="tip-icon">🛤️</span>
+          <span><strong>Vías:</strong> arrastra desde un edificio o carretera</span>
         </div>
-      </div>
-      <p id="buyModalWarning" class="warning-text hidden">¡No tienes suficientes monedas acumuladas!</p>
-      <div class="modal-btn-row">
-        <button id="btnCancelBuy" type="button" class="btn-secondary">Cancelar</button>
-        <button id="btnConfirmBuy" type="button" class="btn-gold">Comprar Ahora</button>
-      </div>
+      </aside>
+
+      <!-- ÁREA CENTRAL DEL MAPA 16-BIT -->
+      <main class="board-stage">
+        <canvas id="gameCanvas" aria-label="Mapa interactivo simultáneo de PrimoPolis"></canvas>
+        <div class="status-wrap">
+          <div id="statusBanner" class="status-banner info" role="status" aria-live="polite">
+            ¡Juega a la vez! Arrastra construcciones desde tu lateral o dibuja carreteras compartidas.
+          </div>
+        </div>
+      </main>
+
+      <!-- PANEL LATERAL DERECHO: JUGADOR 2 (ROJO) -->
+      <aside class="side-dock dock-p2" aria-label="Construcciones del Jugador 2">
+        <div class="dock-header p2">
+          <span class="dock-title">J2 ROJO</span>
+          <span class="dock-sub">Arrastra al mapa</span>
+        </div>
+
+        <div class="dock-items">
+          <button type="button" class="drag-item p2" data-player="2" data-tool="mine" title="Arrastra hasta un yacimiento primo libre">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Mina</span>
+            <span class="item-cost">8 + p×2</span>
+          </button>
+
+          <button type="button" class="drag-item p2" data-player="2" data-tool="square" title="Arrastra al mapa para construir Cuadrado x²">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Cuadrado x²</span>
+            <span class="item-cost">Coste 24</span>
+          </button>
+
+          <button type="button" class="drag-item p2" data-player="2" data-tool="multiply" title="Arrastra al mapa para construir Multiplicadora A×B">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Multiplicar</span>
+            <span class="item-cost">Coste 35</span>
+          </button>
+
+          <button type="button" class="drag-item p2" data-player="2" data-tool="cube" title="Arrastra al mapa para construir Cubo x³">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Cubo x³</span>
+            <span class="item-cost">Coste 75</span>
+          </button>
+
+          <button type="button" class="drag-item p2 danger" data-player="2" data-tool="demolish" title="Arrastra sobre una carretera tuya para destruirla">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Destruir Vía</span>
+            <span class="item-cost free">Gratis</span>
+          </button>
+
+          <button type="button" class="drag-item p2" data-player="2" data-tool="buy" title="Arrastra sobre un edificio de J1 para comprarlo al doble">
+            <canvas class="tool-icon" width="34" height="34"></canvas>
+            <span class="item-name">Comprar ×2</span>
+            <span class="item-cost hostile">Precio ×2</span>
+          </button>
+        </div>
+
+        <div class="dock-road-tip">
+          <span class="tip-icon">🛤️</span>
+          <span><strong>Vías:</strong> arrastra desde un edificio o carretera</span>
+        </div>
+      </aside>
     </div>
   </div>
 
   <!-- ==================== MODAL: NUEVA PARTIDA ==================== -->
   <div id="newGameModal" class="modal-backdrop">
     <div class="modal-card gold-border">
-      <div class="modal-pill">Juego de Especialista · 2 Jugadores</div>
+      <div class="modal-pill">Juego de Especialista · 2 Jugadores Simultáneos</div>
       <h2 class="modal-title">PRIMO<span>POLIS</span></h2>
       <p class="modal-subtitle">
-        Ambos empezáis con una <strong>Mina de 2</strong> ya conectada a la <strong>Ciudad Central</strong>.<br />
-        Encadena fábricas (x², x³, A×B), lleva tus transportes a la ciudad y cobra cada <strong>5 segundos</strong>.
+        <strong>¡Sin turnos!</strong> J1 (izquierda) y J2 (derecha) actúan a la vez arrastrando minas y fábricas desde sus paneles.<br />
+        Las carreteras son <strong>compartidas y conectables</strong> entre sí. ¡Lleva tus transportes a la <strong>Ciudad Central</strong> y cobra cada <strong>5 segundos</strong>!
       </p>
 
       <label class="goal-label">Elige la Meta de Victoria</label>
@@ -181,7 +210,7 @@
         </button>
       </div>
 
-      <button id="btnStartGame" type="button" class="btn-primary">🚀 ¡Comenzar Partida!</button>
+      <button id="btnStartGame" type="button" class="btn-primary">🚀 ¡Comenzar Partida Simultánea!</button>
     </div>
   </div>
 
@@ -195,25 +224,25 @@
 
       <div class="rules-grid">
         <div class="rule-box">
-          <h3>🏙️ 1. Ciudad Central y Pagos cada 5s</h3>
-          <p>Solo los recursos que <strong>llegan por carretera hasta la Ciudad Central</strong> generan dinero. Cada <strong>5 segundos</strong>, la ciudad paga a ambos jugadores a la vez. ¡Empezáis con una Mina de 2 ya conectada (+2 / 5s)!</p>
+          <h3>✋ 1. Juego Simultáneo (Izquierda y Derecha)</h3>
+          <p><strong>Jugador 1</strong> arrastra sus construcciones desde el panel <strong>azul (izquierda)</strong> y <strong>Jugador 2</strong> desde el panel <strong>rojo (derecha)</strong>. ¡Podéis construir, conectar y comprar a la vez en la pizarra!</p>
         </div>
         <div class="rule-box">
-          <h3>⛏️ 2. Minas y Fábricas Matemáticas</h3>
-          <p>Las <strong>Minas</strong> extraen números primos (2, 3, 5, 7, 11, 13). Las fábricas <strong>x²</strong> (24), <strong>A×B</strong> (35) y <strong>x³</strong> (75) multiplican tus resultados antes de llevarlos a la ciudad.</p>
+          <h3>🏙️ 2. Ciudad Central y Pagos cada 5s</h3>
+          <p>Empezáis con una <strong>Mina de 2</strong> ya conectada a la Ciudad Central (+2 / 5s). Solo los recursos que llegan a la ciudad generan monedas cada <strong>5 segundos</strong>.</p>
         </div>
         <div class="rule-box">
-          <h3>🛤️ 3. Carreteras y Destrucción</h3>
-          <p>Las carreteras <strong>nunca pueden cruzarse</strong> y cada edificio tiene 1 salida activa. Usa <strong>🧨 Destruir Vía</strong> (gratis) sobre tus carreteras para redirigir tu Mina de 2 hacia una nueva fábrica.</p>
+          <h3>🔀 3. Carreteras Compartidas con Empalmes</h3>
+          <p>Arrastra directamente desde cualquier Mina, Fábrica o Carretera para crear una vía. <strong>Las vías no cortan el paso</strong>: ambos jugadores pueden usarlas y conectar sus rutas creando <strong>empalmes</strong>.</p>
         </div>
         <div class="rule-box">
-          <h3>💰 4. Compra Hostil (×2)</h3>
-          <p>Puedes comprar cualquier Mina o Fábrica del rival pagando el <strong>DOBLE</strong> de su precio actual. Las vías entre dueños distintos quedan inactivas (grises), aunque siguen bloqueando hasta que alguno de sus dueños la destruya.</p>
+          <h3>🧨 4. Destruir Vías y Compra Hostil (×2)</h3>
+          <p>Arrastra <strong>🧨 Destruir Vía</strong> (gratis) sobre tus carreteras para redirigir tu red, o arrastra <strong>💰 Comprar ×2</strong> sobre un edificio del rival para comprarlo al doble de su precio.</p>
         </div>
       </div>
 
       <div class="rule-note">
-        <strong>👩‍🏫 Control en Pizarra Digital:</strong> Toca las tarjetas <strong>J1 / J2</strong> (o el botón <strong>Turno a J1/J2</strong>) para alternar quién construye sin detener el reloj, o pulsa <strong>⏸ Pausa</strong> para explicar una factorización en clase.
+        <strong>👩‍🏫 Consejo de Aula:</strong> Hay menos yacimientos primos para dejar espacio libre a grandes cadenas de potencias (<strong>x²</strong>, <strong>x³</strong>) y productos (<strong>A×B</strong>). Usa <strong>⏸ Pausa</strong> en cualquier momento para comentar los cálculos en clase.
       </div>
 
       <button id="btnCloseRulesBottom" type="button" class="btn-primary">¡Entendido, a construir!</button>

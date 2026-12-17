@@ -1,13 +1,12 @@
 /**
  * primopolis/js/renderer.js
  * ============================================================================
- * RENDERIZADOR PIXEL ART 16-BIT DE PRIMOPOLIS
+ * RENDERIZADOR PIXEL ART 16-BIT PARA PRIMOPOLIS MULTITÁCTIL SIMULTÁNEO
  * - Terreno 16-bit cacheado con plaza central
- * - Carreteras empedradas con traviesas/raíles, resaltado de demolición y flujo
- * - Transportes pixel-art animados circulando por las vías con su carga
- * - Ciudad Central con anillo circular de cuenta atrás (5s) y pulso de pago
- * - Minas, fábricas y yacimientos en Pixel Art animado + etiquetas claras
- * - Partículas pixeladas (humo, monedas de oro, escombros al destruir vías)
+ * - Carreteras compartidas con traviesas y empalmes/glorietas 16-bit
+ * - Transportes azules y rojos circulando a la vez por carreteras compartidas
+ * - Vista previa simultánea de todos los arrastres activos (J1 y J2 a la vez)
+ * - Ciudad Central con anillo circular de 5s y partículas pixeladas
  * ============================================================================
  */
 (function (root) {
@@ -39,7 +38,6 @@
     ctx.restore();
   }
 
-  // Dibuja una carretera estilo camino empedrado / vía férrea 16-bit
   function drawRoadPolyline(ctx, points) {
     ctx.beginPath();
     for (let i = 0; i < points.length; i++) {
@@ -48,43 +46,56 @@
     }
   }
 
+  function getDemolishHoverForRoad(state, roadId) {
+    for (const drag of state.activeDrags.values()) {
+      if (drag.kind === 'demolish' && drag.hoverRoadId === roadId) {
+        return drag;
+      }
+    }
+    return null;
+  }
+
   function drawRoads(ctx, state, timeSec) {
     for (const r of state.roads) {
-      const fromB = N.getBuildingById(state, r.fromId);
-      const isHoveredDemolish =
-        state.selectedTool === 'demolish' && state.hoveredRoadId === r.id;
-      const canDemolish = isHoveredDemolish && N.canDemolishRoad(state, r, state.currentPlayer);
+      const demolishDrag = getDemolishHoverForRoad(state, r.id);
+      const streams = r.streams || [];
+      const hasP1 = streams.some((s) => s.owner === 1);
+      const hasP2 = streams.some((s) => s.owner === 2);
 
-      const pMeta = fromB && C.PLAYERS[fromB.owner] ? C.PLAYERS[fromB.owner] : C.PLAYERS[0];
+      // Color del carril: dorado si la usan ambos, azul/rojo si solo uno, piedra clara si libre
+      let laneColor = '#94a3b8';
+      if (hasP1 && hasP2) laneColor = '#f59e0b';
+      else if (hasP1) laneColor = C.PLAYERS[1].track;
+      else if (hasP2) laneColor = C.PLAYERS[2].track;
 
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      // Resalte pulsante si la herramienta Destruir Vía apunta sobre esta carretera
-      if (isHoveredDemolish) {
+      // Resalte si algún jugador arrastra dinamita sobre esta carretera
+      if (demolishDrag) {
         const pulse = 0.55 + 0.45 * Math.sin(timeSec * 12);
         drawRoadPolyline(ctx, r.points);
-        ctx.strokeStyle = canDemolish
+        ctx.strokeStyle = demolishDrag.canDemolish
           ? `rgba(239, 68, 68, ${0.55 + pulse * 0.35})`
-          : 'rgba(148, 163, 184, 0.65)';
-        ctx.lineWidth = 22;
+          : 'rgba(148, 163, 184, 0.7)';
+        ctx.lineWidth = 24;
         ctx.stroke();
       }
 
-      // 1. Borde exterior de piedra oscura (sombra del camino)
+      // 1. Borde exterior oscuro de piedra
       drawRoadPolyline(ctx, r.points);
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 15;
       ctx.stroke();
 
-      // 2. Calzada empedrada / balasto
+      // 2. Calzada empedrada compartida
       drawRoadPolyline(ctx, r.points);
-      ctx.strokeStyle = r.isActive ? '#cbd5e1' : '#64748b';
+      ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 11;
       ctx.stroke();
 
-      // 3. Traviesas pixeladas a lo largo de la vía
+      // 3. Traviesas pixeladas
       const len = r.length || N.polylineLength(r.points);
       const step = 16;
       const count = Math.max(2, Math.floor(len / step));
@@ -93,53 +104,53 @@
         ctx.save();
         ctx.translate(sample.x, sample.y);
         ctx.rotate(sample.angle);
-        ctx.fillStyle = r.isActive ? '#78350f' : '#475569';
+        ctx.fillStyle = '#78350f';
         ctx.fillRect(-2, -6, 4, 12);
         ctx.restore();
       }
 
-      // 4. Carril central coloreado del jugador (o punteado gris si está inactivo)
+      // 4. Carril central (sólido si lleva flujo a la Ciudad, discontinuo si espera destino)
       drawRoadPolyline(ctx, r.points);
-      ctx.strokeStyle = r.isActive ? pMeta.track : '#94a3b8';
+      ctx.strokeStyle = laneColor;
       ctx.lineWidth = 5;
-      if (!r.isActive) {
-        ctx.setLineDash([10, 10]);
-      } else if (!r.deliversToCity) {
-        ctx.setLineDash([12, 6]); // Vía activa pero todavía sin ruta a la Ciudad Central
+      if (!r.deliversToCity && streams.length > 0) {
+        ctx.setLineDash([11, 6]);
       }
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 5. Flecha direccional pixelada en el punto medio
-      if (r.isActive && len > 45) {
+      // 5. Flecha direccional pixelada
+      if (len > 42) {
         const mid = N.samplePolyline(r.points, 0.5);
         ctx.save();
         ctx.translate(mid.x, mid.y);
         ctx.rotate(mid.angle);
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.moveTo(11, 0);
-        ctx.lineTo(-7, -8);
-        ctx.lineTo(-4, 0);
-        ctx.lineTo(-7, 8);
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-6, -7);
+        ctx.lineTo(-3, 0);
+        ctx.lineTo(-6, 7);
         ctx.closePath();
         ctx.fill();
 
         ctx.fillStyle = r.deliversToCity ? '#fde047' : '#ffffff';
         ctx.beginPath();
-        ctx.moveTo(8, 0);
-        ctx.lineTo(-5, -5);
-        ctx.lineTo(-3, 0);
-        ctx.lineTo(-5, 5);
+        ctx.moveTo(7, 0);
+        ctx.lineTo(-4, -4.5);
+        ctx.lineTo(-2, 0);
+        ctx.lineTo(-4, 4.5);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
       }
 
-      // 6. Cartel flotante de demolición si está resaltada
-      if (isHoveredDemolish) {
+      // 6. Cartel de demolición sobre la carretera resaltada
+      if (demolishDrag) {
         const mid = N.samplePolyline(r.points, 0.5);
-        const label = canDemolish ? '🧨 TOCA PARA DESTRUIR' : '🔒 VÍA DEL RIVAL';
+        const label = demolishDrag.canDemolish
+          ? `J${demolishDrag.playerId} 🧨 SOLTAR PARA DESTRUIR`
+          : '🔒 VÍA DE OTRO JUGADOR';
         ctx.font = '800 13px "Chakra Petch", sans-serif';
         const tw = ctx.measureText(label).width + 18;
         drawRoundedPill(
@@ -149,8 +160,8 @@
           tw,
           24,
           8,
-          canDemolish ? 'rgba(185, 28, 28, 0.94)' : 'rgba(30, 41, 59, 0.92)',
-          canDemolish ? '#fca5a5' : '#94a3b8',
+          demolishDrag.canDemolish ? 'rgba(185, 28, 28, 0.94)' : 'rgba(30, 41, 59, 0.92)',
+          demolishDrag.canDemolish ? '#fca5a5' : '#94a3b8',
           2
         );
         ctx.fillStyle = '#ffffff';
@@ -163,174 +174,154 @@
     }
   }
 
-  // Transportes pixel-art (vagonetas, camiones, convoyes) moviéndose por carreteras activas
+  function drawJunctions(ctx, state, timeSec) {
+    const frame = Math.floor(timeSec * 3) % 2;
+    const sprite = S.getJunction(frame);
+
+    for (const j of state.junctions) {
+      let highlighted = false;
+      for (const drag of state.activeDrags.values()) {
+        if (drag.kind === 'road' && drag.hoverTarget && drag.hoverTarget.nodeId === j.id) {
+          highlighted = true;
+          break;
+        }
+      }
+      ctx.save();
+      if (highlighted) {
+        ctx.beginPath();
+        ctx.arc(j.x, j.y, C.JUNCTION_RADIUS + 8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
+        ctx.fill();
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sprite, j.x - 16, j.y - 16, 32, 32);
+      ctx.restore();
+    }
+  }
+
+  // Transportes pixel-art de ambos jugadores circulando juntos por vías compartidas
   function drawTransports(ctx, state, timeSec) {
     const trFrame = Math.floor(timeSec * 7) % 2;
 
     for (const r of state.roads) {
-      if (!r.isActive) continue;
-      const fromB = N.getBuildingById(state, r.fromId);
-      if (!fromB || fromB.output <= 0) continue;
+      const streams = r.streams || [];
+      if (streams.length === 0) continue;
 
       const len = r.length || N.polylineLength(r.points);
-      if (len < 40) continue;
+      if (len < 36) continue;
 
-      // Velocidad y número de vehículos proporcionales a la longitud
-      const speedPx = r.deliversToCity ? 88 : 52;
-      const numVehicles = Math.max(1, Math.min(4, Math.floor(len / 170) + 1));
-      const sprite = S.getTransport(fromB.owner, fromB.output, trFrame);
+      // Mostrar hasta 4 flujos distintos por segmento para mantener nitidez visual
+      const visibleStreams = streams.slice(0, 4);
+      const speedPx = r.deliversToCity ? 86 : 54;
+      const copiesPerStream = visibleStreams.length === 1
+        ? Math.max(1, Math.min(3, Math.floor(len / 180) + 1))
+        : 1;
 
-      for (let v = 0; v < numVehicles; v++) {
-        const phase = ((timeSec * speedPx) / len + v / numVehicles + (r.id * 0.17)) % 1;
-        // Evitar que el sprite aparezca justo encima del centro de origen/destino
-        const u = 0.12 + phase * 0.76;
-        const pos = N.samplePolyline(r.points, u);
+      const totalVehicles = visibleStreams.length * copiesPerStream;
+      let idx = 0;
 
-        ctx.save();
-        ctx.translate(pos.x, pos.y);
-        ctx.rotate(pos.angle);
-        ctx.imageSmoothingEnabled = false;
+      for (const s of visibleStreams) {
+        const sprite = S.getTransport(s.owner, s.value, trFrame);
+        for (let c = 0; c < copiesPerStream; c++) {
+          const phase = ((timeSec * speedPx) / len + idx / totalVehicles + (r.id * 0.13)) % 1;
+          const u = 0.1 + phase * 0.8;
+          const pos = N.samplePolyline(r.points, u);
 
-        // Sombra suave bajo el transporte
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(0, 6, 15, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Si va hacia la izquierda, voltear verticalmente para que el camión no vaya boca abajo
-        if (Math.abs(pos.angle) > Math.PI / 2) {
-          ctx.scale(1, -1);
-        }
-        ctx.drawImage(sprite, -22, -14, 44, 28);
-        ctx.restore();
-
-        // Pequeña etiqueta del valor transportado sobre el primer vehículo de cada vía
-        if (v === 0 && r.deliversToCity) {
-          const valText = C.formatNumber(fromB.output);
           ctx.save();
-          ctx.font = '800 11px "JetBrains Mono", monospace';
-          const tw = Math.max(24, ctx.measureText(valText).width + 10);
-          drawRoundedPill(
-            ctx,
-            pos.x - tw / 2,
-            pos.y - 28,
-            tw,
-            16,
-            6,
-            'rgba(15, 23, 42, 0.88)',
-            '#fde047',
-            1.5
-          );
-          ctx.fillStyle = '#fef08a';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(valText, pos.x, pos.y - 20);
+          ctx.translate(pos.x, pos.y);
+          ctx.rotate(pos.angle);
+          ctx.imageSmoothingEnabled = false;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(0, 6, 15, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (Math.abs(pos.angle) > Math.PI / 2) {
+            ctx.scale(1, -1);
+          }
+          ctx.drawImage(sprite, -22, -14, 44, 28);
           ctx.restore();
+
+          if (c === 0 && r.deliversToCity) {
+            const valText = C.formatNumber(s.value);
+            ctx.save();
+            ctx.font = '800 11px "JetBrains Mono", monospace';
+            const tw = Math.max(24, ctx.measureText(valText).width + 10);
+            drawRoundedPill(
+              ctx,
+              pos.x - tw / 2,
+              pos.y - 28,
+              tw,
+              16,
+              6,
+              'rgba(15, 23, 42, 0.9)',
+              C.PLAYERS[s.owner].ring,
+              1.6
+            );
+            ctx.fillStyle = '#fef08a';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(valText, pos.x, pos.y - 20);
+            ctx.restore();
+          }
+          idx++;
         }
       }
     }
   }
 
-  function drawActiveDrawingRoad(ctx, state) {
-    const dr = state.drawingRoad;
-    if (!dr || dr.points.length < 2) return;
-
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    drawRoadPolyline(ctx, dr.points);
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
-    ctx.lineWidth = 12;
-    ctx.stroke();
-
-    drawRoadPolyline(ctx, dr.points);
-    ctx.strokeStyle = dr.isValid ? '#22c55e' : '#ef4444';
-    ctx.lineWidth = 7;
-    ctx.setLineDash([12, 8]);
-    ctx.stroke();
-    ctx.restore();
-
-    const lastPt = dr.points[dr.points.length - 1];
-    const label = dr.isValid ? `🛤️ Coste: ${dr.cost}` : '⛔ CRUCE / BLOQUEO';
-    ctx.save();
-    ctx.font = '800 14px "Chakra Petch", sans-serif';
-    const w = ctx.measureText(label).width + 20;
-    drawRoundedPill(
-      ctx,
-      lastPt.x - w / 2,
-      lastPt.y - 50,
-      w,
-      28,
-      9,
-      dr.isValid ? 'rgba(6, 78, 59, 0.94)' : 'rgba(153, 27, 27, 0.94)',
-      dr.isValid ? '#6ee7b7' : '#fca5a5',
-      2
-    );
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, lastPt.x, lastPt.y - 36);
-    ctx.restore();
-  }
-
-  function drawPlacementPreview(ctx, state) {
-    if (!state.pointerWorld || state.drawingRoad || state.gameOver) return;
-    if (!['square', 'cube', 'multiply'].includes(state.selectedTool)) return;
-
-    const pt = state.pointerWorld;
-    if (pt.x < 0 || pt.x > C.WORLD_W || pt.y < 0 || pt.y > C.WORLD_H) return;
-
-    const check = N.canPlaceFactoryAt(state, pt);
-    const cost = C.BUILDING_COSTS[state.selectedTool];
-    const afford = state.players[state.currentPlayer].money >= cost;
-    const ok = check.ok && afford;
-
-    ctx.save();
-    ctx.globalAlpha = 0.6;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, C.BUILDING_RADIUS + 4, 0, Math.PI * 2);
-    ctx.fillStyle = ok ? 'rgba(34, 197, 94, 0.25)' : 'rgba(239, 68, 68, 0.3)';
-    ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = ok ? '#4ade80' : '#f87171';
-    ctx.setLineDash([6, 4]);
-    ctx.stroke();
-
-    const sprite = S.getBuilding(state.selectedTool, state.currentPlayer, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sprite, pt.x - 38, pt.y - 38, 76, 76);
-    ctx.restore();
-  }
-
   function drawDeposits(ctx, state, timeSec) {
     const depFrame = Math.floor(timeSec * 3) % 2;
+    let someoneDraggingMine = false;
+    for (const drag of state.activeDrags.values()) {
+      if (drag.kind === 'place-mine') {
+        someoneDraggingMine = true;
+        break;
+      }
+    }
 
     for (const d of state.deposits) {
       if (d.mineId) continue;
 
       const crystal = S.getPrimeCrystalColor(d.prime);
-      const isMineTool = state.selectedTool === 'mine';
       const pulse = 0.5 + 0.5 * Math.sin(timeSec * 4 + d.id);
+
+      let hoveredByDrag = null;
+      for (const drag of state.activeDrags.values()) {
+        if (drag.kind === 'place-mine' && drag.hoverDepositId === d.id) {
+          hoveredByDrag = drag;
+          break;
+        }
+      }
 
       ctx.save();
 
-      // Halo sutil de yacimiento disponible
       ctx.beginPath();
-      ctx.arc(d.x, d.y + 4, C.DEPOSIT_RADIUS + (isMineTool ? 5 + pulse * 4 : 2), 0, Math.PI * 2);
-      ctx.fillStyle = isMineTool ? 'rgba(253, 224, 71, 0.22)' : 'rgba(15, 23, 42, 0.16)';
-      ctx.fill();
-      if (isMineTool) {
-        ctx.strokeStyle = `rgba(253, 224, 71, ${0.4 + pulse * 0.45})`;
-        ctx.lineWidth = 2;
+      ctx.arc(d.x, d.y + 4, C.DEPOSIT_RADIUS + (someoneDraggingMine ? 6 + pulse * 4 : 2), 0, Math.PI * 2);
+      if (hoveredByDrag) {
+        ctx.fillStyle = hoveredByDrag.isValid ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.35)';
+        ctx.fill();
+        ctx.strokeStyle = hoveredByDrag.isValid ? '#4ade80' : '#f87171';
+        ctx.lineWidth = 3;
         ctx.stroke();
+      } else {
+        ctx.fillStyle = someoneDraggingMine ? 'rgba(253, 224, 71, 0.24)' : 'rgba(15, 23, 42, 0.16)';
+        ctx.fill();
+        if (someoneDraggingMine) {
+          ctx.strokeStyle = `rgba(253, 224, 71, ${0.45 + pulse * 0.45})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
       }
 
-      // Sprite 16-bit de roca con vetas de cristal primo
       const sprite = S.getDeposit(d.prime, depFrame);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(sprite, d.x - 34, d.y - 36, 68, 68);
 
-      // Medallón superior con el número primo
       drawRoundedPill(ctx, d.x - 18, d.y - 44, 36, 22, 7, '#0f172a', crystal.mid, 2);
       ctx.fillStyle = crystal.hi;
       ctx.font = '900 15px "JetBrains Mono", monospace';
@@ -338,7 +329,6 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(String(d.prime), d.x, d.y - 33);
 
-      // Coste de construir la mina debajo
       const cost = C.getMineCost(d.prime);
       const costText = `⛏ ${cost}`;
       ctx.font = '800 11px "JetBrains Mono", monospace';
@@ -354,13 +344,19 @@
   function drawCity(ctx, b, state, timeSec) {
     const frame = Math.floor(timeSec * 3.5) % 4;
     const sprite = S.getCity(frame);
-    const isHoveredTarget = state.drawingRoad && state.drawingRoad.hoverTargetId === b.id;
+    let isHoveredTarget = false;
+    for (const drag of state.activeDrags.values()) {
+      if (drag.kind === 'road' && drag.hoverTarget && drag.hoverTarget.nodeId === b.id) {
+        isHoveredTarget = true;
+        break;
+      }
+    }
+
     const payoutRatio = Math.max(0, Math.min(1, state.payoutElapsed / C.PAYOUT_INTERVAL_SEC));
     const flash = Math.max(0, state.cityPayoutFlash || 0);
 
     ctx.save();
 
-    // Pulso dorado cuando ocurre un pago de 5 segundos
     if (flash > 0) {
       ctx.beginPath();
       ctx.arc(b.x, b.y, C.CITY_RADIUS + 14 + (1 - flash) * 34, 0, Math.PI * 2);
@@ -369,7 +365,6 @@
       ctx.stroke();
     }
 
-    // Resalte verde cuando se arrastra una carretera hacia la Ciudad Central
     if (isHoveredTarget) {
       ctx.beginPath();
       ctx.arc(b.x, b.y, C.CITY_RADIUS + 14, 0, Math.PI * 2);
@@ -380,7 +375,7 @@
       ctx.stroke();
     }
 
-    // Anillo circular de progreso de pago cada 5 segundos alrededor de la ciudad
+    // Anillo de cuenta atrás de 5s
     ctx.beginPath();
     ctx.arc(b.x, b.y, C.CITY_RADIUS + 6, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
@@ -400,11 +395,9 @@
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    // Sprite 16-bit de la Ciudad Central
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(sprite, b.x - 62, b.y - 68, 124, 124);
 
-    // Cartel superior de la Ciudad Central
     const remaining = Math.max(0, C.PAYOUT_INTERVAL_SEC - state.payoutElapsed);
     const title = state.paused
       ? '🏙️ CIUDAD CENTRAL · PAUSA'
@@ -417,7 +410,6 @@
     ctx.textBaseline = 'middle';
     ctx.fillText(title, b.x, b.y - C.CITY_RADIUS - 24);
 
-    // Cartel inferior: cuánto paga actualmente a J1 y J2 cada 5s
     const payLabel = `J1 +${C.formatNumber(state.players[1].income)}  |  J2 +${C.formatNumber(state.players[2].income)} / 5s`;
     ctx.font = '800 12px "JetBrains Mono", monospace';
     const pw = ctx.measureText(payLabel).width + 18;
@@ -430,8 +422,6 @@
 
   function drawBuildings(ctx, state, timeSec) {
     const frame = Math.floor(timeSec * 4) % 4;
-
-    // Dibujar primero la Ciudad Central o en orden de Y para profundidad 2.5D
     const sorted = state.buildings.slice().sort((a, b) => a.y - b.y);
 
     for (const b of sorted) {
@@ -441,13 +431,20 @@
       }
 
       const pMeta = C.PLAYERS[b.owner] || C.PLAYERS[1];
-      const isHoveredTarget = state.drawingRoad && state.drawingRoad.hoverTargetId === b.id;
-      const isBuyable = state.selectedTool === 'buy' && b.owner !== state.currentPlayer;
+      let isHoveredRoadTarget = false;
+      let buyHoverDrag = null;
+      for (const drag of state.activeDrags.values()) {
+        if (drag.kind === 'road' && drag.hoverTarget && drag.hoverTarget.nodeId === b.id) {
+          isHoveredRoadTarget = true;
+        }
+        if (drag.kind === 'buy' && drag.hoverBuildingId === b.id) {
+          buyHoverDrag = drag;
+        }
+      }
 
       ctx.save();
 
-      // Resalte si es destino de vía o comprable
-      if (isHoveredTarget) {
+      if (isHoveredRoadTarget) {
         ctx.beginPath();
         ctx.arc(b.x, b.y, C.BUILDING_RADIUS + 11, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(34, 197, 94, 0.36)';
@@ -455,16 +452,17 @@
         ctx.strokeStyle = '#4ade80';
         ctx.lineWidth = 3;
         ctx.stroke();
-      } else if (isBuyable) {
-        const pulse = 0.5 + 0.5 * Math.sin(timeSec * 8);
+      } else if (buyHoverDrag) {
+        const pulse = 0.5 + 0.5 * Math.sin(timeSec * 10);
         ctx.beginPath();
-        ctx.arc(b.x, b.y, C.BUILDING_RADIUS + 8 + pulse * 4, 0, Math.PI * 2);
-        ctx.strokeStyle = '#fbbf24';
+        ctx.arc(b.x, b.y, C.BUILDING_RADIUS + 10 + pulse * 4, 0, Math.PI * 2);
+        ctx.fillStyle = buyHoverDrag.canAfford ? 'rgba(251, 191, 36, 0.32)' : 'rgba(239, 68, 68, 0.3)';
+        ctx.fill();
+        ctx.strokeStyle = buyHoverDrag.canAfford ? '#fde047' : '#f87171';
         ctx.lineWidth = 3;
         ctx.stroke();
       }
 
-      // Base de plataforma del color del jugador
       ctx.beginPath();
       ctx.ellipse(b.x, b.y + 20, 32, 13, 0, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
@@ -478,13 +476,11 @@
       ctx.strokeStyle = b.reachesCity ? '#fde047' : pMeta.ring;
       ctx.stroke();
 
-      // Sprite 16-bit animado del edificio
       const sprite = S.getBuilding(b.type, b.owner, frame + (b.id % 4));
       const sz = b.type === 'cube' || b.type === 'multiply' ? 80 : 76;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(sprite, b.x - sz / 2, b.y - sz / 2 - 4, sz, sz);
 
-      // Etiqueta central discreta de operación sobre esquina del edificio
       let tag = '';
       if (b.type === 'mine') tag = `${b.prime}`;
       else if (b.type === 'square') tag = 'x²';
@@ -499,7 +495,6 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(tag, b.x + 16 + tagW / 2, b.y - 24);
 
-      // Cartel superior: cálculo en vivo + estado de conexión a Ciudad Central
       let formulaLabel = b.formula;
       let pillBg = '#0f172a';
       let pillBorder = '#64748b';
@@ -528,7 +523,6 @@
       ctx.fillStyle = textCol;
       ctx.fillText(formulaLabel, b.x, b.y - C.BUILDING_RADIUS - 17);
 
-      // Cartel inferior: precio actual (para compra hostil x2)
       const priceText = `💰 ${C.formatNumber(b.pricePaid)}`;
       ctx.font = '700 11px "JetBrains Mono", monospace';
       const pw = Math.max(44, ctx.measureText(priceText).width + 12);
@@ -536,6 +530,152 @@
       ctx.fillStyle = '#fde68a';
       ctx.fillText(priceText, b.x, b.y + C.BUILDING_RADIUS + 11);
 
+      ctx.restore();
+    }
+  }
+
+  // Dibuja TODOS los arrastres activos a la vez (J1 y J2 simultáneamente)
+  function drawActiveDrags(ctx, state) {
+    for (const drag of state.activeDrags.values()) {
+      const pMeta = C.PLAYERS[drag.playerId] || C.PLAYERS[1];
+
+      if (drag.kind === 'road') {
+        if (!drag.points || drag.points.length < 2) continue;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        drawRoadPolyline(ctx, drag.points);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.lineWidth = 12;
+        ctx.stroke();
+
+        drawRoadPolyline(ctx, drag.points);
+        ctx.strokeStyle = drag.isValid ? '#22c55e' : '#ef4444';
+        ctx.lineWidth = 7;
+        ctx.setLineDash([12, 8]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Si apunta a un empalme de carretera, marcar el punto de conexión
+        if (drag.hoverTarget && drag.hoverTarget.kind === 'road-snap') {
+          const sp = drag.hoverTarget.point;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 16, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.45)';
+          ctx.fill();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        const lastPt = drag.points[drag.points.length - 1];
+        let label = `J${drag.playerId} · 🛤️ Coste: ${drag.cost}`;
+        if (!drag.isValid) {
+          label = `⛔ ${drag.invalidReason || 'Bloqueado'}`;
+        } else if (drag.hoverTarget && drag.hoverTarget.kind === 'road-snap') {
+          label = `J${drag.playerId} · 🔀 Empalme · Coste: ${drag.cost}`;
+        } else if (drag.hoverTarget && drag.hoverTarget.kind === 'city') {
+          label = `J${drag.playerId} · 🏙️ Ciudad · Coste: ${drag.cost}`;
+        }
+
+        ctx.font = '800 13px "Chakra Petch", sans-serif';
+        const w = ctx.measureText(label).width + 20;
+        drawRoundedPill(
+          ctx,
+          lastPt.x - w / 2,
+          lastPt.y - 50,
+          w,
+          26,
+          9,
+          drag.isValid ? 'rgba(6, 78, 59, 0.94)' : 'rgba(153, 27, 27, 0.94)',
+          drag.isValid ? pMeta.ring : '#fca5a5',
+          2
+        );
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, lastPt.x, lastPt.y - 37);
+        ctx.restore();
+        continue;
+      }
+
+      const pt = drag.worldPt;
+      if (!pt || pt.x < -60 || pt.x > C.WORLD_W + 60 || pt.y < -60 || pt.y > C.WORLD_H + 60) continue;
+
+      ctx.save();
+      if (drag.kind === 'place-factory' || drag.kind === 'place-mine') {
+        const snapPt = drag.snapPt || pt;
+        const ok = drag.isValid;
+        const type = drag.kind === 'place-mine' ? 'mine' : drag.factoryType;
+
+        ctx.beginPath();
+        ctx.arc(snapPt.x, snapPt.y, C.BUILDING_RADIUS + 6, 0, Math.PI * 2);
+        ctx.fillStyle = ok ? 'rgba(34, 197, 94, 0.28)' : 'rgba(239, 68, 68, 0.3)';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = ok ? pMeta.ring : '#f87171';
+        ctx.setLineDash([7, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.globalAlpha = 0.85;
+        const sprite = S.getBuilding(type, drag.playerId, 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(sprite, snapPt.x - 40, snapPt.y - 44, 80, 80);
+        ctx.globalAlpha = 1;
+
+        const label = ok
+          ? `J${drag.playerId} · Soltar (-${drag.cost})`
+          : `J${drag.playerId} · ${drag.reason || 'Posición no válida'}`;
+        ctx.font = '800 13px "Chakra Petch", sans-serif';
+        const tw = ctx.measureText(label).width + 18;
+        drawRoundedPill(
+          ctx,
+          snapPt.x - tw / 2,
+          snapPt.y - 68,
+          tw,
+          25,
+          8,
+          ok ? pMeta.dark : 'rgba(153, 27, 27, 0.94)',
+          ok ? pMeta.ring : '#fca5a5',
+          2
+        );
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, snapPt.x, snapPt.y - 55);
+      } else if (drag.kind === 'demolish') {
+        const icon = S.getToolIcon('demolish', drag.playerId);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(icon, pt.x - 22, pt.y - 22, 44, 44);
+      } else if (drag.kind === 'buy') {
+        const icon = S.getToolIcon('buy', drag.playerId);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(icon, pt.x - 22, pt.y - 22, 44, 44);
+        if (drag.hoverBuildingId) {
+          const label = drag.canAfford
+            ? `J${drag.playerId} 💰 Soltar para comprar (-${C.formatNumber(drag.newPrice)})`
+            : `J${drag.playerId} ⛔ Faltan monedas (${C.formatNumber(drag.newPrice)})`;
+          ctx.font = '800 13px "Chakra Petch", sans-serif';
+          const tw = ctx.measureText(label).width + 18;
+          drawRoundedPill(
+            ctx,
+            pt.x - tw / 2,
+            pt.y - 46,
+            tw,
+            25,
+            8,
+            drag.canAfford ? 'rgba(146, 64, 14, 0.95)' : 'rgba(153, 27, 27, 0.95)',
+            drag.canAfford ? '#fde047' : '#fca5a5',
+            2
+          );
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, pt.x, pt.y - 33);
+        }
+      }
       ctx.restore();
     }
   }
@@ -589,7 +729,6 @@
     const rect = canvas.parentElement.getBoundingClientRect();
     ctx.clearRect(0, 0, rect.width, rect.height);
 
-    // Fondo exterior fuera del tablero 16:9
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, 0, rect.width, rect.height);
 
@@ -599,11 +738,11 @@
 
     drawTerrain(ctx);
     drawRoads(ctx, state, timeSec);
+    drawJunctions(ctx, state, timeSec);
     drawTransports(ctx, state, timeSec);
-    drawActiveDrawingRoad(ctx, state);
     drawDeposits(ctx, state, timeSec);
-    drawPlacementPreview(ctx, state);
     drawBuildings(ctx, state, timeSec);
+    drawActiveDrags(ctx, state);
     updateAndDrawParticles(ctx, state, dt);
     updateAndDrawFloatingTexts(ctx, state, dt);
 

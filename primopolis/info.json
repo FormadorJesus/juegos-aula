@@ -3,15 +3,15 @@
   "tipo": "especialista",
   "especialidad": "Primos y Potencias",
   "curso": "1.º ESO – 4.º ESO · Números Primos, Potencias y Producto",
-  "participantes": "2 jugadores",
+  "participantes": "2 jugadores simultáneos",
   "caracteristicas": [
     "Pixel Art 16-bit",
-    "Ciudad Central",
-    "Economía cada 5s",
-    "Vías sin Cruces",
+    "2 Jugadores Simultáneos",
+    "Carreteras Compartidas",
+    "Ciudad Central (5s)",
     "Compra Hostil ×2"
   ],
-  "descripcion": "Construye minas de números primos, encadena fábricas matemáticas (x², x³, A×B) y lleva tus transportes hasta la Ciudad Central para cobrar cada 5 segundos. Dibuja o destruye carreteras y compra el imperio rival.",
+  "descripcion": "Juego simultáneo para pizarra digital: arrastra minas y fábricas (x², x³, A×B) desde tu lateral (izquierda J1, derecha J2), conecta carreteras compartidas con empalmes y lleva tus transportes hasta la Ciudad Central para cobrar cada 5 segundos.",
   "icono": "🏙️",
   "portada": "portada.js",
   "entrada": "index.html"

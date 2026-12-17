@@ -1,11 +1,14 @@
 /**
  * primopolis/js/network.js
  * ============================================================================
- * MOTOR GEOMÉTRICO Y DE RED DE PRODUCCIÓN HACIA LA CIUDAD CENTRAL
- * - Detección estricta de cruces de carreteras
- * - Validación de colocación de fábricas y vías (compatible con Ciudad Central)
- * - Cálculo de flujo matemático (primos, x², x³, A×B) y pagos en la Ciudad Central
- * - Consultas de destrucción de carreteras y muestreo de posición para transportes
+ * MOTOR DE RED DE CARRETERAS COMPARTIDAS CON EMPALMES Y FLUJO POR PROPIETARIO
+ * - Cualquier jugador puede construir carreteras y AMBOS pueden usarlas
+ * - Las carreteras se pueden conectar entre sí (creando Empalmes / Glorietas)
+ * - Las carreteras YA NO bloquean el paso al cruzarse
+ * - Cada edificio produce un flujo etiquetado { owner, value, sourceId }:
+ *   · Las fábricas solo procesan flujos de su propio dueño
+ *   · Los empalmes reenvían flujos de ambos jugadores por las vías compartidas
+ *   · La Ciudad Central paga cada 5s a cada jugador por sus flujos recibidos
  * ============================================================================
  */
 (function (root) {
@@ -17,35 +20,6 @@
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  function orientation(p, q, r) {
-    const val = (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y);
-    if (Math.abs(val) < 1e-6) return 0;
-    return val > 0 ? 1 : 2;
-  }
-
-  function onSegment(p, q, r) {
-    return (
-      q.x <= Math.max(p.x, r.x) + 1e-6 &&
-      q.x >= Math.min(p.x, r.x) - 1e-6 &&
-      q.y <= Math.max(p.y, r.y) + 1e-6 &&
-      q.y >= Math.min(p.y, r.y) - 1e-6
-    );
-  }
-
-  function segmentsIntersect(p1, q1, p2, q2) {
-    const o1 = orientation(p1, q1, p2);
-    const o2 = orientation(p1, q1, q2);
-    const o3 = orientation(p2, q2, p1);
-    const o4 = orientation(p2, q2, q1);
-
-    if (o1 !== o2 && o3 !== o4) return true;
-    if (o1 === 0 && onSegment(p1, p2, q1)) return true;
-    if (o2 === 0 && onSegment(p1, q2, q1)) return true;
-    if (o3 === 0 && onSegment(p2, p1, q2)) return true;
-    if (o4 === 0 && onSegment(p2, q1, q2)) return true;
-    return false;
-  }
-
   function distToSegment(p, v, w) {
     const l2 = (w.x - v.x) ** 2 + (w.y - v.y) ** 2;
     if (l2 === 0) return dist(p, v);
@@ -54,9 +28,13 @@
     return dist(p, { x: v.x + t * (w.x - v.x), y: v.y + t * (w.y - v.y) });
   }
 
-  function segmentInsideNode(a, b, node, margin) {
-    const r = C.getNodeRadius(node) + (margin || 4);
-    return dist(a, node) < r && dist(b, node) < r;
+  function closestPointOnSegment(p, v, w) {
+    const l2 = (w.x - v.x) ** 2 + (w.y - v.y) ** 2;
+    if (l2 === 0) return { x: v.x, y: v.y, t: 0, d: dist(p, v) };
+    let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+    t = Math.max(0, Math.min(1, t));
+    const proj = { x: v.x + t * (w.x - v.x), y: v.y + t * (w.y - v.y) };
+    return { x: proj.x, y: proj.y, t, d: dist(p, proj) };
   }
 
   function polylineLength(points) {
@@ -67,7 +45,6 @@
     return total;
   }
 
-  // Devuelve posición {x, y, angle} en la fracción u ∈ [0, 1] de una polilínea
   function samplePolyline(points, u) {
     if (!points || points.length === 0) return { x: 0, y: 0, angle: 0 };
     if (points.length === 1) return { x: points[0].x, y: points[0].y, angle: 0 };
@@ -97,47 +74,83 @@
     return state.buildings.find((b) => b.id === id) || null;
   }
 
+  function getJunctionById(state, id) {
+    return state.junctions.find((j) => j.id === id) || null;
+  }
+
+  function getNodeById(state, id) {
+    return getBuildingById(state, id) || getJunctionById(state, id);
+  }
+
   function getCity(state) {
     return state.buildings.find((b) => b.type === 'city') || null;
   }
 
   function getDepositAt(state, pt, extraRadius) {
-    const pad = extraRadius || 10;
-    return state.deposits.find((d) => dist(pt, d) <= C.DEPOSIT_RADIUS + pad) || null;
+    const pad = extraRadius !== undefined ? extraRadius : 12;
+    let best = null;
+    let bestD = C.DEPOSIT_RADIUS + pad;
+    for (const d of state.deposits) {
+      const dd = dist(pt, d);
+      if (dd <= bestD) {
+        bestD = dd;
+        best = d;
+      }
+    }
+    return best;
   }
 
   function getBuildingAt(state, pt, extraRadius) {
-    const pad = extraRadius || 10;
-    return state.buildings.find((b) => dist(pt, b) <= C.getNodeRadius(b) + pad) || null;
-  }
-
-  function isRoadActive(state, road) {
-    const fromB = getBuildingById(state, road.fromId);
-    const toB = getBuildingById(state, road.toId);
-    if (!fromB || !toB) return false;
-    if (fromB.type === 'city') return false;
-    if (toB.type === 'city') return fromB.owner === 1 || fromB.owner === 2;
-    return fromB.owner === toB.owner;
-  }
-
-  function hasActiveOutgoingRoad(state, buildingId) {
-    return state.roads.some((r) => r.fromId === buildingId && isRoadActive(state, r));
-  }
-
-  function canDemolishRoad(state, road, playerId) {
-    const fromB = getBuildingById(state, road.fromId);
-    const toB = getBuildingById(state, road.toId);
-    if (!fromB || !toB) return true;
-    const active = isRoadActive(state, road);
-    if (active) {
-      return fromB.owner === playerId;
+    const pad = extraRadius !== undefined ? extraRadius : 10;
+    for (const b of state.buildings) {
+      if (dist(pt, b) <= C.getNodeRadius(b) + pad) return b;
     }
-    // Vía inactiva (gris tras compra hostil): puede demolerla el dueño de cualquiera de los extremos
-    return fromB.owner === playerId || toB.owner === playerId;
+    return null;
+  }
+
+  function getJunctionAt(state, pt, extraRadius) {
+    const pad = extraRadius !== undefined ? extraRadius : 14;
+    let best = null;
+    let bestD = C.JUNCTION_RADIUS + pad;
+    for (const j of state.junctions) {
+      const d = dist(pt, j);
+      if (d <= bestD) {
+        bestD = d;
+        best = j;
+      }
+    }
+    return best;
+  }
+
+  function getRoadSnapAt(state, pt, maxDist, excludeRoadId) {
+    const limit = maxDist !== undefined ? maxDist : C.ROAD_SNAP_DIST;
+    let best = null;
+    let bestDist = limit;
+    for (const r of state.roads) {
+      if (excludeRoadId && r.id === excludeRoadId) continue;
+      for (let i = 0; i < r.points.length - 1; i++) {
+        const proj = closestPointOnSegment(pt, r.points[i], r.points[i + 1]);
+        if (proj.d < bestDist) {
+          // Evitar crear un empalme justo encima de un edificio extremo
+          const fromN = getNodeById(state, r.fromId);
+          const toN = getNodeById(state, r.toId);
+          if (fromN && fromN.type !== 'junction' && dist(proj, fromN) < C.getNodeRadius(fromN) + 8) continue;
+          if (toN && toN.type !== 'junction' && dist(proj, toN) < C.getNodeRadius(toN) + 8) continue;
+          bestDist = proj.d;
+          best = {
+            road: r,
+            roadId: r.id,
+            segIndex: i,
+            point: { x: proj.x, y: proj.y }
+          };
+        }
+      }
+    }
+    return best;
   }
 
   function getRoadAt(state, pt, maxDist) {
-    const limit = maxDist || C.ROAD_HIT_DIST;
+    const limit = maxDist !== undefined ? maxDist : C.ROAD_HIT_DIST;
     let best = null;
     let bestDist = limit;
     for (const r of state.roads) {
@@ -150,6 +163,105 @@
       }
     }
     return best;
+  }
+
+  // Divide una carretera existente en `snap` insertando un Empalme (Junction) compartido
+  function splitRoadWithJunction(state, snap) {
+    const road = state.roads.find((r) => r.id === snap.roadId);
+    if (!road) return null;
+
+    // Si ya hay un empalme muy cerca, reutilizarlo
+    const nearJ = getJunctionAt(state, snap.point, 18);
+    if (nearJ && (road.fromId === nearJ.id || road.toId === nearJ.id || dist(nearJ, snap.point) < 22)) {
+      return nearJ;
+    }
+
+    const junc = {
+      id: state.nextId++,
+      type: 'junction',
+      owner: 0,
+      x: snap.point.x,
+      y: snap.point.y
+    };
+    state.junctions.push(junc);
+
+    const pts1 = road.points.slice(0, snap.segIndex + 1);
+    pts1.push({ x: junc.x, y: junc.y });
+    const pts2 = [{ x: junc.x, y: junc.y }, ...road.points.slice(snap.segIndex + 1)];
+
+    const r1 = {
+      id: state.nextId++,
+      fromId: road.fromId,
+      toId: junc.id,
+      points: pts1,
+      cost: Math.max(1, Math.round(road.cost * 0.5)),
+      builder: road.builder
+    };
+    const r2 = {
+      id: state.nextId++,
+      fromId: junc.id,
+      toId: road.toId,
+      points: pts2,
+      cost: Math.max(1, road.cost - r1.cost),
+      builder: road.builder
+    };
+
+    const idx = state.roads.findIndex((r) => r.id === road.id);
+    if (idx !== -1) {
+      state.roads.splice(idx, 1, r1, r2);
+    }
+    return junc;
+  }
+
+  // Limpia empalmes huérfanos tras destruir carreteras
+  function cleanupJunctions(state) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let i = state.junctions.length - 1; i >= 0; i--) {
+        const j = state.junctions[i];
+        const inc = state.roads.filter((r) => r.toId === j.id);
+        const out = state.roads.filter((r) => r.fromId === j.id);
+        if (inc.length === 0 && out.length === 0) {
+          state.junctions.splice(i, 1);
+          changed = true;
+        } else if (inc.length === 1 && out.length === 1) {
+          // Fusionar dos tramos rectos si ya no hay bifurcación
+          const rIn = inc[0];
+          const rOut = out[0];
+          if (rIn.fromId !== rOut.toId) {
+            const mergedPts = rIn.points.concat(rOut.points.slice(1));
+            const merged = {
+              id: state.nextId++,
+              fromId: rIn.fromId,
+              toId: rOut.toId,
+              points: mergedPts,
+              cost: rIn.cost + rOut.cost,
+              builder: rIn.builder
+            };
+            state.roads = state.roads.filter((r) => r.id !== rIn.id && r.id !== rOut.id);
+            state.roads.push(merged);
+            state.junctions.splice(i, 1);
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+
+  function hasOutgoingRoad(state, buildingId) {
+    return state.roads.some((r) => r.fromId === buildingId);
+  }
+
+  // Un jugador puede destruir cualquier vía que él construyó O conectada directamente a su edificio
+  function canDemolishRoad(state, road, playerId) {
+    if (!road) return false;
+    if (road.builder === playerId) return true;
+    const fromN = getNodeById(state, road.fromId);
+    const toN = getNodeById(state, road.toId);
+    if (fromN && fromN.owner === playerId) return true;
+    if (toN && toN.owner === playerId) return true;
+    return false;
   }
 
   function wouldCreateCycle(state, fromId, toId) {
@@ -177,7 +289,7 @@
       return { ok: false, reason: 'Demasiado cerca del borde del valle.' };
     }
     for (const b of state.buildings) {
-      const minD = R + C.getNodeRadius(b) + 18;
+      const minD = R + C.getNodeRadius(b) + 16;
       if (dist(pt, b) < minD) {
         return {
           ok: false,
@@ -188,25 +300,24 @@
       }
     }
     for (const d of state.deposits) {
-      if (dist(pt, d) < R + C.DEPOSIT_RADIUS + 12) {
+      if (dist(pt, d) < R + C.DEPOSIT_RADIUS + 10) {
         return { ok: false, reason: 'No puedes construir fábricas sobre un yacimiento primo.' };
       }
     }
     for (const r of state.roads) {
       for (let i = 0; i < r.points.length - 1; i++) {
-        if (distToSegment(pt, r.points[i], r.points[i + 1]) < R + 10) {
-          return { ok: false, reason: 'No puedes construir sobre una carretera existente.' };
+        if (distToSegment(pt, r.points[i], r.points[i + 1]) < R + 6) {
+          return { ok: false, reason: 'No puedes construir encima de una carretera.' };
         }
       }
     }
     return { ok: true };
   }
 
+  // Validación de carretera en dibujo: ¡SIN BLOQUEO POR CRUCES!
+  // Solo comprueba saldo suficiente y no atravesar edificios ajenos por el centro.
   function validateDrawingRoad(state, dr) {
     const pts = dr.points;
-    const fromB = getBuildingById(state, dr.fromId);
-    const targetB = dr.hoverTargetId ? getBuildingById(state, dr.hoverTargetId) : null;
-
     const totalLen = polylineLength(pts);
     dr.cost = Math.max(C.ROAD_MIN_COST, Math.ceil(totalLen * C.ROAD_COST_PER_PX));
 
@@ -216,72 +327,28 @@
       return;
     }
 
-    // 1. Auto-intersección
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a1 = pts[i];
-      const a2 = pts[i + 1];
-      for (let j = i + 2; j < pts.length - 1; j++) {
-        const b1 = pts[j];
-        const b2 = pts[j + 1];
-        if (segmentsIntersect(a1, a2, b1, b2)) {
-          dr.isValid = false;
-          dr.invalidReason = '¡Cruce detectado! La carretera no puede cruzarse consigo misma.';
-          return;
-        }
-      }
-    }
+    const targetId = dr.hoverTarget ? dr.hoverTarget.nodeId : null;
 
-    // 2. Intersección con carreteras existentes (permitiendo converger dentro del origen/destino común)
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a1 = pts[i];
-      const a2 = pts[i + 1];
-      const inFrom = fromB && segmentInsideNode(a1, a2, fromB, 6);
-      const inTarget = targetB && segmentInsideNode(a1, a2, targetB, 8);
-
-      for (const r of state.roads) {
-        for (let j = 0; j < r.points.length - 1; j++) {
-          const b1 = r.points[j];
-          const b2 = r.points[j + 1];
-          const shareFrom =
-            fromB &&
-            (r.fromId === fromB.id || r.toId === fromB.id) &&
-            inFrom &&
-            segmentInsideNode(b1, b2, fromB, 6);
-          const shareTarget =
-            targetB &&
-            (r.fromId === targetB.id || r.toId === targetB.id) &&
-            inTarget &&
-            segmentInsideNode(b1, b2, targetB, 8);
-          if (shareFrom || shareTarget) continue;
-
-          if (segmentsIntersect(a1, a2, b1, b2)) {
-            dr.isValid = false;
-            dr.invalidReason = '¡Cruce detectado! Las carreteras NO pueden cruzarse.';
-            return;
-          }
-        }
-      }
-    }
-
-    // 3. No atravesar otros edificios ni la Ciudad Central si no es destino
+    // No atravesar el centro de edificios ajenos (sí permite cruzar carreteras libremente)
     for (const b of state.buildings) {
-      if (b.id === dr.fromId || b.id === dr.hoverTargetId) continue;
-      const limit = C.getNodeRadius(b) + 4;
+      if (b.id === dr.fromNodeId || b.id === targetId) continue;
+      const limit = C.getNodeRadius(b) - 2;
       for (let i = 0; i < pts.length - 1; i++) {
         if (distToSegment(b, pts[i], pts[i + 1]) < limit) {
           dr.isValid = false;
           dr.invalidReason = b.type === 'city'
             ? 'Suelta dentro de la Ciudad Central para entregar recursos o rodéala.'
-            : 'La carretera no puede atravesar otros edificios.';
+            : 'Rodea el edificio (sí puedes cruzar carreteras).';
           return;
         }
       }
     }
 
-    // 4. Saldo suficiente
-    if (dr.cost > state.players[state.currentPlayer].money) {
+    // Comprobar saldo del jugador que construye la carretera
+    const payer = dr.playerId;
+    if (payer && state.players[payer] && dr.cost > state.players[payer].money) {
       dr.isValid = false;
-      dr.invalidReason = `Saldo insuficiente (Coste vía: ${dr.cost}).`;
+      dr.invalidReason = `Saldo insuficiente de J${payer} (Coste vía: ${dr.cost}).`;
       return;
     }
 
@@ -289,149 +356,226 @@
     dr.invalidReason = '';
   }
 
+  // ===========================================================================
+  // CÁLCULO DE RED COMPARTIDA: PROPAGACIÓN TOPOLÓGICA DE FLUJOS POR PROPIETARIO
+  // ===========================================================================
   function recalculateNetwork(state) {
-    const activeIn = new Map();
-    const activeOut = new Map();
-    for (const b of state.buildings) {
-      activeIn.set(b.id, []);
-      activeOut.set(b.id, []);
-      b.reachesCity = false;
-      b.deliversDirectlyToCity = false;
+    const allNodes = [...state.buildings, ...state.junctions];
+    const inEdges = new Map();
+    const outEdges = new Map();
+    const inDegree = new Map();
+
+    for (const n of allNodes) {
+      inEdges.set(n.id, []);
+      outEdges.set(n.id, []);
+      inDegree.set(n.id, 0);
+      if (n.type !== 'junction') {
+        n.reachesCity = false;
+        n.deliversDirectlyToCity = false;
+        n.consumedSourceIds = [];
+      }
     }
 
     for (const r of state.roads) {
-      r.isActive = isRoadActive(state, r);
+      r.isActive = true; // Todas las carreteras son compartidas y activas para ambos jugadores
       r.deliversToCity = false;
+      r.streams = [];
       r.length = polylineLength(r.points);
-      if (r.isActive) {
-        activeOut.get(r.fromId).push(r.toId);
-        activeIn.get(r.toId).push(r.fromId);
+      if (outEdges.has(r.fromId) && inEdges.has(r.toId)) {
+        outEdges.get(r.fromId).push(r);
+        inEdges.get(r.toId).push(r);
+        inDegree.set(r.toId, inDegree.get(r.toId) + 1);
       }
     }
 
-    // Evaluación recursiva del valor producido en cada nodo
-    const memo = new Map();
-    const visiting = new Set();
+    // 1. Orden topológico (Kahn)
+    const queue = [];
+    for (const n of allNodes) {
+      if (inDegree.get(n.id) === 0) queue.push(n.id);
+    }
+    const topo = [];
+    while (queue.length > 0) {
+      const id = queue.shift();
+      topo.push(id);
+      for (const r of outEdges.get(id) || []) {
+        const nextDeg = inDegree.get(r.toId) - 1;
+        inDegree.set(r.toId, nextDeg);
+        if (nextDeg === 0) queue.push(r.toId);
+      }
+    }
+    // Por seguridad, añadir cualquier nodo restante si hubiese ciclo residual
+    if (topo.length < allNodes.length) {
+      const seen = new Set(topo);
+      for (const n of allNodes) {
+        if (!seen.has(n.id)) topo.push(n.id);
+      }
+    }
 
-    function evaluate(bId) {
-      if (memo.has(bId)) return memo.get(bId);
-      if (visiting.has(bId)) return 0;
-      visiting.add(bId);
+    // 2. Propagar flujos { owner, value, sourceId } en orden topológico
+    const nodeOutStreams = new Map();
+    const claimedByFactory = new Set(); // Evita clonar un mismo origen en múltiples fábricas
 
-      const b = getBuildingById(state, bId);
-      if (!b) return 0;
+    for (const id of topo) {
+      const node = getNodeById(state, id);
+      if (!node) continue;
 
-      const inputs = activeIn.get(bId).map((inId) => evaluate(inId));
-      let output = 0;
-      let formula = '';
-
-      if (b.type === 'city') {
-        output = inputs.reduce((acc, v) => acc + v, 0);
-        formula = `Tesorería`;
-      } else if (b.type === 'mine') {
-        output = b.prime;
-        formula = `${b.prime}`;
-      } else if (b.type === 'square') {
-        if (inputs.length >= 1 && inputs[0] > 0) {
-          output = Math.min(1e12, inputs[0] * inputs[0]);
-          formula = `${C.formatNumber(inputs[0])}² = ${C.formatNumber(output)}`;
-        } else {
-          output = 0;
-          formula = 'x² (sin entrada)';
-        }
-      } else if (b.type === 'cube') {
-        if (inputs.length >= 1 && inputs[0] > 0) {
-          output = Math.min(1e12, inputs[0] * inputs[0] * inputs[0]);
-          formula = `${C.formatNumber(inputs[0])}³ = ${C.formatNumber(output)}`;
-        } else {
-          output = 0;
-          formula = 'x³ (sin entrada)';
-        }
-      } else if (b.type === 'multiply') {
-        const valid = inputs.filter((v) => v > 0);
-        if (valid.length >= 2) {
-          output = valid.reduce((acc, v) => Math.min(1e12, acc * v), 1);
-          const expr = valid.slice(0, 3).map((v) => C.formatNumber(v)).join('×') + (valid.length > 3 ? '…' : '');
-          formula = `${expr} = ${C.formatNumber(output)}`;
-        } else if (valid.length === 1) {
-          output = valid[0];
-          formula = `${C.formatNumber(valid[0])}×? = ${C.formatNumber(output)}`;
-        } else {
-          output = 0;
-          formula = 'A×B (sin entrada)';
+      // Recolectar flujos entrantes únicos por sourceId
+      const incomingMap = new Map();
+      for (const r of inEdges.get(id) || []) {
+        const streams = nodeOutStreams.get(r.fromId) || [];
+        for (const s of streams) {
+          if (!incomingMap.has(s.sourceId)) {
+            incomingMap.set(s.sourceId, s);
+          }
         }
       }
+      const incoming = Array.from(incomingMap.values());
 
-      b.output = output;
-      b.formula = formula;
-      visiting.delete(bId);
-      memo.set(bId, output);
-      return output;
+      if (node.type === 'junction') {
+        nodeOutStreams.set(id, incoming);
+      } else if (node.type === 'mine') {
+        node.output = node.prime;
+        node.formula = `${node.prime}`;
+        nodeOutStreams.set(id, [
+          { owner: node.owner, value: node.output, sourceId: node.id }
+        ]);
+      } else if (node.type === 'square' || node.type === 'cube' || node.type === 'multiply') {
+        // Las fábricas solo aceptan flujos de su propio propietario (y no reclamados por otra fábrica)
+        const ownStreams = incoming.filter(
+          (s) => s.owner === node.owner && s.value > 0 && !claimedByFactory.has(s.sourceId)
+        );
+
+        let output = 0;
+        let formula = '';
+        let used = [];
+
+        if (node.type === 'square') {
+          if (ownStreams.length >= 1) {
+            const s = ownStreams[0];
+            output = Math.min(1e12, s.value * s.value);
+            formula = `${C.formatNumber(s.value)}² = ${C.formatNumber(output)}`;
+            used = [s.sourceId];
+          } else {
+            formula = 'x² (sin entrada)';
+          }
+        } else if (node.type === 'cube') {
+          if (ownStreams.length >= 1) {
+            const s = ownStreams[0];
+            output = Math.min(1e12, s.value * s.value * s.value);
+            formula = `${C.formatNumber(s.value)}³ = ${C.formatNumber(output)}`;
+            used = [s.sourceId];
+          } else {
+            formula = 'x³ (sin entrada)';
+          }
+        } else if (node.type === 'multiply') {
+          if (ownStreams.length >= 2) {
+            output = ownStreams.reduce((acc, s) => Math.min(1e12, acc * s.value), 1);
+            const expr =
+              ownStreams.slice(0, 3).map((s) => C.formatNumber(s.value)).join('×') +
+              (ownStreams.length > 3 ? '…' : '');
+            formula = `${expr} = ${C.formatNumber(output)}`;
+            used = ownStreams.map((s) => s.sourceId);
+          } else if (ownStreams.length === 1) {
+            output = ownStreams[0].value;
+            formula = `${C.formatNumber(ownStreams[0].value)}×? = ${C.formatNumber(output)}`;
+            used = [ownStreams[0].sourceId];
+          } else {
+            formula = 'A×B (sin entrada)';
+          }
+        }
+
+        node.output = output;
+        node.formula = formula;
+        node.consumedSourceIds = used;
+        used.forEach((sid) => claimedByFactory.add(sid));
+
+        nodeOutStreams.set(
+          id,
+          output > 0 ? [{ owner: node.owner, value: output, sourceId: node.id }] : []
+        );
+      } else if (node.type === 'city') {
+        node.formula = 'Tesorería';
+        node.incomingStreams = incoming;
+        nodeOutStreams.set(id, []);
+      }
     }
 
-    for (const b of state.buildings) {
-      evaluate(b.id);
+    // 3. Asignar los flujos visibles a cada carretera para dibujar transportes azules y rojos
+    for (const r of state.roads) {
+      const fromStreams = nodeOutStreams.get(r.fromId) || [];
+      const toNode = getNodeById(state, r.toId);
+      if (toNode && (toNode.type === 'square' || toNode.type === 'cube' || toNode.type === 'multiply')) {
+        // Hacia una fábrica solo circulan los transportes del dueño de esa fábrica
+        r.streams = fromStreams.filter((s) => s.owner === toNode.owner);
+      } else {
+        // Hacia un empalme o la Ciudad Central circulan los transportes de ambos jugadores
+        r.streams = fromStreams;
+      }
     }
 
-    // BFS inverso desde la Ciudad Central para saber qué cadenas realmente llegan y cobran
+    // 4. Determinar qué nodos y carreteras alcanzan la Ciudad Central (BFS inverso)
     const city = getCity(state);
     if (city) {
       city.reachesCity = true;
-      const q = [city.id];
       const seen = new Set([city.id]);
-      while (q.length > 0) {
-        const curr = q.shift();
-        for (const inId of activeIn.get(curr) || []) {
-          if (!seen.has(inId)) {
-            seen.add(inId);
-            const nb = getBuildingById(state, inId);
-            if (nb) nb.reachesCity = true;
-            q.push(inId);
+      const revQ = [city.id];
+      while (revQ.length > 0) {
+        const curr = revQ.shift();
+        for (const r of inEdges.get(curr) || []) {
+          if (r.streams.length > 0) {
+            r.deliversToCity = true;
+          }
+          const fromN = getNodeById(state, r.fromId);
+          if (fromN && !seen.has(fromN.id)) {
+            seen.add(fromN.id);
+            fromN.reachesCity = true;
+            revQ.push(fromN.id);
           }
         }
       }
     }
 
-    // Marcar carreteras que forman parte de una cadena conectada a la Ciudad Central
-    for (const r of state.roads) {
-      if (!r.isActive) continue;
-      const toB = getBuildingById(state, r.toId);
-      const fromB = getBuildingById(state, r.fromId);
-      if (toB && toB.reachesCity && fromB && fromB.output > 0) {
-        r.deliversToCity = true;
-      }
-    }
-
-    // Calcular ingresos cada 5s por jugador: SOLO lo que entra a la Ciudad Central
+    // 5. Calcular ingresos cada 5s en la Ciudad Central (evitando doble pago si un recurso se refinó)
     state.players[1].income = 0;
     state.players[2].income = 0;
-    if (city) {
-      for (const r of state.roads) {
-        if (r.isActive && r.toId === city.id) {
-          const fromB = getBuildingById(state, r.fromId);
-          if (fromB && (fromB.owner === 1 || fromB.owner === 2) && fromB.output > 0) {
-            fromB.deliversDirectlyToCity = true;
-            state.players[fromB.owner].income += fromB.output;
-          }
+    if (city && Array.isArray(city.incomingStreams)) {
+      const refinedSources = new Set();
+      for (const b of state.buildings) {
+        if ((b.type === 'square' || b.type === 'cube' || b.type === 'multiply') && b.reachesCity && b.output > 0) {
+          (b.consumedSourceIds || []).forEach((sid) => refinedSources.add(sid));
         }
       }
+      for (const s of city.incomingStreams) {
+        if (s.value <= 0 || refinedSources.has(s.sourceId)) continue;
+        if (state.players[s.owner]) {
+          state.players[s.owner].income += s.value;
+          const srcB = getBuildingById(state, s.sourceId);
+          if (srcB) srcB.deliversDirectlyToCity = true;
+        }
+      }
+      city.output = state.players[1].income + state.players[2].income;
     }
   }
 
   root.PrimoNetwork = {
     dist,
     distToSegment,
-    segmentsIntersect,
+    closestPointOnSegment,
     polylineLength,
     samplePolyline,
     getBuildingById,
+    getJunctionById,
+    getNodeById,
     getCity,
     getDepositAt,
     getBuildingAt,
-    isRoadActive,
-    hasActiveOutgoingRoad,
-    canDemolishRoad,
+    getJunctionAt,
+    getRoadSnapAt,
     getRoadAt,
+    splitRoadWithJunction,
+    cleanupJunctions,
+    hasOutgoingRoad,
+    canDemolishRoad,
     wouldCreateCycle,
     canPlaceFactoryAt,
     validateDrawingRoad,
