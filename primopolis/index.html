@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="PrimoPolis: Juego de Especialista en Pixel Art 16-bit sobre números primos, potencias y productos. Conecta minas y fábricas a la Ciudad Central para cobrar cada 5 segundos." />
+  <title>PrimoPolis · Imperio de Números</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== BARRA SUPERIOR (HUD) ==================== -->
+    <header class="top-hud">
+      <!-- Jugador 1 (Azul) -->
+      <div id="p1Card" class="player-card p1 active-p1" title="Toca para actuar como Jugador 1">
+        <div class="player-avatar p1">J1</div>
+        <div class="player-meta">
+          <div class="player-title-row">
+            <span class="player-name">Jugador 1</span>
+            <span id="p1ActiveBadge" class="active-badge p1">ACTIVO</span>
+          </div>
+          <div class="player-stats-row">
+            <span id="p1Money" class="player-money">40</span>
+            <span id="p1Income" class="player-income">+2 / 5s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Centro: Título, Temporizador de Pago cada 5s y Controles -->
+      <div class="hud-center">
+        <div class="hud-title-row">
+          <h1 class="brand-title">PRIMO<span>POLIS</span></h1>
+          <span id="goalBadge" class="pill-badge">Meta: 2.000</span>
+        </div>
+
+        <div class="payout-meter" title="La Ciudad Central paga cada 5 segundos por los recursos que llegan a ella">
+          <span id="payoutTimerText" class="payout-timer-text">🪙 Pago Ciudad: 5.0s</span>
+          <div class="payout-bar-track">
+            <div id="payoutBarFill" class="payout-bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <a href="../index.html" class="hud-btn" title="Volver al lanzador de juegos del aula">← Aula</a>
+          <button id="btnPause" type="button" class="hud-btn" title="Pausar o reanudar la economía de 5s">⏸ Pausa</button>
+          <button id="btnSound" type="button" class="hud-btn" title="Activar o silenciar sonido">🔊</button>
+          <button id="btnRules" type="button" class="hud-btn accent" title="Cómo jugar">❓ Guía</button>
+          <button id="btnNewGame" type="button" class="hud-btn" title="Nueva partida">🔄 Nueva</button>
+          <button id="btnFullscreen" type="button" class="hud-btn sky" title="Pantalla completa">⛶ Pantalla</button>
+        </div>
+      </div>
+
+      <!-- Jugador 2 (Rojo) -->
+      <div id="p2Card" class="player-card p2" title="Toca para actuar como Jugador 2">
+        <div class="player-meta">
+          <div class="player-title-row">
+            <span id="p2ActiveBadge" class="active-badge p2 hidden">ACTIVO</span>
+            <span class="player-name">Jugador 2</span>
+          </div>
+          <div class="player-stats-row">
+            <span id="p2Income" class="player-income">+2 / 5s</span>
+            <span id="p2Money" class="player-money">40</span>
+          </div>
+        </div>
+        <div class="player-avatar p2">J2</div>
+      </div>
+    </header>
+
+    <!-- ==================== ÁREA DEL MAPA 16-BIT ==================== -->
+    <main class="board-stage">
+      <canvas id="gameCanvas" aria-label="Mapa interactivo de PrimoPolis"></canvas>
+      <div class="status-wrap">
+        <div id="statusBanner" class="status-banner info" role="status" aria-live="polite">
+          Toca un yacimiento primo libre para construir una Mina.
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== BARRA INFERIOR DE HERRAMIENTAS ==================== -->
+    <footer class="toolbar-footer">
+      <div class="tools-group">
+        <button data-tool="mine" type="button" class="tool-btn active" title="Construir Mina de Primos (Tecla 1)">
+          <canvas class="tool-icon" width="30" height="30"></canvas>
+          <span class="tool-label">Mina</span>
+          <span class="tool-cost">8 + p×2</span>
+        </button>
+
+        <button data-tool="square" type="button" class="tool-btn" title="Construir Fábrica Cuadrado x² (Tecla 2)">
+          <canvas class="tool-icon" width="30" height="30"></canvas>
+          <span class="tool-label">Cuadrado x²</span>
+          <span class="tool-cost">Coste: 24</span>
+        </button>
+
+        <button data-tool="multiply" type="button" class="tool-btn" title="Construir Fábrica Multiplicadora A×B (Tecla 4)">
+          <canvas class="tool-icon" width="30" height="30"></canvas>
+          <span class="tool-label">Multiplicar</span>
+          <span class="tool-cost">Coste: 35</span>
+        </button>
+
+        <button data-tool="cube" type="button" class="tool-btn" title="Construir Fábrica Cubo x³ (Tecla 3)">
+          <canvas class="tool-icon" width="30" height="30"></canvas>
+          <span class="tool-label">Cubo x³</span>
+          <span class="tool-cost">Coste: 75</span>
+        </button>
+
+        <button data-tool="road" type="button" class="tool-btn" title="Dibujar Carretera sin cruces (Tecla 5)">
+          <canvas class="tool-icon" width="30" height="30"></canvas>
+          <span class="tool-label">Carretera</span>
+          <span class="tool-cost">1 / 35px</span>
+        </button>
+
+        <button data-tool="demolish" type="button" class="tool-btn danger" title="Destruir una de tus carreteras (Tecla 6)">
+          <canvas class="tool-icon" width="30" height="30"></canvas>
+          <span class="tool-label">Destruir Vía</span>
+          <span class="tool-cost free">Gratis</span>
+        </button>
+
+        <button data-tool="buy" type="button" class="tool-btn" title="Comprar edificio del rival al doble (Tecla 7)">
+          <canvas class="tool-icon" width="30" height="30"></canvas>
+          <span class="tool-label">Comprar ×2</span>
+          <span class="tool-cost hostile">Precio ×2</span>
+        </button>
+      </div>
+
+      <button id="btnSwitchPlayer" type="button" class="btn-switch-player to-p2" title="Cambiar jugador activo en pizarra (Tecla Tab)">
+        🔄 Turno a J2
+      </button>
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL: COMPRA HOSTIL AL RIVAL ==================== -->
+  <div id="buyModal" class="modal-backdrop hidden">
+    <div class="modal-card gold-border">
+      <div class="modal-pill">Adquisición Hostil</div>
+      <h2 class="modal-title">💰 Compra al Rival</h2>
+      <p id="buyModalDesc" class="modal-subtitle">¿Quieres comprar este edificio del rival?</p>
+      <div class="buy-price-grid">
+        <div class="price-box">
+          <div class="price-box-label">Precio anterior</div>
+          <div id="buyOldPrice" class="price-box-val">24</div>
+        </div>
+        <div class="price-box highlight">
+          <div class="price-box-label">Nuevo Precio (×2)</div>
+          <div id="buyNewPrice" class="price-box-val">48</div>
+        </div>
+      </div>
+      <p id="buyModalWarning" class="warning-text hidden">¡No tienes suficientes monedas acumuladas!</p>
+      <div class="modal-btn-row">
+        <button id="btnCancelBuy" type="button" class="btn-secondary">Cancelar</button>
+        <button id="btnConfirmBuy" type="button" class="btn-gold">Comprar Ahora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NUEVA PARTIDA ==================== -->
+  <div id="newGameModal" class="modal-backdrop">
+    <div class="modal-card gold-border">
+      <div class="modal-pill">Juego de Especialista · 2 Jugadores</div>
+      <h2 class="modal-title">PRIMO<span>POLIS</span></h2>
+      <p class="modal-subtitle">
+        Ambos empezáis con una <strong>Mina de 2</strong> ya conectada a la <strong>Ciudad Central</strong>.<br />
+        Encadena fábricas (x², x³, A×B), lleva tus transportes a la ciudad y cobra cada <strong>5 segundos</strong>.
+      </p>
+
+      <label class="goal-label">Elige la Meta de Victoria</label>
+      <div class="goal-grid">
+        <button data-goal="500" type="button" class="goal-opt">
+          500<span>Rápida</span>
+        </button>
+        <button data-goal="2000" type="button" class="goal-opt selected">
+          2.000<span>Estándar</span>
+        </button>
+        <button data-goal="10000" type="button" class="goal-opt">
+          10.000<span>Épica</span>
+        </button>
+        <button data-goal="0" type="button" class="goal-opt">
+          ∞<span>Libre</span>
+        </button>
+      </div>
+
+      <button id="btnStartGame" type="button" class="btn-primary">🚀 ¡Comenzar Partida!</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CÓMO JUGAR ==================== -->
+  <div id="rulesModal" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="rules-header">
+        <h2 class="modal-title" style="margin:0;">📘 Cómo Jugar a PrimoPolis</h2>
+        <button id="btnCloseRules" type="button" class="hud-btn">✕</button>
+      </div>
+
+      <div class="rules-grid">
+        <div class="rule-box">
+          <h3>🏙️ 1. Ciudad Central y Pagos cada 5s</h3>
+          <p>Solo los recursos que <strong>llegan por carretera hasta la Ciudad Central</strong> generan dinero. Cada <strong>5 segundos</strong>, la ciudad paga a ambos jugadores a la vez. ¡Empezáis con una Mina de 2 ya conectada (+2 / 5s)!</p>
+        </div>
+        <div class="rule-box">
+          <h3>⛏️ 2. Minas y Fábricas Matemáticas</h3>
+          <p>Las <strong>Minas</strong> extraen números primos (2, 3, 5, 7, 11, 13). Las fábricas <strong>x²</strong> (24), <strong>A×B</strong> (35) y <strong>x³</strong> (75) multiplican tus resultados antes de llevarlos a la ciudad.</p>
+        </div>
+        <div class="rule-box">
+          <h3>🛤️ 3. Carreteras y Destrucción</h3>
+          <p>Las carreteras <strong>nunca pueden cruzarse</strong> y cada edificio tiene 1 salida activa. Usa <strong>🧨 Destruir Vía</strong> (gratis) sobre tus carreteras para redirigir tu Mina de 2 hacia una nueva fábrica.</p>
+        </div>
+        <div class="rule-box">
+          <h3>💰 4. Compra Hostil (×2)</h3>
+          <p>Puedes comprar cualquier Mina o Fábrica del rival pagando el <strong>DOBLE</strong> de su precio actual. Las vías entre dueños distintos quedan inactivas (grises), aunque siguen bloqueando hasta que alguno de sus dueños la destruya.</p>
+        </div>
+      </div>
+
+      <div class="rule-note">
+        <strong>👩‍🏫 Control en Pizarra Digital:</strong> Toca las tarjetas <strong>J1 / J2</strong> (o el botón <strong>Turno a J1/J2</strong>) para alternar quién construye sin detener el reloj, o pulsa <strong>⏸ Pausa</strong> para explicar una factorización en clase.
+      </div>
+
+      <button id="btnCloseRulesBottom" type="button" class="btn-primary">¡Entendido, a construir!</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VICTORIA ==================== -->
+  <div id="victoryModal" class="modal-backdrop hidden">
+    <div class="modal-card gold-border">
+      <div style="font-size:3.2rem; margin-bottom:8px;">🏆</div>
+      <h2 id="victoryTitle" class="modal-title">¡Jugador 1 Gana!</h2>
+      <p id="victorySubtitle" class="modal-subtitle">Ha alcanzado la meta de monedas en la Ciudad Central.</p>
+      <div class="modal-btn-row">
+        <button id="btnContinueFree" type="button" class="btn-secondary">Seguir Libre</button>
+        <button id="btnPlayAgain" type="button" class="btn-gold">Nueva Partida</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Módulos del juego -->
+  <script src="data/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pixel-art.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/juego.js"></script>
+</body>
+</html>
