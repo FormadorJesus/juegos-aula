@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Arrakis: Colonos de Dune — Juego de Especialista estilo Colonizadores de Catán ambientado en Dune con probabilidad 2d6 en vivo, Shai-Hulud, puertos de la Cofradía y cartas de Intriga." />
+  <title>Arrakis: Colonos de Dune · Estrategia y Probabilidad 2d6</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== BARRA SUPERIOR (HUD) ==================== -->
+    <header class="top-hud">
+      <div class="hud-brand">
+        <a href="../index.html" class="hud-btn ghost" title="Volver al lanzador de juegos del aula">← Aula</a>
+        <div class="brand-copy">
+          <h1>ARRAKIS <span>COLONOS DE DUNE</span></h1>
+          <div class="brand-sub">
+            <span id="hudTurnBadge" class="meta-chip">Turno 1</span>
+            <span id="hudTargetBadge" class="meta-chip gold">Meta: 10 PV</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Marcadores de las Casas -->
+      <div id="housesScoreboard" class="houses-scoreboard" aria-label="Puntuación de las Casas"></div>
+
+      <!-- Controles globales -->
+      <div class="hud-actions">
+        <button id="btnStats" type="button" class="hud-btn sky" title="Ver histograma de probabilidad 2d6">📊 2d6</button>
+        <button id="btnGuide" type="button" class="hud-btn gold" title="Reglas y equivalencias Catán-Dune">📖 Guía</button>
+        <button id="btnSound" type="button" class="hud-btn icon" title="Activar o silenciar sonido" aria-label="Sonido">🔊</button>
+        <button id="btnNewGame" type="button" class="hud-btn" title="Configurar nueva partida">🔄 Nueva</button>
+        <button id="btnFullscreen" type="button" class="hud-btn sky" title="Pantalla completa">⛶</button>
+      </div>
+    </header>
+
+    <!-- ==================== ZONA PRINCIPAL (TABLERO + PANEL DE MANDO) ==================== -->
+    <div class="game-layout">
+      <!-- ESCENARIO HEXAGONAL 16-BIT -->
+      <main class="board-stage" aria-label="Tablero hexagonal de Arrakis">
+        <!-- Barra superior de fase / instrucción sin solapar el tablero -->
+        <div class="phase-bar">
+          <div id="phaseBanner" class="phase-banner" role="status" aria-live="polite">
+            Cargando Arrakis...
+          </div>
+          <button id="btnCancelMode" type="button" class="btn-cancel-mode hidden">✕ Cancelar selección</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="boardCanvas" aria-label="Tablero interactivo de 19 hexágonos de Arrakis"></canvas>
+        </div>
+      </main>
+
+      <!-- PANEL DERECHO DE MANDO -->
+      <aside class="command-panel" aria-label="Panel de recursos, dados y acciones">
+        <!-- Casa activa y Dados 2d6 -->
+        <section class="panel-card turn-card" id="activeTurnCard">
+          <div class="active-house-row">
+            <div class="active-house-id">
+              <span id="activeEmblem" class="house-emblem">🦅</span>
+              <div>
+                <div id="activeHouseName" class="active-house-name">Casa Atreides</div>
+                <div id="activePhaseTag" class="active-phase-tag">Despliegue inicial</div>
+              </div>
+            </div>
+            <div class="dice-box" aria-label="Dados 2d6">
+              <div id="die1" class="die-face">3</div>
+              <div id="die2" class="die-face">4</div>
+              <div id="diceSum" class="dice-sum">7</div>
+            </div>
+          </div>
+
+          <div class="primary-turn-btns">
+            <button id="btnRollDice" type="button" class="btn-primary roll">🎲 Lanzar Dados (2d6)</button>
+            <button id="btnEndTurn" type="button" class="btn-primary end hidden">⏭️ Terminar Turno</button>
+          </div>
+        </section>
+
+        <!-- Recursos de la Casa Activa -->
+        <section class="panel-card">
+          <div class="card-head">
+            <h2>📦 RESERVA DE RECURSOS</h2>
+            <span id="handCountBadge" class="mini-pill">0 cartas</span>
+          </div>
+          <div id="resourcesGrid" class="resources-grid"></div>
+        </section>
+
+        <!-- Acciones de Construcción y Comercio -->
+        <section class="panel-card">
+          <div class="card-head">
+            <h2>🏗️ CONSTRUIR Y COMERCIAR</h2>
+            <span id="deckCountBadge" class="mini-pill">25 Intrigas</span>
+          </div>
+          <div class="build-grid">
+            <button id="btnBuildRoute" type="button" class="build-btn" data-mode="route">
+              <div class="b-top"><span class="b-icon">🛤️</span><span class="b-title">Ruta</span></div>
+              <div class="b-cost">💧1 🧱1</div>
+            </button>
+            <button id="btnBuildSietch" type="button" class="build-btn" data-mode="sietch">
+              <div class="b-top"><span class="b-icon">⛺</span><span class="b-title">Sietch (+1)</span></div>
+              <div class="b-cost">💧1 🧱1 🧥1 🟠1</div>
+            </button>
+            <button id="btnBuildCiudadela" type="button" class="build-btn" data-mode="ciudadela">
+              <div class="b-top"><span class="b-icon">🏰</span><span class="b-title">Ciudadela (+2)</span></div>
+              <div class="b-cost">🟠2 💎3</div>
+            </button>
+            <button id="btnBuyIntriga" type="button" class="build-btn">
+              <div class="b-top"><span class="b-icon">📜</span><span class="b-title">Intriga</span></div>
+              <div class="b-cost">🟠1 🧥1 💎1</div>
+            </button>
+          </div>
+          <button id="btnOpenTrade" type="button" class="trade-launch-btn">
+            ⚖️ Comercio (Cofradía / Puertos / Casas)
+          </button>
+        </section>
+
+        <!-- Cartas de Intriga de la Casa Activa -->
+        <section class="panel-card intriga-card-section">
+          <div class="card-head">
+            <h2>📜 CARTAS DE INTRIGA</h2>
+            <span id="intrigaHint" class="mini-pill">0 en mano</span>
+          </div>
+          <div id="intrigaList" class="intriga-list">
+            <div class="empty-note">Sin cartas de Intriga Bene Gesserit.</div>
+          </div>
+        </section>
+
+        <!-- Crónica de Arrakis -->
+        <section class="panel-card log-section">
+          <div class="card-head">
+            <h2>📜 CRÓNICA DE ARRAKIS</h2>
+          </div>
+          <div id="eventLog" class="event-log" role="log" aria-live="polite"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NUEVA PARTIDA ==================== -->
+  <div id="modalSetup" class="modal-backdrop">
+    <div class="modal-box setup-box" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="setupTitle">🏜️ NUEVA CAMPAÑA EN ARRAKIS</h2>
+          <p class="modal-sub">Juego de tablero estilo Colonizadores de Catán ambientado en el universo de Dune</p>
+        </div>
+        <button id="btnCloseSetup" type="button" class="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="setup-presets">
+        <span class="preset-label">Inicio rápido:</span>
+        <button type="button" class="preset-btn" data-preset="solo2ai">👤 1 Humano vs 2 IA</button>
+        <button type="button" class="preset-btn" data-preset="2h">👥 2 Humanos</button>
+        <button type="button" class="preset-btn" data-preset="3h">👥 3 Humanos</button>
+        <button type="button" class="preset-btn" data-preset="4h">👥 4 Humanos</button>
+        <button type="button" class="preset-btn" data-preset="2h2ai">⚔️ 2 Humanos + 2 IA</button>
+      </div>
+
+      <div id="setupHousesList" class="setup-houses"></div>
+
+      <div class="setup-footer-row">
+        <div class="vp-picker">
+          <span>Meta de Victoria:</span>
+          <div class="vp-pills">
+            <button type="button" class="vp-pill" data-vp="8">8 PV (Rápida)</button>
+            <button type="button" class="vp-pill active" data-vp="10">10 PV (Clásica)</button>
+            <button type="button" class="vp-pill" data-vp="12">12 PV (Épica)</button>
+          </div>
+        </div>
+        <button id="btnStartGame" type="button" class="btn-primary start-btn">🚀 Comenzar Conquista</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: COMERCIO ==================== -->
+  <div id="modalTrade" class="modal-backdrop hidden">
+    <div class="modal-box trade-box" role="dialog" aria-modal="true" aria-labelledby="tradeTitle">
+      <div class="modal-header">
+        <h2 id="tradeTitle">⚖️ COMERCIO EN ARRAKIS</h2>
+        <button id="btnCloseTrade" type="button" class="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button id="tabBankTrade" type="button" class="tab-btn active">🚀 Cofradía y Puertos</button>
+        <button id="tabHouseTrade" type="button" class="tab-btn">🤝 Pacto entre Casas</button>
+      </div>
+
+      <!-- Pestaña Cofradía / Banco -->
+      <div id="paneBankTrade" class="trade-pane">
+        <p class="trade-desc">Intercambia con la Cofradía Espacial. Controla puertos en la costa para mejorar tu ratio de 4:1 a 3:1 o 2:1.</p>
+        <div class="bank-trade-cols">
+          <div class="bank-col">
+            <h3>Entregas</h3>
+            <div id="bankGiveList" class="res-pick-list"></div>
+          </div>
+          <div class="bank-arrow">➜</div>
+          <div class="bank-col">
+            <h3>Recibes (+1)</h3>
+            <div id="bankGetList" class="res-pick-list"></div>
+          </div>
+        </div>
+        <div id="bankTradeFeedback" class="trade-feedback"></div>
+        <div class="modal-actions-end">
+          <button id="btnExecBankTrade" type="button" class="btn-primary">Confirmar Intercambio</button>
+        </div>
+      </div>
+
+      <!-- Pestaña Entre Casas -->
+      <div id="paneHouseTrade" class="trade-pane hidden">
+        <div class="house-partner-row">
+          <span>Comerciar con:</span>
+          <div id="tradePartnerBtns" class="partner-btns"></div>
+        </div>
+        <div class="p2p-grid">
+          <div class="p2p-col">
+            <h3 id="p2pOfferTitle">Tú ofreces</h3>
+            <div id="p2pOfferRows" class="stepper-list"></div>
+          </div>
+          <div class="p2p-col">
+            <h3 id="p2pReqTitle">Pides a cambio</h3>
+            <div id="p2pReqRows" class="stepper-list"></div>
+          </div>
+        </div>
+        <div id="p2pFeedback" class="trade-feedback"></div>
+        <div class="modal-actions-end">
+          <button id="btnExecHouseTrade" type="button" class="btn-primary">Proponer Pacto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DESCARTE POR TORMENTA (7) ==================== -->
+  <div id="modalDiscard" class="modal-backdrop hidden">
+    <div class="modal-box narrow-box" role="dialog" aria-modal="true" aria-labelledby="discardTitle">
+      <div class="modal-header">
+        <h2 id="discardTitle">🌪️ TORMENTA DE CORIOLIS (7)</h2>
+      </div>
+      <p id="discardDesc" class="trade-desc"></p>
+      <div id="discardRows" class="stepper-list"></div>
+      <div class="discard-footer">
+        <span id="discardProgress" class="discard-progress">0 / 0</span>
+        <button id="btnConfirmDiscard" type="button" class="btn-primary" disabled>Descartar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ROBO DE SHAI-HULUD ==================== -->
+  <div id="modalSteal" class="modal-backdrop hidden">
+    <div class="modal-box narrow-box" role="dialog" aria-modal="true" aria-labelledby="stealTitle">
+      <div class="modal-header">
+        <h2 id="stealTitle">🗡️ ASALTO DE SHAI-HULUD</h2>
+      </div>
+      <p class="trade-desc">Elige a qué Casa colindante quieres robar 1 recurso aleatorio:</p>
+      <div id="stealChoices" class="choice-stack"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ELECCIÓN DE INTRIGA (HALLAZGO / MONOPOLIO) ==================== -->
+  <div id="modalIntrigaChoice" class="modal-backdrop hidden">
+    <div class="modal-box narrow-box" role="dialog" aria-modal="true" aria-labelledby="intrigaChoiceTitle">
+      <div class="modal-header">
+        <h2 id="intrigaChoiceTitle">✨ CARTA DE INTRIGA</h2>
+        <button id="btnCloseIntrigaChoice" type="button" class="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p id="intrigaChoiceDesc" class="trade-desc"></p>
+      <div id="intrigaChoiceGrid" class="res-pick-grid"></div>
+      <div class="modal-actions-end">
+        <button id="btnConfirmIntrigaChoice" type="button" class="btn-primary" disabled>Aplicar Efecto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ESTADÍSTICA Y PROBABILIDAD 2D6 ==================== -->
+  <div id="modalStats" class="modal-backdrop hidden">
+    <div class="modal-box stats-box" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="statsTitle">📊 PROBABILIDAD DE 2 DADOS (2d6)</h2>
+          <p class="modal-sub">Compara la frecuencia observada en la partida con la ley teórica de Laplace (36 resultados posibles)</p>
+        </div>
+        <button id="btnCloseStats" type="button" class="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="stats-summary-row">
+        <div class="stat-kpi"><span class="k-label">Tiradas totales</span><strong id="statTotalRolls">0</strong></div>
+        <div class="stat-kpi"><span class="k-label">Media observada</span><strong id="statMeanRoll">—</strong></div>
+        <div class="stat-kpi"><span class="k-label">Media teórica</span><strong>7.00</strong></div>
+        <div class="stat-kpi"><span class="k-label">Tormentas (7)</span><strong id="statSevens">0</strong></div>
+      </div>
+
+      <div id="probChart" class="prob-chart"></div>
+      <div class="prob-legend">
+        <span><i class="leg-swatch obs"></i> Frecuencia real de la partida</span>
+        <span><i class="leg-swatch theo"></i> Probabilidad teórica (pips / 36)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GUÍA Y EQUIVALENCIAS ==================== -->
+  <div id="modalGuide" class="modal-backdrop hidden">
+    <div class="modal-box guide-box" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="modal-header">
+        <h2 id="guideTitle">📖 GUÍA DE ARRAKIS: COLONOS DE DUNE</h2>
+        <button id="btnCloseGuide" type="button" class="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="guide-grid">
+        <div class="guide-block">
+          <h3>🎯 Objetivo y Victoria</h3>
+          <p>Sé la primera Casa en alcanzar la meta de Puntos de Victoria (10 PV por defecto):</p>
+          <ul>
+            <li><strong>⛺ Sietch:</strong> 1 PV (produce 1 recurso por hexágono vecino).</li>
+            <li><strong>🏰 Ciudadela:</strong> 2 PV (mejora un Sietch y produce <strong>×2 recursos</strong>).</li>
+            <li><strong>🛤️ Ruta Imperial más Larga:</strong> +2 PV (a partir de 5 rutas continuas).</li>
+            <li><strong>⚔️ Ejército Fedaykin más Grande:</strong> +2 PV (a partir de 3 cartas Fedaykin).</li>
+            <li><strong>👑 Cartas de Legado Imperial:</strong> +1 PV secreto cada una.</li>
+          </ul>
+        </div>
+
+        <div class="guide-block">
+          <h3>🔄 Equivalencias Catán ↔ Dune</h3>
+          <ul>
+            <li>🟠 <strong>Especia Melange</strong> (Dunas) = Trigo</li>
+            <li>💧 <strong>Agua</strong> (Pozos / Trampas) = Madera</li>
+            <li>🧱 <strong>Plastiacero</strong> (Muro Escudo) = Arcilla</li>
+            <li>💎 <strong>Cristal Crys</strong> (Cordillera) = Mineral / Piedra</li>
+            <li>🧥 <strong>Destiltrajes</strong> (Oasis Fremen) = Lana / Ovejas</li>
+            <li>🪱 <strong>Shai-Hulud</strong> (Gusano de Arena) = El Ladrón</li>
+          </ul>
+        </div>
+
+        <div class="guide-block">
+          <h3>🏗️ Costes de Construcción</h3>
+          <ul>
+            <li><strong>🛤️ Ruta de Caravana:</strong> 1 Agua + 1 Plastiacero</li>
+            <li><strong>⛺ Sietch:</strong> 1 Agua + 1 Plastiacero + 1 Destiltraje + 1 Especia</li>
+            <li><strong>🏰 Ciudadela:</strong> 2 Especia + 3 Cristal</li>
+            <li><strong>📜 Carta de Intriga:</strong> 1 Especia + 1 Destiltraje + 1 Cristal</li>
+          </ul>
+        </div>
+
+        <div class="guide-block">
+          <h3>🎲 Clave Matemática (2d6)</h3>
+          <p>Los puntos (<strong>•</strong>) bajo cada ficha indican cuántas de las 36 combinaciones de 2 dados producen ese número. El <strong>6</strong> y el <strong>8</strong> tienen 5/36 (~13,9%), mientras que el <strong>2</strong> y el <strong>12</strong> solo 1/36 (~2,8%). ¡Con un <strong>7</strong> (6/36) golpea la Tormenta de Coriolis y despierta Shai-Hulud!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VICTORIA ==================== -->
+  <div id="modalVictory" class="modal-backdrop hidden">
+    <div class="modal-box victory-box" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+      <div class="victory-crown">👑</div>
+      <h2 id="victoryTitle">¡EMPERADOR DE ARRAKIS!</h2>
+      <p id="victorySubtitle" class="victory-sub"></p>
+      <div id="victoryBreakdown" class="victory-breakdown"></div>
+      <div class="victory-actions">
+        <button id="btnVictoryStats" type="button" class="hud-btn sky">📊 Ver Estadísticas 2d6</button>
+        <button id="btnVictoryNew" type="button" class="btn-primary">🔄 Nueva Campaña</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts modulares -->
+  <script src="js/constants.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "titulo": "Arrakis: Colonos de Dune",
+  "tipo": "especialista",
+  "especialidad": "Probabilidad 2d6 · Estrategia",
+  "curso": "1.º ESO – 2.º Bachillerato · Probabilidad y Gestión",
+  "participantes": "2–4 Casas (Humanos / IA)",
+  "caracteristicas": [
+    "Estilo Catán en Dune",
+    "Probabilidad 2d6 en Vivo",
+    "Shai-Hulud y Cartas de Intriga",
+    "Comercio y Puertos Cofradía",
+    "Pixel Art 16-bit Táctil"
+  ],
+  "descripcion": "Juego de estrategia estilo Colonizadores de Catán ambientado en Arrakis. Coloniza dunas de Especia, pozos de Agua, canteras de Plastiacero, sietches y cordilleras de Cristal, comercia con la Cofradía, evita a Shai-Hulud y domina la probabilidad de 2 dados.",
+  "icono": "🏜️",
+  "portada": "portada.js",
+  "entrada": "index.html"
+}

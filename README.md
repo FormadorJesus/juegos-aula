@@ -29,6 +29,7 @@ Experiencias diseñadas a medida para profundizar en un contenido o mecánica ma
 - `radar/` — **Operación Radar Subterráneo** (*Coordenadas y Recta Numérica Vertical · Panel Docente*)
 - `ajedrez_corona/` — **Ajedrez de la Corona: Batalla Medieval** (*Ajedrez Táctico · 2 Jugadores Táctil · Notación Algebraica ES/FIDE*)
 - `primopolis/` — **PrimoPolis: Factoría de Primos** (*Divisibilidad y Factorización en Primos · Minas de múltiplos de 2, 3, 5 y 7 · Fábricas divisoras ÷2, ÷3, ÷5, ÷7 · 2 Jugadores Simultáneos y Ciudad Central cada 5s*)
+- `arrakis_dune/` — **Arrakis: Colonos de Dune** (*Probabilidad 2d6 y Estrategia estilo Colonizadores de Catán ambientado en Dune · 2–4 Casas Humanos/IA · Puertos de la Cofradía · Shai-Hulud · Cartas de Intriga*)
 
 ---
 
