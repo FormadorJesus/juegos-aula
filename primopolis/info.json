@@ -1,17 +1,17 @@
 {
-  "titulo": "PrimoPolis: Imperio de Números",
+  "titulo": "PrimoPolis: Factoría de Primos",
   "tipo": "especialista",
-  "especialidad": "Primos y Potencias",
-  "curso": "1.º ESO – 4.º ESO · Números Primos, Potencias y Producto",
+  "especialidad": "Factorización en Primos",
+  "curso": "1.º ESO – 4.º ESO · Divisibilidad y Números Primos",
   "participantes": "2 jugadores simultáneos",
   "caracteristicas": [
     "Pixel Art 16-bit",
+    "Divisores ÷2 ÷3 ÷5 ÷7",
+    "Venta Solo de Primos",
     "2 Jugadores Simultáneos",
-    "Carreteras Compartidas",
-    "Ciudad Central (5s)",
-    "Compra Hostil ×2"
+    "Carreteras Compartidas"
   ],
-  "descripcion": "Juego simultáneo para pizarra digital: arrastra minas y fábricas (x², x³, A×B) desde tu lateral (izquierda J1, derecha J2), conecta carreteras compartidas con empalmes y lleva tus transportes hasta la Ciudad Central para cobrar cada 5 segundos.",
+  "descripcion": "Extrae múltiplos de 2, 3, 5 y 7, divídelos en cadenas de fábricas (÷2, ÷3, ÷5, ÷7) arrastrándolas desde tu lateral y vende los números primos resultantes en la Ciudad Central cada 5 segundos.",
   "icono": "🏙️",
   "portada": "portada.js",
   "entrada": "index.html"

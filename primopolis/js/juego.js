@@ -1,13 +1,12 @@
 /**
  * primopolis/js/juego.js
  * ============================================================================
- * CONTROLADOR MULTITÁCTIL SIMULTÁNEO DE PRIMOPOLIS
- * - Ambos jugadores actúan A LA VEZ usando pointerId independientes:
- *   · J1 (Azul) arrastra construcciones/acciones desde el panel IZQUIERDO
- *   · J2 (Rojo) arrastra construcciones/acciones desde el panel DERECHO
- * - Carreteras compartidas conectables entre sí (empalmes) sin bloqueo de cruces
- * - Ciudad Central que paga cada 5 segundos a ambos jugadores
- * - Ambos empiezan con una Mina de 2 ya conectada a la Ciudad Central
+ * CONTROLADOR MULTITÁCTIL SIMULTÁNEO DE PRIMOPOLIS (FACTORIZACIÓN EN PRIMOS)
+ * - Las minas generan múltiplos de 2, 3, 5 y 7 (compuestos reducibles a primos)
+ * - Las fábricas dividen por un número primo: ÷2, ÷3, ÷5 o ÷7
+ * - La Ciudad Central solo compra NÚMEROS PRIMOS y paga cada 5 segundos
+ * - Ambos jugadores empiezan con una Mina de 2 conectada y juegan a la vez
+ *   arrastrando sus construcciones desde el lateral izquierdo (J1) y derecho (J2)
  * ============================================================================
  */
 (function (root) {
@@ -21,7 +20,7 @@
 
   const state = {
     cycleCount: 0,
-    goal: 2000,
+    goal: 600,
     players: {
       1: { money: C.STARTING_MONEY, income: 0 },
       2: { money: C.STARTING_MONEY, income: 0 }
@@ -32,7 +31,7 @@
     roads: [],
     particles: [],
     floatingTexts: [],
-    activeDrags: new Map(), // pointerId -> estado de arrastre simultáneo
+    activeDrags: new Map(),
     nextId: 1,
     payoutElapsed: 0,
     cityPayoutFlash: 0,
@@ -42,7 +41,7 @@
   };
 
   const view = { scale: 1, offsetX: 0, offsetY: 0 };
-  let selectedGoalOption = 2000;
+  let selectedGoalOption = 600;
   let lastTime = performance.now();
 
   let canvas, ctx;
@@ -114,6 +113,15 @@
     );
   }
 
+  function pickUnique(arr, count) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy.slice(0, count);
+  }
+
   // ===========================================================================
   // EFECTOS VISUALES
   // ===========================================================================
@@ -153,7 +161,7 @@
   }
 
   // ===========================================================================
-  // MAPA INICIAL: CIUDAD CENTRAL, 2 MINAS DE 2 CONECTADAS Y MENOS YACIMIENTOS
+  // MAPA INICIAL: CIUDAD CENTRAL, 2 MINAS DE 2 Y 8 YACIMIENTOS MÚLTIPLOS DE 2,3,5,7
   // ===========================================================================
   function makeStraightRoadPoints(from, to) {
     const pts = [];
@@ -175,7 +183,7 @@
     state.junctions = [];
     state.roads = [];
 
-    // 1. Ciudad Central
+    // 1. Ciudad Central (solo compra números primos)
     const city = {
       id: state.nextId++,
       type: 'city',
@@ -184,23 +192,24 @@
       y: C.CITY_POS.y,
       pricePaid: 0,
       depositId: null,
-      prime: null,
+      value: 0,
       output: 0,
-      formula: 'Tesorería',
+      outputIsPrime: false,
+      formula: 'Compra Primos',
       reachesCity: true,
       deliversDirectlyToCity: false
     };
     state.buildings.push(city);
 
     // 2. Minas iniciales de 2 para J1 (izquierda) y J2 (derecha) conectadas a la Ciudad
-    const startMineCost = C.getMineCost(C.STARTING_PRIME);
+    const startMineCost = C.getMineCost(C.STARTING_VALUE);
     [1, 2].forEach((owner) => {
       const cfg = C.STARTING_MINES[owner];
       const dep = {
         id: state.nextId++,
         x: cfg.x,
         y: cfg.y,
-        prime: cfg.prime,
+        value: cfg.value,
         mineId: null
       };
       const mine = {
@@ -211,9 +220,10 @@
         y: cfg.y,
         pricePaid: startMineCost,
         depositId: dep.id,
-        prime: cfg.prime,
-        output: cfg.prime,
-        formula: `${cfg.prime}`,
+        value: cfg.value,
+        output: cfg.value,
+        outputIsPrime: true,
+        formula: `${cfg.value}`,
         reachesCity: true,
         deliversDirectlyToCity: true
       };
@@ -232,26 +242,32 @@
       });
     });
 
-    // 3. Yacimientos primos reducidos y bien separados para dejar gran espacio a fábricas
-    const pool = C.EXTRA_PRIME_POOL.slice();
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
+    // 3. Elegir 8 yacimientos compuestos equilibrados (4 izquierda, 4 derecha: 2 fáciles, 1 medio, 1 grande)
+    const easy4 = pickUnique(C.DEPOSIT_TIERS.easy, 4);
+    const mid2 = pickUnique(C.DEPOSIT_TIERS.mid, 2);
+    const high2 = pickUnique(C.DEPOSIT_TIERS.high, 2);
+
+    const planned = [
+      { value: easy4[0], left: true },
+      { value: easy4[1], left: false },
+      { value: easy4[2], left: true },
+      { value: easy4[3], left: false },
+      { value: mid2[0],  left: true },
+      { value: mid2[1],  left: false },
+      { value: high2[0], left: true },
+      { value: high2[1], left: false }
+    ];
 
     const marginX = 115;
     const marginY = 105;
     const minSpacing = 220;
 
-    for (let idx = 0; idx < pool.length; idx++) {
-      const prime = pool[idx];
-      const preferLeft = idx % 2 === 0;
-
+    for (const item of planned) {
       for (let attempt = 0; attempt < 260; attempt++) {
         let x;
         if (attempt < 180) {
           const halfW = C.WORLD_W / 2 - marginX - 50;
-          x = preferLeft
+          x = item.left
             ? marginX + Math.random() * halfW
             : C.WORLD_W / 2 + 50 + Math.random() * halfW;
         } else {
@@ -285,7 +301,7 @@
           id: state.nextId++,
           x,
           y,
-          prime,
+          value: item.value,
           mineId: null
         });
         break;
@@ -339,7 +355,7 @@
         A.win();
         ui.victoryTitle.textContent = `¡${C.PLAYERS[winner].name} Gana!`;
         ui.victoryTitle.style.color = C.PLAYERS[winner].ring;
-        ui.victorySubtitle.textContent = `Ha acumulado ${C.formatNumber(state.players[winner].money)} monedas en la Ciudad Central (Meta: ${C.formatNumber(state.goal)}).`;
+        ui.victorySubtitle.textContent = `Ha acumulado ${C.formatNumber(state.players[winner].money)} monedas vendiendo números primos en la Ciudad Central (Meta: ${C.formatNumber(state.goal)}).`;
         ui.victoryModal.classList.remove('hidden');
         return;
       }
@@ -358,13 +374,12 @@
     ui.btnPause.textContent = state.paused ? '▶ Reanudar' : '⏸ Pausa';
     ui.btnPause.classList.toggle('is-paused', state.paused);
 
-    // Indicar visualmente en cada panel lateral qué fábricas puede pagar cada jugador ahora
     ui.dragItems.forEach((btn) => {
       const pid = parseInt(btn.dataset.player, 10);
       const tool = btn.dataset.tool;
       const money = state.players[pid].money;
       let minCost = 0;
-      if (tool === 'mine') minCost = C.getMineCost(2);
+      if (tool === 'mine') minCost = 15;
       else if (C.BUILDING_COSTS[tool]) minCost = C.BUILDING_COSTS[tool];
       btn.classList.toggle('cant-afford', minCost > 0 && money < minCost);
     });
@@ -378,7 +393,7 @@
   }
 
   // ===========================================================================
-  // ACTUALIZACIÓN DE ARRASTRES SIMULTÁNEOS (POR pointerId)
+  // ACTUALIZACIÓN DE ARRASTRES SIMULTÁNEOS
   // ===========================================================================
   function updateDragState(drag, clientX, clientY) {
     const pt = screenToWorld(clientX, clientY);
@@ -392,7 +407,7 @@
     if (drag.kind === 'place-mine') {
       const dep = N.getDepositAt(state, pt, 24);
       if (dep && !dep.mineId) {
-        const cost = C.getMineCost(dep.prime);
+        const cost = C.getMineCost(dep.value);
         drag.hoverDepositId = dep.id;
         drag.snapPt = { x: dep.x, y: dep.y };
         drag.cost = cost;
@@ -443,7 +458,6 @@
     } else if (drag.kind === 'road') {
       const lastPt = drag.points[drag.points.length - 1];
 
-      // 1. Detectar destino posible: edificio (Ciudad o fábrica propia), empalme o carretera existente
       let target = null;
       const hoverB = N.getBuildingAt(state, pt, 16);
       if (hoverB && hoverB.id !== drag.fromNodeId && hoverB.type !== 'mine') {
@@ -453,7 +467,6 @@
           hoverB.owner === drag.playerId;
         if (allowBuilding) {
           target = { kind: hoverB.type === 'city' ? 'city' : 'building', nodeId: hoverB.id, point: { x: hoverB.x, y: hoverB.y } };
-          // Si salió de un empalme compartido y entra a una fábrica, cobra al dueño de esa fábrica
           if (drag.fromIsShared && hoverB.owner) {
             drag.playerId = hoverB.owner;
           }
@@ -490,7 +503,6 @@
     const p = drag.playerId;
     const player = state.players[p];
 
-    // Si tocó un botón del panel sin arrastrarlo hasta el mapa, mostrar ayuda
     if (drag.kind !== 'road' && !inside && !drag.everInsideCanvas) {
       A.click();
       setStatus(`👆 J${p}: mantén pulsado y arrastra la construcción desde tu panel lateral hasta el mapa.`, 'info');
@@ -498,7 +510,7 @@
     }
 
     if (drag.kind !== 'road' && !inside) {
-      return; // Cancelado al devolverlo fuera del mapa
+      return;
     }
 
     updateDragState(drag, clientX, clientY);
@@ -507,15 +519,15 @@
     if (drag.kind === 'place-mine') {
       if (!drag.isValid || !drag.hoverDepositId) {
         A.error();
-        setStatus(`J${p}: ${drag.reason || 'Suelta la Mina sobre un yacimiento primo libre.'}`, 'error');
+        setStatus(`J${p}: ${drag.reason || 'Suelta la Mina sobre un yacimiento libre.'}`, 'error');
         return;
       }
       const dep = state.deposits.find((d) => d.id === drag.hoverDepositId);
       if (!dep || dep.mineId) return;
-      const cost = C.getMineCost(dep.prime);
+      const cost = C.getMineCost(dep.value);
       if (player.money < cost) {
         A.error();
-        setStatus(`J${p} necesita ${cost} monedas para la Mina de ${dep.prime}.`, 'error');
+        setStatus(`J${p} necesita ${cost} monedas para la Mina de ${dep.value}.`, 'error');
         return;
       }
       player.money -= cost;
@@ -527,9 +539,10 @@
         y: dep.y,
         pricePaid: cost,
         depositId: dep.id,
-        prime: dep.prime,
-        output: dep.prime,
-        formula: `${dep.prime}`,
+        value: dep.value,
+        output: dep.value,
+        outputIsPrime: C.isPrime(dep.value),
+        formula: `${dep.value}`,
         reachesCity: false,
         deliversDirectlyToCity: false
       };
@@ -540,11 +553,11 @@
       addFloatingText(b.x, b.y - 32, `J${p} -${cost}`, '#fbbf24', 22);
       N.recalculateNetwork(state);
       updateHUD();
-      setStatus(`¡J${p} construyó Mina de ${dep.prime}! Arrastra desde ella para conectar una carretera.`, 'success');
+      setStatus(`¡J${p} construyó Mina de ${dep.value}! Pásalo por fábricas ÷2, ÷3, ÷5 o ÷7 hasta obtener un número primo.`, 'success');
       return;
     }
 
-    // 2. Soltar Fábrica (x², x³, A×B)
+    // 2. Soltar Fábrica Divisora (÷2, ÷3, ÷5, ÷7)
     if (drag.kind === 'place-factory') {
       if (!drag.isValid) {
         A.error();
@@ -567,8 +580,9 @@
         y: pt.y,
         pricePaid: cost,
         depositId: null,
-        prime: null,
+        value: null,
         output: 0,
+        outputIsPrime: false,
         formula: '',
         reachesCity: false,
         deliversDirectlyToCity: false
@@ -579,7 +593,7 @@
       addFloatingText(b.x, b.y - 32, `J${p} -${cost}`, '#fbbf24', 22);
       N.recalculateNetwork(state);
       updateHUD();
-      setStatus(`¡J${p} construyó ${C.BUILDING_NAMES[b.type]}! Conéctala a tus minas y a las vías.`, 'success');
+      setStatus(`¡J${p} construyó ${C.BUILDING_NAMES[b.type]}! Conecta la entrada y lleva el resultado primo a la Ciudad Central.`, 'success');
       return;
     }
 
@@ -612,7 +626,7 @@
       return;
     }
 
-    // 4. Soltar Compra Hostil (×2) directamente sin bloquear al otro jugador
+    // 4. Soltar Compra Hostil (×2)
     if (drag.kind === 'buy') {
       const b = N.getBuildingById(state, drag.hoverBuildingId);
       if (!b || b.type === 'city' || b.owner === p) {
@@ -638,7 +652,7 @@
       return;
     }
 
-    // 5. Completar Carretera Compartida (edificio/empalme/carretera -> edificio/empalme/carretera)
+    // 5. Completar Carretera Compartida
     if (drag.kind === 'road') {
       const target = drag.hoverTarget;
       if (!target) {
@@ -646,7 +660,6 @@
         return;
       }
 
-      // Validar última vez la polilínea hasta el punto destino exacto
       drag.points.push({ x: target.point.x, y: target.point.y });
       N.validateDrawingRoad(state, drag);
       if (!drag.isValid) {
@@ -662,20 +675,19 @@
         return;
       }
 
-      // Comprobar límite de 1 entrada directa en x² y x³
+      // Cada fábrica divisora acepta 1 entrada directa
       if (target.kind === 'building') {
         const targetB = N.getBuildingById(state, target.nodeId);
-        if (targetB && (targetB.type === 'square' || targetB.type === 'cube')) {
+        if (targetB && C.isFactoryType(targetB.type)) {
           const directIn = state.roads.filter((r) => r.toId === targetB.id);
           if (directIn.length >= 1) {
             A.error();
-            setStatus('Las fábricas x² y x³ solo aceptan 1 entrada. Destruye su vía actual si deseas cambiarla.', 'error');
+            setStatus('Cada fábrica divisora acepta 1 carretera de entrada. Destruye su vía actual si deseas cambiarla.', 'error');
             return;
           }
         }
       }
 
-      // Comprobar ciclos antes de dividir carreteras
       const checkFromId = drag.fromNodeId || (drag.fromRoadSnap ? drag.fromRoadSnap.road.toId : null);
       const checkToId = target.nodeId || (target.snap ? target.snap.road.fromId : null);
       if (checkFromId && checkToId && N.wouldCreateCycle(state, checkFromId, checkToId)) {
@@ -684,7 +696,6 @@
         return;
       }
 
-      // Si empezó en medio de una carretera, crear empalme de origen
       let fromId = drag.fromNodeId;
       if (!fromId && drag.fromRoadSnap) {
         const jStart = N.splitRoadWithJunction(state, drag.fromRoadSnap);
@@ -693,11 +704,9 @@
         drag.points[0] = { x: jStart.x, y: jStart.y };
       }
 
-      // Si terminó en medio de una carretera, crear empalme de destino
       let toId = target.nodeId;
       let createdJunction = false;
       if (!toId && target.snap) {
-        // Re-localizar el tramo (por si la división de origen cambió los tramos)
         const freshSnap = N.getRoadSnapAt(state, target.point, C.ROAD_SNAP_DIST + 10);
         if (!freshSnap) {
           A.error();
@@ -743,10 +752,21 @@
       N.recalculateNetwork(state);
       updateHUD();
 
-      if (createdJunction || target.kind === 'junction') {
-        setStatus(`¡Empalme de carretera compartida creado por J${payer} (-${drag.cost})! Ambos jugadores pueden usar esta vía.`, 'success');
+      // Feedback pedagógico inmediato según el resultado matemático
+      const fromNode = N.getBuildingById(state, fromId);
+      const toNode = N.getBuildingById(state, toId);
+
+      if (toNode && toNode.divisionError) {
+        A.error();
+        setStatus(`⚠ División no exacta en ${C.BUILDING_NAMES[toNode.type]} (${toNode.formula}). Prueba otro divisor primo.`, 'error');
+      } else if (fromNode && fromNode.rejectedByCity) {
+        setStatus(`⚠ ${fromNode.output} NO es primo: la Ciudad Central solo compra números primos. ¡Divídelo antes con ÷2, ÷3, ÷5 o ÷7!`, 'error');
+      } else if (createdJunction || target.kind === 'junction') {
+        setStatus(`¡Empalme de carretera compartida creado por J${payer} (-${drag.cost})!`, 'success');
       } else if (target.kind === 'city') {
-        setStatus(`¡Ruta conectada a la Ciudad Central por J${payer} (-${drag.cost})! Cobrará cada 5 segundos.`, 'success');
+        setStatus(`¡Número primo conectado a la Ciudad Central por J${payer} (-${drag.cost})! Cobrará cada 5s.`, 'success');
+      } else if (toNode && toNode.outputIsPrime) {
+        setStatus(`¡Genial! ${toNode.formula} es PRIMO ★. ¡Llévalo ahora a la Ciudad Central para cobrar!`, 'success');
       } else {
         setStatus(`¡Carretera construida por J${payer} (-${drag.cost})!`, 'success');
       }
@@ -754,10 +774,9 @@
   }
 
   // ===========================================================================
-  // ENLACE DE EVENTOS MULTITÁCTILES (PANELES LATERALES + CANVAS)
+  // EVENTOS MULTITÁCTILES
   // ===========================================================================
   function bindPointerEvents() {
-    // 1. Iniciar arrastre desde panel lateral J1 (izquierda) o J2 (derecha)
     ui.dragItems.forEach((btn) => {
       btn.addEventListener('pointerdown', (e) => {
         if (state.gameOver || isModalOpen()) return;
@@ -781,7 +800,7 @@
             reason: 'Arrastra a un yacimiento',
             everInsideCanvas: false
           };
-        } else if (['square', 'cube', 'multiply'].includes(tool)) {
+        } else if (C.isFactoryType(tool)) {
           drag = {
             kind: 'place-factory',
             factoryType: tool,
@@ -825,19 +844,17 @@
       });
     });
 
-    // 2. Iniciar dibujo directo de carretera en el mapa (desde edificio, empalme o carretera)
     canvas.addEventListener('pointerdown', (e) => {
       if (state.gameOver || isModalOpen()) return;
       e.preventDefault();
       const pt = screenToWorld(e.clientX, e.clientY);
 
-      // Comprobar si tocó un edificio
       const fromB = N.getBuildingAt(state, pt, 12);
       if (fromB) {
         if (fromB.type === 'city') {
           A.click();
           setStatus(
-            `🏙️ Ciudad Central: paga cada 5s (J1 +${C.formatNumber(state.players[1].income)} | J2 +${C.formatNumber(state.players[2].income)}).`,
+            `🏙️ Ciudad Central: solo compra NÚMEROS PRIMOS cada 5s (J1 +${C.formatNumber(state.players[1].income)} | J2 +${C.formatNumber(state.players[2].income)}).`,
             'info'
           );
           return;
@@ -863,7 +880,6 @@
         return;
       }
 
-      // Comprobar si tocó un empalme existente
       const fromJ = N.getJunctionAt(state, pt, 16);
       if (fromJ) {
         const defaultPayer = pt.x <= C.WORLD_W / 2 ? 1 : 2;
@@ -883,7 +899,6 @@
         return;
       }
 
-      // Comprobar si tocó sobre una carretera existente para sacar un ramal
       const snap = N.getRoadSnapAt(state, pt, C.ROAD_SNAP_DIST);
       if (snap) {
         const defaultPayer = snap.road.builder || (pt.x <= C.WORLD_W / 2 ? 1 : 2);
@@ -903,7 +918,6 @@
       }
     });
 
-    // 3. Movimiento y fin de cualquier puntero activo (soporta múltiples dedos simultáneos)
     window.addEventListener('pointermove', (e) => {
       const drag = state.activeDrags.get(e.pointerId);
       if (!drag) return;
@@ -951,7 +965,7 @@
 
     ui.newGameModal.classList.add('hidden');
     ui.victoryModal.classList.add('hidden');
-    setStatus('¡A la vez! Arrastra minas/fábricas desde vuestro lateral o conectad carreteras compartidas.', 'success');
+    setStatus('¡A factorizar! Extraed múltiplos de 2, 3, 5 y 7, divididlos hasta obtener PRIMOS y vendedlos en la Ciudad Central.', 'success');
   }
 
   function bindUIEvents() {
@@ -998,10 +1012,9 @@
       state.gameOver = false;
       ui.victoryModal.classList.add('hidden');
       updateHUD();
-      setStatus('Modo Libre activado. ¡Seguid expandiendo PrimoPolis!', 'info');
+      setStatus('Modo Libre activado. ¡Seguid factorizando y expandiendo PrimoPolis!', 'info');
     });
 
-    // Pantalla completa
     function syncFullscreen() {
       const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       ui.btnFullscreen.textContent = isFs ? '🗗 Salir' : '⛶ Pantalla';
@@ -1029,9 +1042,6 @@
     });
   }
 
-  // ===========================================================================
-  // BUCLE PRINCIPAL (60 FPS)
-  // ===========================================================================
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;

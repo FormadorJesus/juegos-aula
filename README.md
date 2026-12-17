@@ -28,7 +28,7 @@ Experiencias diseñadas a medida para profundizar en un contenido o mecánica ma
 - `funciones/` — **Misión Dominio: Navegación Cósmica** (*Dominio de Funciones · 1.º Bachillerato*)
 - `radar/` — **Operación Radar Subterráneo** (*Coordenadas y Recta Numérica Vertical · Panel Docente*)
 - `ajedrez_corona/` — **Ajedrez de la Corona: Batalla Medieval** (*Ajedrez Táctico · 2 Jugadores Táctil · Notación Algebraica ES/FIDE*)
-- `primopolis/` — **PrimoPolis: Imperio de Números** (*Números Primos, Potencias y Producto · 2 Jugadores Simultáneos con paneles laterales · Carreteras compartidas y Ciudad Central cada 5s · Pixel Art 16-bit*)
+- `primopolis/` — **PrimoPolis: Factoría de Primos** (*Divisibilidad y Factorización en Primos · Minas de múltiplos de 2, 3, 5 y 7 · Fábricas divisoras ÷2, ÷3, ÷5, ÷7 · 2 Jugadores Simultáneos y Ciudad Central cada 5s*)
 
 ---
 

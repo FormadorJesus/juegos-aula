@@ -1,14 +1,39 @@
 /**
  * primopolis/data/config.js
  * ============================================================================
- * CONFIGURACIÓN, ECONOMÍA EQUILIBRADA (CICLOS DE 5s) Y CONSTANTES DEL MUNDO
- * - Juego simultáneo para 2 jugadores (panel izquierdo J1 y panel derecho J2)
- * - Carreteras compartidas conectables entre sí (empalmes sin bloqueo de cruces)
- * - Menos yacimientos primos iniciales para dejar amplio espacio a fábricas
+ * CONFIGURACIÓN DE PRIMOPOLIS: FACTORIZACIÓN EN NÚMEROS PRIMOS
+ * - Las minas generan múltiplos de 2, 3, 5 y 7 (compuestos reducibles a primos)
+ * - Las fábricas dividen exactamente por un número primo: ÷2, ÷3, ÷5 o ÷7
+ * - La Ciudad Central SOLO compra y paga NÚMEROS PRIMOS cada 5 segundos
+ * - Ambos jugadores empiezan con una Mina de 2 (primo) conectada a la Ciudad
  * ============================================================================
  */
 (function (root) {
   'use strict';
+
+  function isPrime(n) {
+    if (!Number.isInteger(n) || n < 2) return false;
+    if (n === 2 || n === 3) return true;
+    if (n % 2 === 0 || n % 3 === 0) return false;
+    for (let i = 5; i * i <= n; i += 6) {
+      if (n % i === 0 || n % (i + 2) === 0) return false;
+    }
+    return true;
+  }
+
+  function maxPrimeFactor(n) {
+    let val = Math.floor(Math.abs(n));
+    if (val < 2) return 1;
+    let maxP = 1;
+    for (let d = 2; d * d <= val; d++) {
+      while (val % d === 0) {
+        maxP = d;
+        val = Math.floor(val / d);
+      }
+    }
+    if (val > 1) maxP = val;
+    return maxP;
+  }
 
   const PrimoConfig = {
     // Dimensiones del mundo virtual (16:9 pizarra digital)
@@ -18,58 +43,62 @@
     // Radios de colisión y dibujado
     CITY_RADIUS: 56,
     BUILDING_RADIUS: 35,
-    DEPOSIT_RADIUS: 29,
+    DEPOSIT_RADIUS: 30,
     JUNCTION_RADIUS: 14,
 
     // Polilínea de carreteras, empalmes y destrucción
     ROAD_SAMPLE_DIST: 14,
     ROAD_HIT_DIST: 24,
     ROAD_SNAP_DIST: 26,
-    ROAD_COST_PER_PX: 1 / 35,
+    ROAD_COST_PER_PX: 1 / 40,
     ROAD_MIN_COST: 2,
 
     // Economía por periodos de 5 segundos
     PAYOUT_INTERVAL_SEC: 5.0,
     STARTING_MONEY: 40,
-    STARTING_PRIME: 2,
+    STARTING_VALUE: 2, // 2 es múltiplo de 2 y ya es primo (paga +2 / 5s desde el inicio)
 
-    // Precios ajustados para viabilidad con ingresos cada 5 segundos
-    MINE_BASE_COST: 8,
-    MINE_PRIME_MULT: 2, // p=2->12, p=3->14, p=5->18, p=7->22, p=11->30, p=13->34
+    // Fábricas divisoras por número primo (÷2, ÷3, ÷5, ÷7)
+    FACTORY_TYPES: ['div2', 'div3', 'div5', 'div7'],
+    FACTORY_DIVISORS: {
+      div2: 2,
+      div3: 3,
+      div5: 5,
+      div7: 7
+    },
 
     BUILDING_COSTS: {
-      square: 24,   // x²
-      multiply: 35, // A×B
-      cube: 75      // x³
+      div2: 16,
+      div3: 18,
+      div5: 20,
+      div7: 22
     },
 
     DEMOLISH_ROAD_COST: 0,
 
-    // Metas de victoria ajustadas a la economía de 5 segundos
+    // Metas de victoria ajustadas a ingresos por venta de números primos cada 5s
     GOALS: [
-      { value: 500,   label: '500',    tag: 'Rápida' },
-      { value: 2000,  label: '2.000',  tag: 'Estándar', default: true },
-      { value: 10000, label: '10.000', tag: 'Épica' },
-      { value: 0,     label: '∞',      tag: 'Libre' }
+      { value: 250,  label: '250',   tag: 'Rápida' },
+      { value: 600,  label: '600',   tag: 'Estándar', default: true },
+      { value: 1500, label: '1.500', tag: 'Épica' },
+      { value: 0,    label: '∞',     tag: 'Libre' }
     ],
 
-    // Reserva reducida de yacimientos primos (8 extra + 2 minas iniciales de 2 = 10 totales)
-    // Deja abundante pradera libre para construir grandes cadenas de fábricas
-    EXTRA_PRIME_POOL: [
-      2, 3,
-      3, 5,
-      5, 7,
-      11, 13
-    ],
-
-    // Posición de la Ciudad Central y las minas iniciales simétricas
-    CITY_POS: { x: 800, y: 450 },
-    STARTING_MINES: {
-      1: { x: 520, y: 450, prime: 2 },
-      2: { x: 1080, y: 450, prime: 2 }
+    // Grupos de yacimientos compuestos (todos múltiplos de 2, 3, 5 y/o 7 reducibles a primos)
+    // En cada partida se eligen 8 yacimientos equilibrados (4 por lado: 2 fáciles, 1 medio, 1 grande)
+    DEPOSIT_TIERS: {
+      easy: [14, 15, 21, 22, 26, 33, 34, 35, 39, 55, 65, 77, 91],
+      mid:  [30, 42, 66, 70, 78, 102, 110, 114, 133, 154],
+      high: [161, 174, 186, 210, 230, 273, 290, 310, 399]
     },
 
-    // Datos visuales de jugadores y Ciudad Central
+    // Posición de la Ciudad Central y las 2 minas iniciales de 2
+    CITY_POS: { x: 800, y: 450 },
+    STARTING_MINES: {
+      1: { x: 520, y: 450, value: 2 },
+      2: { x: 1080, y: 450, value: 2 }
+    },
+
     PLAYERS: {
       0: {
         name: 'Ciudad Central',
@@ -101,15 +130,25 @@
 
     BUILDING_NAMES: {
       city: 'Ciudad Central PrimoPolis',
-      mine: 'Mina de Primos',
-      square: 'Fábrica Cuadrado (x²)',
-      cube: 'Fábrica Cubo (x³)',
-      multiply: 'Fábrica Multiplicadora (A×B)',
+      mine: 'Mina de Compuestos',
+      div2: 'Fábrica Divisora (÷2)',
+      div3: 'Fábrica Divisora (÷3)',
+      div5: 'Fábrica Divisora (÷5)',
+      div7: 'Fábrica Divisora (÷7)',
       junction: 'Empalme de Carreteras'
     },
 
-    getMineCost(prime) {
-      return this.MINE_BASE_COST + prime * this.MINE_PRIME_MULT;
+    isPrime,
+    maxPrimeFactor,
+
+    isFactoryType(type) {
+      return type === 'div2' || type === 'div3' || type === 'div5' || type === 'div7';
+    },
+
+    // Coste de mina equilibrado según el mayor factor primo extraíble (entre 12 y 41 monedas)
+    getMineCost(value) {
+      if (value === 2) return 12;
+      return 10 + maxPrimeFactor(value);
     },
 
     getNodeRadius(node) {
@@ -121,8 +160,6 @@
 
     formatNumber(n) {
       if (!Number.isFinite(n)) return '∞';
-      if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
-      if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
       return Math.floor(n).toLocaleString('es-ES');
     }
   };

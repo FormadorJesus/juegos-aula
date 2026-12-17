@@ -253,9 +253,18 @@
   // ===========================================================================
   // 2. YACIMIENTO PRIMO (32x32) - Roca mineral con vetas cristalinas
   // ===========================================================================
-  function buildDepositSprite(prime, frame) {
+  function pickDepositCrystal(value) {
+    if (value >= 160) return PRIME_CRYSTALS[13];
+    if (value >= 100) return PRIME_CRYSTALS[11];
+    if (value >= 60)  return PRIME_CRYSTALS[7];
+    if (value >= 30)  return PRIME_CRYSTALS[5];
+    if (value >= 18)  return PRIME_CRYSTALS[3];
+    return PRIME_CRYSTALS[2];
+  }
+
+  function buildDepositSprite(value, frame) {
     const g = new PixelGrid(32, 32);
-    const c = PRIME_CRYSTALS[prime] || PRIME_CRYSTALS[2];
+    const c = pickDepositCrystal(value);
 
     // Sombra y base de grava
     g.ellipse(16, 25, 13, 4, '#334155');
@@ -377,72 +386,151 @@
   }
 
   // ===========================================================================
-  // 4. FÁBRICA CUADRADO x² (36x36) - Taller de forja cristalina con 2 chimeneas
+  // 4. FÁBRICA DIVISORA ÷2 (36x36) - Cortadora hidráulica binaria (cian)
   // ===========================================================================
-  function buildSquareFactorySprite(owner, frame) {
+  function buildDiv2FactorySprite(owner, frame) {
     const g = new PixelGrid(36, 36);
     const t = TEAM_PALETTES[owner] || TEAM_PALETTES[1];
-    const pulse = frame % 2 === 0;
+    const cut = frame % 2;
 
-    // Chimeneas gemelas
-    [8, 23].forEach((sx, idx) => {
-      g.rect(sx, 7, 5, 10, '#475569');
-      g.rect(sx + 1, 7, 2, 10, '#94a3b8');
-      g.rect(sx - 1, 6, 7, 2, t.mid);
-      // Humo pixelado animado
-      const puffY = 3 - ((frame + idx) % 2);
-      g.rect(sx + 1, puffY, 3, 2, '#e2e8f0');
-      g.set(sx + 2 + ((frame + idx) % 2), puffY - 1, '#f8fafc');
-    });
+    // Chimenea con vapor
+    g.rect(24, 6, 5, 10, '#475569');
+    g.rect(25, 6, 2, 10, '#94a3b8');
+    g.rect(23, 5, 7, 2, t.mid);
+    g.rect(25, 3 - cut, 3, 2, '#e2e8f0');
+    g.set(27, 2 - cut, '#ffffff');
 
-    // Cuerpo industrial principal
+    // Cuerpo industrial
     g.rect(6, 15, 24, 16, '#334155');
     g.rect(7, 16, 22, 14, '#475569');
     g.rect(24, 16, 5, 14, '#1e293b');
 
-    // Tejado inclinado con color del equipo
+    // Tejado del equipo
     g.rect(5, 13, 26, 4, t.dk);
     g.rect(6, 11, 24, 3, t.mid);
     g.hline(7, 11, 22, t.hi);
-    // Dientes de sierra del techo
-    g.rect(9, 10, 6, 2, t.hi);
-    g.rect(20, 10, 6, 2, t.hi);
 
-    // Núcleo energético cuadrado (cian brillante)
-    g.rect(12, 18, 12, 10, '#0c4a6e');
-    g.rect(13, 19, 10, 8, '#0284c7');
-    g.rect(14, 20, 8, 6, pulse ? '#38bdf8' : '#0ea5e9');
-    g.rect(16, 21, 4, 4, pulse ? '#e0f2fe' : '#7dd3fc');
-    if (pulse) g.rect(17, 22, 2, 2, '#ffffff');
+    // Cámara binaria con cuchilla cortadora cian animada (parte el bloque en 2)
+    g.rect(10, 18, 16, 10, '#0c4a6e');
+    g.rect(11, 19, 14, 8, '#0284c7');
+    // Dos bloques luminosos separándose
+    g.rect(12 - cut, 21, 4, 5, '#7dd3fc');
+    g.rect(20 + cut, 21, 4, 5, '#7dd3fc');
+    g.rect(13 - cut, 22, 2, 2, '#e0f2fe');
+    g.rect(21 + cut, 22, 2, 2, '#e0f2fe');
+    // Cuchilla vertical central
+    g.rect(17, 17 + cut * 2, 2, 7, '#f8fafc');
+    g.vline(17, 18 + cut * 2, 5, '#38bdf8');
+    if (cut === 1) g.set(17, 25, '#fef08a');
 
-    // Engranaje lateral animado
-    const gx = 27, gy = 22;
-    g.rect(gx, gy, 4, 4, '#f59e0b');
-    g.rect(gx + 1, gy + 1, 2, 2, '#78350f');
-    if (frame % 2 === 0) {
-      g.set(gx + 1, gy - 1, '#fde047');
-      g.set(gx + 1, gy + 4, '#fde047');
-      g.set(gx - 1, gy + 1, '#fde047');
-      g.set(gx + 4, gy + 1, '#fde047');
-    } else {
-      g.set(gx, gy - 1, '#fde047');
-      g.set(gx + 3, gy + 4, '#fde047');
-      g.set(gx - 1, gy + 3, '#fde047');
-      g.set(gx + 4, gy, '#fde047');
-    }
-
-    // Zócalo y puerta de carga
+    // Zócalo inferior
     g.rect(5, 30, 26, 3, '#1e293b');
-    g.hline(6, 30, 24, '#64748b');
+    g.hline(6, 30, 24, '#38bdf8');
 
     g.applyOutline('#0f172a');
     return g.toCanvas();
   }
 
   // ===========================================================================
-  // 5. FÁBRICA CUBO x³ (38x38) - Reactor cúbico de 3 niveles con cristal levitante
+  // 5. FÁBRICA DIVISORA ÷3 (36x36) - Refinería ternaria de 3 cilindros (esmeralda)
   // ===========================================================================
-  function buildCubeFactorySprite(owner, frame) {
+  function buildDiv3FactorySprite(owner, frame) {
+    const g = new PixelGrid(36, 36);
+    const t = TEAM_PALETTES[owner] || TEAM_PALETTES[1];
+    const phase = frame % 3;
+
+    // 3 tubos superiores de destilación
+    [9, 16, 23].forEach((tx, idx) => {
+      g.rect(tx, 6, 4, 8, '#334155');
+      g.rect(tx + 1, 7, 2, 6, phase === idx ? '#6ee7b7' : '#10b981');
+      g.rect(tx, 5, 4, 2, '#94a3b8');
+      if (phase === idx) g.set(tx + 1, 4, '#ffffff');
+    });
+
+    // Tejado del equipo
+    g.rect(5, 13, 26, 4, t.dk);
+    g.rect(6, 11, 24, 3, t.mid);
+    g.hline(7, 11, 22, t.hi);
+
+    // Nave principal verde oscuro
+    g.rect(6, 16, 24, 15, '#1e293b');
+    g.rect(7, 17, 22, 13, '#334155');
+
+    // Tres cámaras cristalinas paralelas (÷3)
+    [9, 16, 23].forEach((cx, idx) => {
+      g.rect(cx, 19, 4, 9, '#064e3b');
+      const hi = phase === idx;
+      g.rect(cx + 1, 20, 2, 7, hi ? '#34d399' : '#059669');
+      g.set(cx + 1, 21 + ((frame + idx) % 4), hi ? '#ffffff' : '#a7f3d0');
+    });
+
+    // Base metálica con luces esmeralda
+    g.rect(5, 30, 26, 3, '#1e293b');
+    g.hline(6, 30, 24, '#10b981');
+
+    g.applyOutline('#0f172a');
+    return g.toCanvas();
+  }
+
+  // ===========================================================================
+  // 6. FÁBRICA DIVISORA ÷5 (38x38) - Molino centrífugo de 5 radios (ámbar/oro)
+  // ===========================================================================
+  function buildDiv5FactorySprite(owner, frame) {
+    const g = new PixelGrid(38, 38);
+    const t = TEAM_PALETTES[owner] || TEAM_PALETTES[1];
+    const phase = frame % 2;
+
+    // Dos tolvas de ventilación
+    [8, 25].forEach((sx) => {
+      g.rect(sx, 7, 5, 7, '#475569');
+      g.rect(sx + 1, 7, 2, 7, '#94a3b8');
+      g.rect(sx - 1, 6, 7, 2, '#f59e0b');
+    });
+
+    // Techo de equipo
+    g.rect(5, 12, 28, 4, t.dk);
+    g.rect(6, 11, 26, 3, t.mid);
+    g.hline(7, 11, 24, t.hi);
+
+    // Nave industrial acorazada
+    g.rect(6, 15, 26, 16, '#1e293b');
+    g.rect(7, 16, 24, 14, '#334155');
+    g.rect(9, 17, 20, 12, '#451a03');
+
+    // Gran volante centrífugo dorado girando
+    g.ellipse(19, 23, 6, 5, '#b45309');
+    g.ellipse(19, 23, 5, 4, '#f59e0b');
+    g.ellipse(19, 23, 2, 2, '#fef08a');
+    g.set(19, 23, '#78350f');
+    if (phase === 0) {
+      g.set(19, 18, '#fef08a');
+      g.set(19, 28, '#fef08a');
+      g.set(13, 23, '#fef08a');
+      g.set(25, 23, '#fef08a');
+      g.set(23, 19, '#ffffff');
+    } else {
+      g.set(15, 19, '#fef08a');
+      g.set(23, 27, '#fef08a');
+      g.set(23, 19, '#fef08a');
+      g.set(15, 27, '#fef08a');
+      g.set(19, 18, '#ffffff');
+    }
+
+    // Cinta transportadora inferior dorada
+    g.rect(5, 30, 28, 4, '#1e293b');
+    g.hline(6, 30, 26, '#f59e0b');
+    for (let rx = 7 + phase; rx < 31; rx += 4) {
+      g.rect(rx, 31, 2, 2, '#fde047');
+    }
+
+    g.applyOutline('#0f172a');
+    return g.toCanvas();
+  }
+
+  // ===========================================================================
+  // 7. FÁBRICA DIVISORA ÷7 (38x38) - Separador prismático arcano (violeta)
+  // ===========================================================================
+  function buildDiv7FactorySprite(owner, frame) {
     const g = new PixelGrid(38, 38);
     const t = TEAM_PALETTES[owner] || TEAM_PALETTES[1];
     const floatY = frame === 1 || frame === 2 ? -1 : 0;
@@ -451,47 +539,39 @@
     // Base acorazada
     g.rect(5, 29, 28, 5, '#1e293b');
     g.rect(6, 28, 26, 4, '#334155');
-    g.hline(7, 28, 24, t.mid);
+    g.hline(7, 28, 24, '#c084fc');
 
-    // Torres/pilares laterales con bobinas
+    // Pilares laterales con bobinas violetas
     [6, 26].forEach((px) => {
       g.rect(px, 13, 6, 16, '#334155');
       g.rect(px + 1, 14, 4, 14, '#475569');
       g.rect(px, 12, 6, 3, t.mid);
       g.hline(px + 1, 12, 4, t.hi);
-      // Bobinas violetas energéticas
       g.hline(px + 1, 17, 4, spark ? '#e879f9' : '#a855f7');
       g.hline(px + 1, 21, 4, !spark ? '#e879f9' : '#a855f7');
       g.hline(px + 1, 25, 4, spark ? '#c084fc' : '#7e22ce');
     });
 
-    // Cámara central de cristal
+    // Cámara central de prisma
     g.rect(12, 11, 14, 18, '#1e1b4b');
     g.rect(13, 12, 12, 16, '#312e81');
-    // Marco superior del reactor
     g.rect(10, 8, 18, 4, t.dk);
     g.rect(11, 7, 16, 3, t.mid);
     g.hline(12, 7, 14, t.hi);
-    // Antena de descarga superior
+
+    // Antena superior
     g.vline(19, 3, 4, '#cbd5e1');
     g.rect(18, 2, 3, 2, spark ? '#f0abfc' : '#a855f7');
 
-    // Cubo isométrico energético flotando dentro
-    const cy = 17 + floatY;
-    // Cara superior del cubo
-    g.rect(16, cy - 2, 6, 2, '#f5d0fe');
-    g.rect(15, cy, 8, 2, '#e879f9');
-    // Cara izquierda
-    g.rect(15, cy + 2, 4, 5, '#c084fc');
-    g.rect(16, cy + 2, 2, 3, '#f0abfc');
-    // Cara derecha (sombra)
-    g.rect(19, cy + 2, 4, 5, '#7e22ce');
-    g.rect(20, cy + 3, 2, 3, '#9333ea');
-    // Brillo central
-    g.set(18, cy, '#ffffff');
-    g.set(17, cy - 1, '#ffffff');
+    // Prisma cristalino flotante
+    const cy = 18 + floatY;
+    g.rect(18, cy - 3, 2, 2, '#ffffff');
+    g.rect(16, cy - 1, 6, 2, '#f5d0fe');
+    g.rect(15, cy + 1, 8, 3, '#e879f9');
+    g.rect(16, cy + 4, 6, 2, '#a855f7');
+    g.rect(18, cy + 6, 2, 1, '#7e22ce');
+    g.set(17, cy, '#ffffff');
 
-    // Chispas eléctricas en la cámara
     if (spark) {
       g.set(14, 14, '#fef08a');
       g.set(23, 24, '#e879f9');
@@ -505,71 +585,7 @@
   }
 
   // ===========================================================================
-  // 6. FÁBRICA MULTIPLICADORA A×B (38x38) - Planta ensambladora con tolvas y engranajes
-  // ===========================================================================
-  function buildMultiplyFactorySprite(owner, frame) {
-    const g = new PixelGrid(38, 38);
-    const t = TEAM_PALETTES[owner] || TEAM_PALETTES[1];
-    const phase = frame % 2;
-
-    // Dos tolvas de entrada superiores (A y B)
-    [9, 22].forEach((hx) => {
-      g.rect(hx, 6, 7, 3, '#94a3b8');
-      g.rect(hx + 1, 9, 5, 4, '#64748b');
-      g.hline(hx + 1, 6, 5, '#e2e8f0');
-      // Brillo mineral entrando
-      g.rect(hx + 2, 5, 3, 2, phase ? '#6ee7b7' : '#34d399');
-    });
-
-    // Techo de equipo
-    g.rect(5, 12, 28, 4, t.dk);
-    g.rect(6, 11, 26, 3, t.mid);
-    g.hline(7, 11, 24, t.hi);
-
-    // Nave principal
-    g.rect(6, 15, 26, 16, '#1e293b');
-    g.rect(7, 16, 24, 14, '#334155');
-    g.rect(8, 17, 22, 12, '#064e3b');
-
-    // Dos engranajes entrelazados girando (A × B)
-    // Engranaje izquierdo
-    g.rect(10, 19, 7, 7, '#10b981');
-    g.rect(11, 20, 5, 5, '#34d399');
-    g.rect(12, 21, 3, 3, '#064e3b');
-    // Engranaje derecho
-    g.rect(20, 19, 7, 7, '#f59e0b');
-    g.rect(21, 20, 5, 5, '#fbbf24');
-    g.rect(22, 21, 3, 3, '#78350f');
-
-    // Dientes animados de ambos engranajes
-    if (phase === 0) {
-      g.set(13, 18, '#a7f3d0'); g.set(13, 26, '#a7f3d0');
-      g.set(9, 22, '#a7f3d0');  g.set(17, 22, '#a7f3d0');
-      g.set(23, 18, '#fef08a'); g.set(23, 26, '#fef08a');
-      g.set(19, 22, '#fef08a'); g.set(27, 22, '#fef08a');
-    } else {
-      g.set(10, 18, '#a7f3d0'); g.set(16, 26, '#a7f3d0');
-      g.set(16, 18, '#a7f3d0'); g.set(10, 26, '#a7f3d0');
-      g.set(20, 18, '#fef08a'); g.set(26, 26, '#fef08a');
-      g.set(26, 18, '#fef08a'); g.set(20, 26, '#fef08a');
-    }
-
-    // Chispa central de fusión
-    g.rect(18, 22, 2, 2, phase ? '#ffffff' : '#6ee7b7');
-
-    // Cinta transportadora inferior con rodillos
-    g.rect(5, 30, 28, 4, '#1e293b');
-    g.hline(6, 30, 26, '#94a3b8');
-    for (let rx = 7 + phase; rx < 31; rx += 4) {
-      g.rect(rx, 31, 2, 2, '#6ee7b7');
-    }
-
-    g.applyOutline('#0f172a');
-    return g.toCanvas();
-  }
-
-  // ===========================================================================
-  // 7. TRANSPORTES PIXEL-ART POR CARRETERA (22x14, orientados hacia +X)
+  // 8. TRANSPORTES PIXEL-ART POR CARRETERA (22x14, orientados hacia +X)
   // ===========================================================================
   function buildTransportSprite(owner, tier, frame) {
     const g = new PixelGrid(22, 14);
@@ -577,49 +593,40 @@
     const bounce = frame % 2;
 
     if (tier === 1) {
-      // Vagoneta minera de mineral primo
+      // Vagoneta minera de mineral en bruto / compuesto
       g.rect(4, 4 + bounce, 13, 6, '#78350f');
       g.rect(5, 5 + bounce, 11, 4, t.mid);
       g.hline(5, 5 + bounce, 11, t.hi);
-      // Mineral dorado dentro
-      g.rect(6, 3 + bounce, 8, 2, '#f59e0b');
-      g.rect(7, 2 + bounce, 5, 2, '#fef08a');
-      // Ruedas metálicas
+      g.rect(6, 3 + bounce, 8, 2, '#94a3b8');
+      g.rect(7, 2 + bounce, 5, 2, '#e2e8f0');
       g.rect(5, 10, 3, 2, '#1e293b');
       g.rect(13, 10, 3, 2, '#1e293b');
       g.set(6, 10, '#cbd5e1');
       g.set(14, 10, '#cbd5e1');
     } else if (tier === 2) {
-      // Camión de carga industrial
-      // Caja trasera con bloques energéticos
+      // Camión de carga de número primo refinado
       g.rect(2, 3 + bounce, 11, 7, '#334155');
       g.rect(3, 4 + bounce, 9, 5, t.mid);
-      g.rect(4, 5 + bounce, 3, 3, '#38bdf8');
+      g.rect(4, 5 + bounce, 3, 3, '#fde047');
       g.rect(8, 5 + bounce, 3, 3, '#34d399');
-      // Cabina delantera
       g.rect(13, 4 + bounce, 6, 6, t.hi);
       g.rect(15, 5 + bounce, 3, 3, '#e0f2fe');
-      // Faros encendidos
       g.rect(19, 6 + bounce, 1, 2, '#fef08a');
-      // Ruedas
       g.rect(4, 10, 3, 2, '#0f172a');
       g.rect(14, 10, 3, 2, '#0f172a');
       g.set(5, 10, '#94a3b8');
       g.set(15, 10, '#94a3b8');
     } else {
-      // Convoy Real blindado (alto valor >= 50)
+      // Convoy Real blindado de gran número primo (>= 17)
       g.rect(1, 3 + bounce, 13, 7, '#78350f');
       g.rect(2, 4 + bounce, 11, 5, '#f59e0b');
       g.hline(2, 4 + bounce, 11, '#fef08a');
-      // Cristal púrpura/diamante de gran energía
       g.rect(4, 2 + bounce, 6, 3, '#e879f9');
       g.rect(5, 1 + bounce, 4, 2, '#ffffff');
-      // Locomotora frontal del equipo
       g.rect(14, 3 + bounce, 6, 7, t.mid);
       g.rect(15, 4 + bounce, 4, 3, t.hi);
       g.rect(16, 1 + bounce, 2, 2, '#cbd5e1');
       g.rect(20, 5 + bounce, 1, 3, '#fde047');
-      // Tres ejes
       g.rect(3, 10, 3, 2, '#0f172a');
       g.rect(9, 10, 3, 2, '#0f172a');
       g.rect(15, 10, 3, 2, '#0f172a');
@@ -630,20 +637,17 @@
   }
 
   // ===========================================================================
-  // 8. ICONOS PIXEL-ART DE HERRAMIENTAS (24x24) Y EMPALME DE CARRETERA (20x20)
+  // 9. ICONOS PIXEL-ART DE HERRAMIENTAS (24x24) Y EMPALME DE CARRETERA (20x20)
   // ===========================================================================
   function buildJunctionSprite(frame) {
     const g = new PixelGrid(20, 20);
     const blink = frame % 2 === 0;
-    // Glorieta / empalme empedrado 16-bit
     g.ellipse(10, 10, 8, 8, '#334155');
     g.ellipse(10, 10, 7, 7, '#cbd5e1');
     g.ellipse(10, 10, 5, 5, '#64748b');
-    // Hito central dorado de cruce compartido
     g.ellipse(10, 10, 3, 3, '#b45309');
     g.ellipse(10, 10, 2, 2, blink ? '#fef08a' : '#f59e0b');
     g.set(9, 9, '#ffffff');
-    // Marcas cardinales de conexión
     g.rect(9, 2, 2, 2, '#f59e0b');
     g.rect(9, 16, 2, 2, '#f59e0b');
     g.rect(2, 9, 2, 2, '#f59e0b');
@@ -655,9 +659,10 @@
   function buildToolIcon(tool, owner) {
     const team = owner === 2 ? 2 : 1;
     if (tool === 'mine') return buildMineSprite(team, 0);
-    if (tool === 'square') return buildSquareFactorySprite(team, 0);
-    if (tool === 'cube') return buildCubeFactorySprite(team, 0);
-    if (tool === 'multiply') return buildMultiplyFactorySprite(team, 0);
+    if (tool === 'div2') return buildDiv2FactorySprite(team, 0);
+    if (tool === 'div3') return buildDiv3FactorySprite(team, 0);
+    if (tool === 'div5') return buildDiv5FactorySprite(team, 0);
+    if (tool === 'div7') return buildDiv7FactorySprite(team, 0);
 
     const g = new PixelGrid(24, 24);
     if (tool === 'road') {
@@ -827,13 +832,14 @@
       if (type === 'city') return this.getCity(f);
       return cached(`b_${type}_${owner}_${f}`, () => {
         if (type === 'mine') return buildMineSprite(owner, f);
-        if (type === 'square') return buildSquareFactorySprite(owner, f);
-        if (type === 'cube') return buildCubeFactorySprite(owner, f);
-        return buildMultiplyFactorySprite(owner, f);
+        if (type === 'div2') return buildDiv2FactorySprite(owner, f);
+        if (type === 'div3') return buildDiv3FactorySprite(owner, f);
+        if (type === 'div5') return buildDiv5FactorySprite(owner, f);
+        return buildDiv7FactorySprite(owner, f);
       });
     },
-    getTransport(owner, value, frame) {
-      const tier = value >= 50 ? 3 : (value >= 10 ? 2 : 1);
+    getTransport(owner, value, frame, isPrimeVal) {
+      const tier = isPrimeVal ? (value >= 17 ? 3 : 2) : 1;
       const f = ((frame % 2) + 2) % 2;
       return cached(`tr_${owner}_${tier}_${f}`, () => buildTransportSprite(owner, tier, f));
     },
@@ -848,8 +854,8 @@
     getTerrain(worldW, worldH, cityPos) {
       return getTerrainCanvas(worldW, worldH, cityPos);
     },
-    getPrimeCrystalColor(prime) {
-      return PRIME_CRYSTALS[prime] || PRIME_CRYSTALS[2];
+    getPrimeCrystalColor(value) {
+      return pickDepositCrystal(value);
     }
   };
 

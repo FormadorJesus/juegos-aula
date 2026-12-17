@@ -1,12 +1,11 @@
 /**
  * primopolis/js/renderer.js
  * ============================================================================
- * RENDERIZADOR PIXEL ART 16-BIT PARA PRIMOPOLIS MULTITÁCTIL SIMULTÁNEO
- * - Terreno 16-bit cacheado con plaza central
- * - Carreteras compartidas con traviesas y empalmes/glorietas 16-bit
- * - Transportes azules y rojos circulando a la vez por carreteras compartidas
- * - Vista previa simultánea de todos los arrastres activos (J1 y J2 a la vez)
- * - Ciudad Central con anillo circular de 5s y partículas pixeladas
+ * RENDERIZADOR PIXEL ART 16-BIT PARA PRIMOPOLIS (FACTORIZACIÓN EN PRIMOS)
+ * - Yacimientos de múltiplos de 2, 3, 5 y 7 con cristales de color por magnitud
+ * - Fábricas divisoras ÷2, ÷3, ÷5 y ÷7 con feedback claro (exacta vs error ✗)
+ * - Ciudad Central que solo compra números primos (avisa si llega un compuesto)
+ * - Transportes diferenciados: vagoneta de compuestos vs camión/convoy de primos
  * ============================================================================
  */
 (function (root) {
@@ -62,7 +61,6 @@
       const hasP1 = streams.some((s) => s.owner === 1);
       const hasP2 = streams.some((s) => s.owner === 2);
 
-      // Color del carril: dorado si la usan ambos, azul/rojo si solo uno, piedra clara si libre
       let laneColor = '#94a3b8';
       if (hasP1 && hasP2) laneColor = '#f59e0b';
       else if (hasP1) laneColor = C.PLAYERS[1].track;
@@ -72,7 +70,6 @@
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      // Resalte si algún jugador arrastra dinamita sobre esta carretera
       if (demolishDrag) {
         const pulse = 0.55 + 0.45 * Math.sin(timeSec * 12);
         drawRoadPolyline(ctx, r.points);
@@ -83,19 +80,16 @@
         ctx.stroke();
       }
 
-      // 1. Borde exterior oscuro de piedra
       drawRoadPolyline(ctx, r.points);
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 15;
       ctx.stroke();
 
-      // 2. Calzada empedrada compartida
       drawRoadPolyline(ctx, r.points);
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 11;
       ctx.stroke();
 
-      // 3. Traviesas pixeladas
       const len = r.length || N.polylineLength(r.points);
       const step = 16;
       const count = Math.max(2, Math.floor(len / step));
@@ -109,7 +103,6 @@
         ctx.restore();
       }
 
-      // 4. Carril central (sólido si lleva flujo a la Ciudad, discontinuo si espera destino)
       drawRoadPolyline(ctx, r.points);
       ctx.strokeStyle = laneColor;
       ctx.lineWidth = 5;
@@ -119,7 +112,6 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 5. Flecha direccional pixelada
       if (len > 42) {
         const mid = N.samplePolyline(r.points, 0.5);
         ctx.save();
@@ -145,7 +137,6 @@
         ctx.restore();
       }
 
-      // 6. Cartel de demolición sobre la carretera resaltada
       if (demolishDrag) {
         const mid = N.samplePolyline(r.points, 0.5);
         const label = demolishDrag.canDemolish
@@ -202,7 +193,6 @@
     }
   }
 
-  // Transportes pixel-art de ambos jugadores circulando juntos por vías compartidas
   function drawTransports(ctx, state, timeSec) {
     const trFrame = Math.floor(timeSec * 7) % 2;
 
@@ -213,9 +203,8 @@
       const len = r.length || N.polylineLength(r.points);
       if (len < 36) continue;
 
-      // Mostrar hasta 4 flujos distintos por segmento para mantener nitidez visual
       const visibleStreams = streams.slice(0, 4);
-      const speedPx = r.deliversToCity ? 86 : 54;
+      const speedPx = r.deliversToCity ? 86 : 56;
       const copiesPerStream = visibleStreams.length === 1
         ? Math.max(1, Math.min(3, Math.floor(len / 180) + 1))
         : 1;
@@ -224,7 +213,7 @@
       let idx = 0;
 
       for (const s of visibleStreams) {
-        const sprite = S.getTransport(s.owner, s.value, trFrame);
+        const sprite = S.getTransport(s.owner, s.value, trFrame, s.isPrime);
         for (let c = 0; c < copiesPerStream; c++) {
           const phase = ((timeSec * speedPx) / len + idx / totalVehicles + (r.id * 0.13)) % 1;
           const u = 0.1 + phase * 0.8;
@@ -246,11 +235,11 @@
           ctx.drawImage(sprite, -22, -14, 44, 28);
           ctx.restore();
 
-          if (c === 0 && r.deliversToCity) {
-            const valText = C.formatNumber(s.value);
+          if (c === 0) {
+            const valText = s.isPrime ? `★${C.formatNumber(s.value)}` : C.formatNumber(s.value);
             ctx.save();
             ctx.font = '800 11px "JetBrains Mono", monospace';
-            const tw = Math.max(24, ctx.measureText(valText).width + 10);
+            const tw = Math.max(26, ctx.measureText(valText).width + 10);
             drawRoundedPill(
               ctx,
               pos.x - tw / 2,
@@ -258,11 +247,11 @@
               tw,
               16,
               6,
-              'rgba(15, 23, 42, 0.9)',
-              C.PLAYERS[s.owner].ring,
+              s.isPrime ? 'rgba(6, 78, 59, 0.94)' : 'rgba(15, 23, 42, 0.88)',
+              s.isPrime ? '#fde047' : C.PLAYERS[s.owner].ring,
               1.6
             );
-            ctx.fillStyle = '#fef08a';
+            ctx.fillStyle = s.isPrime ? '#fef08a' : '#e2e8f0';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(valText, pos.x, pos.y - 20);
@@ -287,7 +276,7 @@
     for (const d of state.deposits) {
       if (d.mineId) continue;
 
-      const crystal = S.getPrimeCrystalColor(d.prime);
+      const crystal = S.getPrimeCrystalColor(d.value);
       const pulse = 0.5 + 0.5 * Math.sin(timeSec * 4 + d.id);
 
       let hoveredByDrag = null;
@@ -318,21 +307,25 @@
         }
       }
 
-      const sprite = S.getDeposit(d.prime, depFrame);
+      const sprite = S.getDeposit(d.value, depFrame);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(sprite, d.x - 34, d.y - 36, 68, 68);
 
-      drawRoundedPill(ctx, d.x - 18, d.y - 44, 36, 22, 7, '#0f172a', crystal.mid, 2);
-      ctx.fillStyle = crystal.hi;
+      // Etiqueta superior con el número compuesto del yacimiento
+      const valStr = String(d.value);
       ctx.font = '900 15px "JetBrains Mono", monospace';
+      const vw = Math.max(40, ctx.measureText(valStr).width + 14);
+      drawRoundedPill(ctx, d.x - vw / 2, d.y - 44, vw, 22, 7, '#0f172a', crystal.mid, 2);
+      ctx.fillStyle = crystal.hi;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(d.prime), d.x, d.y - 33);
+      ctx.fillText(valStr, d.x, d.y - 33);
 
-      const cost = C.getMineCost(d.prime);
+      // Coste de construir la mina debajo
+      const cost = C.getMineCost(d.value);
       const costText = `⛏ ${cost}`;
       ctx.font = '800 11px "JetBrains Mono", monospace';
-      const cw = Math.max(40, ctx.measureText(costText).width + 12);
+      const cw = Math.max(42, ctx.measureText(costText).width + 12);
       drawRoundedPill(ctx, d.x - cw / 2, d.y + 24, cw, 18, 6, 'rgba(15, 23, 42, 0.88)', '#d97706', 1.5);
       ctx.fillStyle = '#fde68a';
       ctx.fillText(costText, d.x, d.y + 33);
@@ -375,7 +368,6 @@
       ctx.stroke();
     }
 
-    // Anillo de cuenta atrás de 5s
     ctx.beginPath();
     ctx.arc(b.x, b.y, C.CITY_RADIUS + 6, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
@@ -400,10 +392,10 @@
 
     const remaining = Math.max(0, C.PAYOUT_INTERVAL_SEC - state.payoutElapsed);
     const title = state.paused
-      ? '🏙️ CIUDAD CENTRAL · PAUSA'
-      : `🏙️ CIUDAD CENTRAL · ${remaining.toFixed(1)}s`;
-    ctx.font = '800 13px "Chakra Petch", sans-serif';
-    const tw = ctx.measureText(title).width + 20;
+      ? '🏙️ CIUDAD (SOLO PRIMOS) · PAUSA'
+      : `🏙️ CIUDAD (SOLO PRIMOS) · ${remaining.toFixed(1)}s`;
+    ctx.font = '800 12px "Chakra Petch", sans-serif';
+    const tw = ctx.measureText(title).width + 18;
     drawRoundedPill(ctx, b.x - tw / 2, b.y - C.CITY_RADIUS - 36, tw, 24, 9, '#0f172a', '#fbbf24', 2);
     ctx.fillStyle = '#fef08a';
     ctx.textAlign = 'center';
@@ -473,48 +465,58 @@
       ctx.fillStyle = pMeta.dark;
       ctx.fill();
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = b.reachesCity ? '#fde047' : pMeta.ring;
+      ctx.strokeStyle = b.deliversDirectlyToCity ? '#fde047' : (b.divisionError || b.rejectedByCity ? '#f87171' : pMeta.ring);
       ctx.stroke();
 
       const sprite = S.getBuilding(b.type, b.owner, frame + (b.id % 4));
-      const sz = b.type === 'cube' || b.type === 'multiply' ? 80 : 76;
+      const sz = b.type === 'div5' || b.type === 'div7' ? 80 : 76;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(sprite, b.x - sz / 2, b.y - sz / 2 - 4, sz, sz);
 
+      // Etiqueta de esquina: número de la mina o divisor de la fábrica
       let tag = '';
-      if (b.type === 'mine') tag = `${b.prime}`;
-      else if (b.type === 'square') tag = 'x²';
-      else if (b.type === 'cube') tag = 'x³';
-      else if (b.type === 'multiply') tag = 'A×B';
+      if (b.type === 'mine') tag = String(b.value);
+      else if (C.FACTORY_DIVISORS[b.type]) tag = `÷${C.FACTORY_DIVISORS[b.type]}`;
 
       ctx.font = '900 12px "JetBrains Mono", monospace';
-      const tagW = Math.max(24, ctx.measureText(tag).width + 10);
-      drawRoundedPill(ctx, b.x + 16, b.y - 34, tagW, 19, 6, pMeta.color, '#ffffff', 1.8);
+      const tagW = Math.max(26, ctx.measureText(tag).width + 10);
+      drawRoundedPill(ctx, b.x + 14, b.y - 34, tagW, 19, 6, pMeta.color, '#ffffff', 1.8);
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(tag, b.x + 16 + tagW / 2, b.y - 24);
+      ctx.fillText(tag, b.x + 14 + tagW / 2, b.y - 24);
 
+      // Etiqueta superior de estado matemático
       let formulaLabel = b.formula;
       let pillBg = '#0f172a';
       let pillBorder = '#64748b';
       let textCol = '#e2e8f0';
 
-      if (b.deliversDirectlyToCity && b.output > 0) {
-        formulaLabel = `🪙 ${b.formula}`;
+      if (b.divisionError) {
+        formulaLabel = `⛔ ${b.formula}`;
+        pillBg = '#7f1d1d';
+        pillBorder = '#f87171';
+        textCol = '#fee2e2';
+      } else if (b.rejectedByCity) {
+        formulaLabel = `🚫 ${b.formula} (no primo)`;
+        pillBg = '#7c2d12';
+        pillBorder = '#fb923c';
+        textCol = '#ffedd5';
+      } else if (b.deliversDirectlyToCity && b.outputIsPrime) {
+        formulaLabel = `🪙 ${b.formula} ★`;
         pillBg = '#064e3b';
         pillBorder = '#34d399';
         textCol = '#fef08a';
-      } else if (b.reachesCity && b.output > 0) {
-        formulaLabel = `⚡ ${b.formula}`;
+      } else if (b.outputIsPrime && b.output > 0) {
+        formulaLabel = `★ ${b.formula} (primo)`;
         pillBg = '#1e3a8a';
-        pillBorder = '#60a5fa';
-        textCol = '#ffffff';
+        pillBorder = '#fde047';
+        textCol = '#fef9c3';
       } else if (b.output > 0) {
-        formulaLabel = `⚠ ${b.formula}`;
-        pillBg = '#451a03';
-        pillBorder = '#f59e0b';
-        textCol = '#fde68a';
+        formulaLabel = `⚙ ${b.formula}`;
+        pillBg = '#1e293b';
+        pillBorder = '#94a3b8';
+        textCol = '#f1f5f9';
       }
 
       ctx.font = '800 12px "JetBrains Mono", monospace';
@@ -523,6 +525,7 @@
       ctx.fillStyle = textCol;
       ctx.fillText(formulaLabel, b.x, b.y - C.BUILDING_RADIUS - 17);
 
+      // Precio de compra hostil debajo
       const priceText = `💰 ${C.formatNumber(b.pricePaid)}`;
       ctx.font = '700 11px "JetBrains Mono", monospace';
       const pw = Math.max(44, ctx.measureText(priceText).width + 12);
@@ -534,7 +537,6 @@
     }
   }
 
-  // Dibuja TODOS los arrastres activos a la vez (J1 y J2 simultáneamente)
   function drawActiveDrags(ctx, state) {
     for (const drag of state.activeDrags.values()) {
       const pMeta = C.PLAYERS[drag.playerId] || C.PLAYERS[1];
@@ -557,7 +559,6 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Si apunta a un empalme de carretera, marcar el punto de conexión
         if (drag.hoverTarget && drag.hoverTarget.kind === 'road-snap') {
           const sp = drag.hoverTarget.point;
           ctx.beginPath();
@@ -576,7 +577,7 @@
         } else if (drag.hoverTarget && drag.hoverTarget.kind === 'road-snap') {
           label = `J${drag.playerId} · 🔀 Empalme · Coste: ${drag.cost}`;
         } else if (drag.hoverTarget && drag.hoverTarget.kind === 'city') {
-          label = `J${drag.playerId} · 🏙️ Ciudad · Coste: ${drag.cost}`;
+          label = `J${drag.playerId} · 🏙️ Vender Primos · Coste: ${drag.cost}`;
         }
 
         ctx.font = '800 13px "Chakra Petch", sans-serif';
