@@ -18,23 +18,20 @@
 (function (root) {
   'use strict';
 
-  const STORAGE_KEY = 'aula_movil_config_v1';
+  const STORAGE_KEY = 'aula_movil_config_v2';
 
   const DEFAULTS = {
     // Transporte activo por defecto:
-    // Si rellenas `firebaseDatabaseUrl`, el sistema usará 'firebase' automáticamente
-    // salvo que fuerces otro transporte explícitamente.
-    transporte: 'auto', // 'auto' | 'firebase' | 'ntfy' | 'ws' | 'local'
+    // Firebase Realtime Database (HTTPS GET/POST puro en puerto 443, independiente de la red).
+    transporte: 'firebase', // 'auto' | 'firebase' | 'ntfy' | 'ws' | 'local'
 
     // 1) FIREBASE REALTIME DATABASE (HTTPS puerto 443 — Recomendado para el aula)
-    // Ejemplo: 'https://mi-proyecto-default-rtdb.europe-west1.firebasedatabase.app'
-    firebaseDatabaseUrl: '',
+    firebaseDatabaseUrl: 'https://aula-juego-default-rtdb.europe-west1.firebasedatabase.app',
     // 'http' = solo peticiones HTTPS GET/POST puras (atraviesa cualquier proxy escolar)
     // 'sse'  = streaming EventSource con respaldo HTTP automático
     firebaseModo: 'http',
 
-    // 2) RELAY HTTPS SIN REGISTRO (puerto 443 — Cero configuración)
-    // Funciona sobre POST + SSE/HTTP estándar (sin WebRTC ni P2P).
+    // 2) RELAY HTTPS SIN REGISTRO (puerto 443 — Respaldo opcional)
     ntfyUrl: 'https://ntfy.sh',
     ntfyNamespace: 'juegos-aula-fj',
 
@@ -79,7 +76,7 @@
       ...(customOverrides && typeof customOverrides === 'object' ? customOverrides : {})
     };
 
-    merged.firebaseDatabaseUrl = limpiarFirebaseUrl(merged.firebaseDatabaseUrl);
+    merged.firebaseDatabaseUrl = limpiarFirebaseUrl(merged.firebaseDatabaseUrl) || DEFAULTS.firebaseDatabaseUrl;
     merged.firebaseModo = merged.firebaseModo === 'sse' ? 'sse' : 'http';
     merged.ntfyUrl = limpiarUrl(merged.ntfyUrl) || DEFAULTS.ntfyUrl;
     merged.wsUrl = limpiarUrl(merged.wsUrl);
