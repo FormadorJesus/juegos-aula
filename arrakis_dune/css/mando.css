@@ -1,0 +1,779 @@
+/* ============================================================================
+ * arrakis_dune/css/mando.css
+ * Interfaz móvil-first privada para Arrakis: Colonos de Dune (Sala Móvil).
+ * ============================================================================ */
+
+:root {
+  --bg: #100905;
+  --surface: #1b110a;
+  --card: #26180e;
+  --inset: #130b06;
+  --border: rgba(245, 158, 11, 0.28);
+  --border-strong: rgba(251, 191, 36, 0.52);
+  --spice: #f59e0b;
+  --spice-bright: #fde047;
+  --ibad: #0ea5e9;
+  --emerald: #10b981;
+  --danger: #ef4444;
+  --text: #fef3c7;
+  --text-soft: #d6c3a5;
+  --muted: #a68c6d;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  min-height: 100%;
+  background: radial-gradient(circle at 50% -10%, #341c0c 0%, var(--bg) 62%);
+  color: var(--text);
+  font-family: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  line-height: 1.38;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* CABECERA */
+.mando-header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: rgba(18, 10, 5, 0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1.5px solid var(--border-strong);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.player-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.player-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 2px solid var(--spice);
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.player-meta {
+  min-width: 0;
+}
+
+.player-name {
+  font-weight: 800;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+
+.room-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--emerald);
+  display: inline-block;
+}
+.dot.warn { background: var(--spice); }
+.dot.err { background: var(--danger); }
+
+.privacy-btn {
+  background: var(--card);
+  color: var(--text);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.privacy-btn.active {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: var(--spice-bright);
+  color: var(--spice-bright);
+}
+
+/* CONTENEDOR */
+.mando-main {
+  flex: 1;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 10px 10px 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* PANTALLA DE ACCESO */
+.join-card {
+  margin: auto 0;
+  background: linear-gradient(155deg, #27170c, #150c06);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 20px 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.join-brand {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.join-brand .badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 7px;
+}
+
+.join-brand h1 {
+  font-family: 'Cinzel', 'Chakra Petch', serif;
+  font-size: 1.25rem;
+  color: var(--spice-bright);
+}
+
+.join-brand p {
+  font-size: 0.84rem;
+  color: var(--text-soft);
+  margin-top: 4px;
+}
+
+.field {
+  margin-bottom: 12px;
+}
+
+.field label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-soft);
+  margin-bottom: 5px;
+}
+
+.input {
+  width: 100%;
+  background: var(--inset);
+  color: var(--text);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--spice-bright);
+}
+
+.input.code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  text-align: center;
+  font-size: 1.35rem;
+  color: var(--spice-bright);
+}
+
+.avatar-picker {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.avatar-opt {
+  background: var(--inset);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 0;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.avatar-opt.selected {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: var(--spice-bright);
+  transform: scale(1.06);
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #fde047;
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  color: #1c0d04;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #5c2706;
+}
+
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary.sky {
+  border-color: #7dd3fc;
+  background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+  color: #fff;
+  box-shadow: 0 3px 0 #082f49;
+}
+
+.btn-primary.danger {
+  border-color: #fca5a5;
+  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+  color: #fff;
+  box-shadow: 0 3px 0 #450a0a;
+}
+
+.btn-secondary {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--inset);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.status-banner {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+  text-align: center;
+}
+
+.status-banner.error {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+}
+
+/* ==================== VISTA DE JUEGO ARRAKIS ==================== */
+.dune-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.m-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 15px;
+  padding: 10px 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+
+.m-card.highlight {
+  border-color: var(--spice-bright);
+  background: linear-gradient(155deg, #331e0e, #201209);
+}
+
+.m-card.alert {
+  border-color: #f97316;
+  background: linear-gradient(155deg, #3b170b, #200d07);
+}
+
+.m-card.trade-in {
+  border-color: #38bdf8;
+  background: linear-gradient(155deg, #0f253a, #0a1726);
+}
+
+.m-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.m-head h2 {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--spice-bright);
+}
+
+.m-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+
+/* Cabecera de Casa y Turno */
+.turn-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.house-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.house-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+.house-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.house-vp {
+  font-size: 0.76rem;
+  color: var(--spice-bright);
+  font-weight: 700;
+}
+
+.turn-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.turn-badge.my-turn {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+
+.phase-note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 0.83rem;
+  color: var(--text);
+  border-left: 3px solid var(--spice);
+}
+
+/* Banner de construcción seleccionada para colocar en pizarra */
+.selected-build-banner {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1.5px solid var(--spice-bright);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.selected-build-banner strong {
+  color: var(--spice-bright);
+  font-size: 0.92rem;
+}
+
+.selected-build-banner p {
+  font-size: 0.8rem;
+  color: #fff;
+}
+
+/* Recursos privados */
+.res-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.res-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7px 2px 6px;
+  border-radius: 11px;
+  background: var(--res-bg, var(--inset));
+  border: 1.5px solid var(--res-border, var(--border));
+  text-align: center;
+}
+
+.res-card.empty {
+  opacity: 0.45;
+}
+
+.rc-emoji { font-size: 1.15rem; line-height: 1; }
+.rc-qty {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+  margin-top: 2px;
+}
+.rc-name {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--res-text, var(--text-soft));
+}
+.rc-ratio {
+  font-size: 0.58rem;
+  color: var(--spice-bright);
+}
+
+/* Botones de construcción */
+.build-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.build-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--inset);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.1s ease, border-color 0.12s ease;
+}
+
+.build-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.build-btn.selected {
+  border-color: var(--spice-bright);
+  background: rgba(245, 158, 11, 0.26);
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.25);
+}
+
+.build-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.bb-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.bb-cost {
+  font-size: 0.72rem;
+  color: var(--text-soft);
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+/* Cartas de Intriga privadas */
+.intriga-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.intriga-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--inset);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+}
+
+.intriga-row.playable {
+  border-color: var(--spice);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.intriga-row.vp-card {
+  border-color: rgba(253, 224, 71, 0.55);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.ir-copy strong {
+  display: block;
+  font-size: 0.84rem;
+  color: #fff;
+}
+
+.ir-copy span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-soft);
+  margin-top: 1px;
+}
+
+.ir-btn {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--spice-bright);
+  background: var(--spice);
+  color: #1c0d04;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ir-tag {
+  font-size: 0.7rem;
+  color: var(--spice-bright);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Comercio / Descarte / Steppers */
+.tabs-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--inset);
+  color: var(--text-soft);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  border-color: var(--spice-bright);
+  background: rgba(245, 158, 11, 0.22);
+  color: var(--spice-bright);
+}
+
+.stepper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--inset);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.82rem;
+}
+
+.stepper-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.step-val {
+  min-width: 20px;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  color: var(--spice-bright);
+}
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 2px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--inset);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pick-btn.selected {
+  border-color: var(--spice-bright);
+  background: rgba(245, 158, 11, 0.28);
+}
+
+.pick-btn:disabled {
+  opacity: 0.35;
+}
+
+.partner-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.partner-chip {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--inset);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.partner-chip.selected {
+  border-color: var(--spice-bright);
+  background: rgba(245, 158, 11, 0.24);
+}
+
+.notice-bar {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #e0f2fe;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.empty-note {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  padding: 8px 4px;
+}
+
+/* Pantalla de espera en lobby */
+.wait-box {
+  margin: auto 0;
+  text-align: center;
+  background: linear-gradient(155deg, #27170c, #150c06);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 28px 18px;
+}
+
+.wait-box .w-ico { font-size: 3rem; margin-bottom: 8px; }
+.wait-box h2 { font-size: 1.15rem; color: var(--spice-bright); margin-bottom: 6px; }
+.wait-box p { font-size: 0.88rem; color: var(--text-soft); }
+
+/* CORTINA DE PRIVACIDAD */
+.privacy-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: radial-gradient(circle at 50% 35%, #2b180c, #080402 75%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.privacy-shield .shield-icon { font-size: 3.8rem; }
+.privacy-shield h2 { font-size: 1.35rem; color: var(--spice-bright); }
+.privacy-shield p { color: var(--text-soft); max-width: 300px; font-size: 0.9rem; }

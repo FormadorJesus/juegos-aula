@@ -1363,6 +1363,333 @@ html, body {
   padding: 9px 18px;
 }
 
+/* ==================== SALA MÓVIL: LOBBY Y PRIVACIDAD EN PIZARRA ==================== */
+.meta-chip.sky {
+  background: rgba(14, 165, 233, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
+.sim-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--spice);
+  color: #1c0d04;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.lobby-screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px 28px;
+}
+
+.lobby-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lobby-settings-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: linear-gradient(145deg, #24160d, #160d07);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 11px 14px;
+}
+
+.lobby-setting-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.setting-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dune-select {
+  background: var(--bg-inset);
+  color: var(--spice-bright);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lobby-setting-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lobby-privacy-callout {
+  background: rgba(245, 158, 11, 0.11);
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 0.86rem;
+  color: var(--text-soft);
+  line-height: 1.4;
+}
+
+.lobby-privacy-callout strong {
+  color: var(--spice-bright);
+}
+
+.dune-lobby-mount {
+  border-radius: 18px;
+}
+
+/* Llamada de estado móvil dentro del panel derecho de la pizarra */
+.mobile-callout {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+  color: #e0f2fe;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+
+.mobile-callout.build-ready {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: var(--spice-bright);
+  color: var(--spice-bright);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.22);
+}
+
+.mobile-callout.storm {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #f87171;
+  color: #fecaca;
+}
+
+/* Recuento público de cartas por Casa (solo números + reveladas) */
+.public-hands-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pub-house-row {
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--bg-inset);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  border-left: 4px solid var(--hcol, #f59e0b);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pub-house-row.active {
+  border-color: var(--hcol, var(--spice-bright));
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.pub-house-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.pub-house-name {
+  font-weight: 800;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pub-counts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.cnt-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+
+.cnt-chip.dev {
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+}
+
+.pub-revealed-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.rev-chip {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: var(--spice-bright);
+}
+
+.rev-none {
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+/* Tabla compacta de costes públicos */
+.cost-ref-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.cost-ref-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: var(--bg-inset);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.72rem;
+}
+
+.cost-ref-item span {
+  color: var(--text-soft);
+  font-weight: 700;
+}
+
+.cost-ref-item strong {
+  color: var(--spice-bright);
+  font-size: 0.74rem;
+}
+
+/* Cajón desplegable de móviles simulados */
+.sim-drawer {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: min(460px, 62vh);
+  background: linear-gradient(180deg, #1f130b, #110a05);
+  border: 2px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  z-index: 90;
+  overflow: hidden;
+}
+
+.sim-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #27170c;
+  border-bottom: 1.5px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.sim-drawer-head strong {
+  color: var(--spice-bright);
+  font-size: 0.9rem;
+  display: block;
+}
+
+.sim-drawer-sub {
+  font-size: 0.76rem;
+  color: var(--text-soft);
+}
+
+.sim-drawer-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.sim-grid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.sim-frame {
+  flex: 0 0 310px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--border-strong);
+  background: #0b0603;
+}
+
+.sim-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  background: #24150b;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--spice-bright);
+}
+
+.sim-frame iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #100905;
+}
+
 /* Responsivo para pantallas estrechas o tablet vertical */
 @media (max-width: 960px) {
   .game-layout {
@@ -1378,3 +1705,4 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+

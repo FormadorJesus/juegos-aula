@@ -1,17 +1,17 @@
 {
   "titulo": "Arrakis: Colonos de Dune",
   "tipo": "especialista",
-  "especialidad": "Probabilidad 2d6 · Estrategia",
-  "curso": "1.º ESO – 2.º Bachillerato · Probabilidad y Gestión",
-  "participantes": "2–4 Casas (Humanos / IA)",
+  "especialidad": "Sala Móvil · Catán · 2d6",
+  "curso": "1.º ESO – 2.º Bachillerato · Probabilidad y Estrategia",
+  "participantes": "2–4 Móviles (con relleno IA)",
   "caracteristicas": [
+    "Sala Móvil (Cartas Privadas)",
     "Estilo Catán en Dune",
+    "Selección en Móvil → Pizarra",
     "Probabilidad 2d6 en Vivo",
-    "Shai-Hulud y Cartas de Intriga",
-    "Comercio y Puertos Cofradía",
-    "Pixel Art 16-bit Táctil"
+    "Shai-Hulud y Cartas de Intriga"
   ],
-  "descripcion": "Juego de estrategia estilo Colonizadores de Catán ambientado en Arrakis. Coloniza dunas de Especia, pozos de Agua, canteras de Plastiacero, sietches y cordilleras de Cristal, comercia con la Cofradía, evita a Shai-Hulud y domina la probabilidad de 2 dados.",
+  "descripcion": "Juego estilo Colonizadores de Catán ambientado en Dune con Sala Móvil: cada jugador consulta sus recursos y cartas de Intriga en privado en su móvil y elige qué construir para colocarlo en la pizarra digital.",
   "icono": "🏜️",
   "portada": "portada.js",
   "entrada": "index.html"

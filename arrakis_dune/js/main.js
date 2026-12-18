@@ -1,7 +1,13 @@
 /**
  * arrakis_dune/js/main.js
- * Controlador principal de interfaz, eventos táctiles/ratón, modales,
- * estadísticas 2d6 en vivo y bucle de turnos de IA para Arrakis: Colonos de Dune.
+ * ============================================================================
+ * CONTROLADOR DE PIZARRA DIGITAL (HOST) PARA ARRAKIS: COLONOS DE DUNE
+ * ============================================================================
+ * Integrado con `../sala_movil/sdk.js` (sin P2P, HTTPS 443 / Local).
+ * - Cada jugador ve sus recursos y cartas de Intriga en privado en su móvil.
+ * - La construcción se selecciona en el móvil y se coloca tocando la pizarra.
+ * - En la pizarra nunca se muestran las cartas ocultas, solo su cantidad y
+ *   las cartas de desarrollo ya reveladas.
  */
 (function (root) {
   'use strict';
@@ -13,62 +19,518 @@
   const canvas = document.getElementById('boardCanvas');
   const renderer = new root.DuneRenderer(canvas);
 
-  // Estado local de interfaz
+  // Estado de Sala Móvil y partida
+  let sala = null;
+  let gameStarted = false;
   let buildMode = null; // null | 'route' | 'sietch' | 'ciudadela'
   let aiTimer = null;
   let isRollingAnim = false;
   let victoryShown = false;
+  let simCount = 0;
 
-  // Configuración del modal de Nueva Partida
-  let setupModes = ['human', 'ai', 'ai', 'off']; // Atreides Humano, Harkonnen IA, Fremen IA, Corrino Inactivo
-  let setupTargetVP = 10;
+  // Oferta comercial activa entre jugadores humanos
+  // { id, fromId, targetId, offer, request }
+  let pendingTrade = null;
+  let tradeSeq = 0;
+  // Avisos breves por jugador móvil (se limpian en el siguiente cambio de turno)
+  let noticeByPlayer = new Map();
 
-  // Estado temporal de Comercio
-  let tradeTab = 'bank';
-  let bankGive = 'especia';
-  let bankGet = 'agua';
-  let p2pPartnerId = 1;
-  let p2pOffer = C.emptyHand();
-  let p2pRequest = C.emptyHand();
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
-  // Estado temporal de Descarte (7)
-  let discardSelection = C.emptyHand();
+  function findEnginePlayerByMobileId(mobileId) {
+    return engine.players.find((pl) => pl.mobileId && pl.mobileId === mobileId) || null;
+  }
 
-  // Estado temporal de elección de Intriga (Hallazgo / Monopolio)
-  let pendingIntrigaCard = null;
-  let intrigaPickList = [];
+  function clearNotice(pid) {
+    noticeByPlayer.delete(pid);
+  }
 
-  // ==================== INICIALIZACIÓN ====================
-  function startNewGameFromSetup() {
+  function setNotice(pid, text) {
+    noticeByPlayer.set(pid, text);
+  }
+
+  // ==================== GESTIÓN DE SALA MÓVIL ====================
+  async function crearSala(forzarTransporte) {
     clearTimeout(aiTimer);
     aiTimer = null;
+    gameStarted = false;
     buildMode = null;
+    pendingTrade = null;
     victoryShown = false;
+    noticeByPlayer.clear();
 
-    const playersCfg = [];
-    setupModes.forEach((mode, idx) => {
-      if (mode !== 'off') {
-        playersCfg.push({ houseIdx: idx, isAI: mode === 'ai' });
-      }
-    });
-    if (playersCfg.length < 2) {
-      playersCfg.push({ houseIdx: 0, isAI: false }, { houseIdx: 1, isAI: true });
+    if (sala) {
+      await sala.cerrar(true);
+      sala = null;
     }
 
-    engine.initGame({ players: playersCfg, targetVP: setupTargetVP });
-    hideAllModals();
+    // Limpiar móviles simulados de la sala anterior
+    document.getElementById('simGrid').innerHTML = '';
+    simCount = 0;
+    updateSimBadge();
+    document.getElementById('simDrawer').classList.add('hidden');
+
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('lobbyScreen').classList.remove('hidden');
+    document.getElementById('housesScoreboard').innerHTML = '';
+    document.getElementById('hudTurnBadge').classList.add('hidden');
+    document.getElementById('btnBackLobby').classList.add('hidden');
+
+    const fillTarget = Number(document.getElementById('selFillAI').value) || 0;
+    const minHumanos = fillTarget >= 2 ? 1 : 2;
+
+    const opts = {
+      juegoId: 'arrakis_dune',
+      tituloJuego: 'Arrakis: Colonos de Dune',
+      mandoUrl: './mando.html',
+      minJugadores: minHumanos,
+      maxJugadores: 4
+    };
+    if (forzarTransporte) opts.transporte = forzarTransporte;
+
+    sala = await root.AulaMovil.crearHost(opts);
+    document.getElementById('hudRoomBadge').textContent = `📱 SALA ${sala.codigoSala}`;
+    document.getElementById('hudTargetBadge').textContent = `Meta: ${document.getElementById('selTargetVP').value} PV`;
+
+    sala.montarLobby('#duneLobby', {
+      onEmpezar: (jugadores) => empezarPartidaDesdeLobby(jugadores),
+      onAbrirSimulador: (url) => abrirMovilSimulado(url)
+    });
+
+    sala.onAccion((jugador, accion) => manejarAccionMovil(jugador, accion));
+  }
+
+  function empezarPartidaDesdeLobby(jugadoresConectados) {
+    const targetVP = Number(document.getElementById('selTargetVP').value) || 10;
+    const fillTarget = Number(document.getElementById('selFillAI').value) || 0;
+
+    const humanos = jugadoresConectados.slice(0, 4);
+    const playersCfg = humanos.map((j, idx) => ({
+      houseIdx: idx,
+      isAI: false,
+      mobileId: j.id,
+      playerName: j.nombre,
+      avatar: j.avatar
+    }));
+
+    if (fillTarget > playersCfg.length) {
+      while (playersCfg.length < Math.min(4, fillTarget)) {
+        const idx = playersCfg.length;
+        playersCfg.push({
+          houseIdx: idx,
+          isAI: true
+        });
+      }
+    }
+
+    if (playersCfg.length < 2) {
+      alert('Se necesitan al menos 2 Casas (conecta otro móvil o activa el relleno con Casas IA).');
+      return;
+    }
+
+    if (sala) sala.bloquearSala(true);
+
+    buildMode = null;
+    pendingTrade = null;
+    victoryShown = false;
+    noticeByPlayer.clear();
+    gameStarted = true;
+
+    engine.initGame({ players: playersCfg, targetVP });
+
+    document.getElementById('lobbyScreen').classList.add('hidden');
+    document.getElementById('gameScreen').classList.remove('hidden');
+    document.getElementById('hudTurnBadge').classList.remove('hidden');
+    document.getElementById('btnBackLobby').classList.remove('hidden');
+    document.getElementById('modalVictory').classList.add('hidden');
+
+    renderer.resize();
     syncUI();
+    syncAllMobiles();
     scheduleAI();
   }
 
-  function hideAllModals() {
-    ['modalSetup', 'modalTrade', 'modalDiscard', 'modalSteal', 'modalIntrigaChoice', 'modalStats', 'modalGuide', 'modalVictory']
-      .forEach((id) => document.getElementById(id).classList.add('hidden'));
+  // ==================== SIMULADOR DE MÓVILES EN PANTALLA ====================
+  function updateSimBadge() {
+    const grid = document.getElementById('simGrid');
+    const count = grid.children.length;
+    const badge = document.getElementById('simCountBadge');
+    badge.textContent = String(count);
+    badge.classList.toggle('hidden', count === 0);
+  }
+
+  function abrirMovilSimulado(url) {
+    const targetUrl = url || (sala ? sala.urlMando : '');
+    if (!targetUrl) return;
+    simCount++;
+    const drawer = document.getElementById('simDrawer');
+    drawer.classList.remove('hidden');
+    const grid = document.getElementById('simGrid');
+    const box = document.createElement('div');
+    box.className = 'sim-frame';
+    box.innerHTML = `
+      <div class="sim-bar">
+        <span>📱 Móvil simulado #${simCount}</span>
+        <button type="button" class="hud-btn" style="padding:2px 8px;font-size:0.72rem;" data-rm-sim>Cerrar</button>
+      </div>
+      <iframe src="${esc(targetUrl)}" title="Móvil simulado ${simCount}"></iframe>
+    `;
+    box.querySelector('[data-rm-sim]').addEventListener('click', () => {
+      box.remove();
+      updateSimBadge();
+      if (grid.children.length === 0) drawer.classList.add('hidden');
+    });
+    grid.appendChild(box);
+    updateSimBadge();
+  }
+
+  // ==================== SINCRONIZACIÓN PRIVADA CON CADA MÓVIL ====================
+  function buildPrivateStateForPlayer(pl) {
+    const active = engine.currentPlayer();
+    const isMyTurn = active && active.id === pl.id && engine.phase !== 'GAME_OVER';
+    const pid = pl.id;
+
+    const myTradeRatios = {};
+    C.RESOURCE_IDS.forEach((rid) => {
+      myTradeRatios[rid] = engine.getTradeRatio(pid, rid);
+    });
+
+    const unplayedIntriga = pl.intrigaCards
+      .filter((c) => !c.played)
+      .map((c) => {
+        const def = C.INTRIGA_TYPES[c.type];
+        return {
+          uid: c.uid,
+          type: c.type,
+          title: c.title,
+          icon: def ? def.icon : '📜',
+          desc: def ? def.desc : '',
+          playable: engine.canPlayIntrigaCard(pid, c),
+          boughtThisTurn: c.boughtTurn === engine.turnNumber
+        };
+      });
+
+    const canMain = isMyTurn && engine.phase === 'MAIN';
+    const canBuild = {
+      route: canMain && C.canAfford(pl.resources, C.COSTS.route) && engine.getValidRouteEdges(pid, null).length > 0,
+      sietch: canMain && C.canAfford(pl.resources, C.COSTS.sietch) && engine.getValidSietchVertices(pid, false).length > 0,
+      ciudadela: canMain && C.canAfford(pl.resources, C.COSTS.ciudadela) && engine.getValidCiudadelaVertices(pid).length > 0,
+      intriga: canMain && engine.intrigaDeck.length > 0 && C.canAfford(pl.resources, C.COSTS.intriga)
+    };
+
+    const discReq = engine.getPendingDiscardFor(pid);
+
+    const stealCandidates = (isMyTurn && engine.phase === 'STEAL')
+      ? engine.stealCandidates.map((vid) => {
+        const v = engine.players[vid];
+        return { id: v.id, name: v.name, emblem: v.emblem, cards: C.totalCards(v.resources) };
+      })
+      : [];
+
+    const otherHouses = engine.players
+      .filter((o) => o.id !== pid)
+      .map((o) => ({
+        id: o.id,
+        name: o.name,
+        shortName: o.shortName,
+        emblem: o.emblem,
+        color: o.color,
+        isAI: o.isAI,
+        cardsCount: C.totalCards(o.resources)
+      }));
+
+    let incomingTrade = null;
+    let outgoingTrade = null;
+    if (pendingTrade) {
+      const fromP = engine.players[pendingTrade.fromId];
+      const targP = engine.players[pendingTrade.targetId];
+      if (pendingTrade.targetId === pid && fromP) {
+        incomingTrade = {
+          id: pendingTrade.id,
+          fromId: fromP.id,
+          fromName: fromP.name,
+          fromEmblem: fromP.emblem,
+          offer: { ...pendingTrade.offer },
+          request: { ...pendingTrade.request }
+        };
+      }
+      if (pendingTrade.fromId === pid && targP) {
+        outgoingTrade = {
+          id: pendingTrade.id,
+          targetId: targP.id,
+          targetName: targP.name
+        };
+      }
+    }
+
+    let victoryInfo = null;
+    if (engine.phase === 'GAME_OVER' && engine.winnerId !== null) {
+      const win = engine.players[engine.winnerId];
+      const ranking = engine.players
+        .slice()
+        .sort((a, b) => engine.getTotalVP(b.id) - engine.getTotalVP(a.id))
+        .map((x) => ({
+          id: x.id,
+          name: x.name,
+          emblem: x.emblem,
+          vp: engine.getTotalVP(x.id)
+        }));
+      victoryInfo = {
+        winnerId: win.id,
+        winnerName: win.name,
+        turnNumber: engine.turnNumber,
+        ranking
+      };
+    }
+
+    return {
+      tipo: 'dune_state',
+      myPlayerId: pid,
+      house: {
+        name: pl.houseName || pl.name,
+        shortName: pl.houseShort || pl.shortName,
+        playerName: pl.playerName || pl.shortName,
+        emblem: pl.emblem,
+        color: pl.color
+      },
+      isMyTurn,
+      phase: engine.phase,
+      turnNumber: engine.turnNumber,
+      targetVP: engine.targetVP,
+      dice: engine.dice.slice(),
+      freeRoutesLeft: engine.freeRoutesLeft,
+      activeHouseName: active ? active.name : '',
+      activeHouseShort: active ? active.shortName : '',
+      myVisibleVP: engine.getVisibleVP(pid),
+      mySecretVP: engine.getSecretVP(pid),
+      myTotalVP: engine.getTotalVP(pid),
+      myResources: { ...pl.resources },
+      myTradeRatios,
+      myIntrigaCards: unplayedIntriga,
+      myRevealedCount: engine.getRevealedIntrigaCards(pid).length,
+      selectedBuild: isMyTurn ? buildMode : null,
+      canBuild,
+      intrigaDeckLeft: engine.intrigaDeck.length,
+      myDiscardRequired: discReq ? discReq.count : 0,
+      stealCandidates,
+      otherHouses,
+      incomingTrade,
+      outgoingTrade,
+      tradeNotice: noticeByPlayer.get(pid) || '',
+      victoryInfo
+    };
+  }
+
+  function syncAllMobiles() {
+    if (!sala || !gameStarted) return;
+    engine.players.forEach((pl) => {
+      if (pl.isAI || !pl.mobileId) return;
+      const vista = buildPrivateStateForPlayer(pl);
+      sala.enviarVistaPrivada(pl.mobileId, vista).catch(() => {});
+    });
+  }
+
+  // ==================== ACCIONES RECIBIDAS DESDE LOS MÓVILES ====================
+  function manejarAccionMovil(jugador, accion) {
+    if (!gameStarted || !accion || !engine.board) return;
+    const pl = findEnginePlayerByMobileId(jugador.id);
+    if (!pl) return;
+    const pid = pl.id;
+    const act = accion.act;
+
+    // 1. Descarte simultáneo por Tormenta de Coriolis (puede hacerlo cualquier Casa afectada)
+    if (act === 'submit_discard') {
+      const res = engine.submitDiscard(pid, accion.discardMap || {});
+      if (res.ok) {
+        audio.playClick();
+        clearNotice(pid);
+        syncUI();
+        syncAllMobiles();
+        scheduleAI();
+      } else {
+        setNotice(pid, `⚠️ ${res.error}`);
+        syncAllMobiles();
+      }
+      return;
+    }
+
+    // 2. Respuesta a una oferta comercial de otra Casa
+    if (act === 'respond_trade') {
+      if (!pendingTrade || pendingTrade.id !== accion.tradeId || pendingTrade.targetId !== pid) return;
+      const fromP = engine.players[pendingTrade.fromId];
+      if (accion.accept) {
+        const res = engine.tradeWithPlayer(pid, pendingTrade.offer, pendingTrade.request);
+        if (res.ok) {
+          audio.playTrade();
+          setNotice(fromP.id, `✅ ${pl.shortName} aceptó el pacto comercial.`);
+          setNotice(pid, `✅ Pacto cerrado con ${fromP.shortName}.`);
+        } else {
+          setNotice(fromP.id, `⚠️ Pacto fallido: ${res.error}`);
+          setNotice(pid, `⚠️ ${res.error}`);
+        }
+      } else {
+        setNotice(fromP.id, `❌ ${pl.shortName} rechazó tu oferta.`);
+        setNotice(pid, 'Oferta rechazada.');
+      }
+      pendingTrade = null;
+      syncUI();
+      syncAllMobiles();
+      return;
+    }
+
+    // El resto de acciones requieren que sea el turno de esta Casa
+    if (engine.currentPlayerIndex !== pid) return;
+    clearNotice(pid);
+
+    if (act === 'roll_dice') {
+      triggerDiceRoll();
+      return;
+    }
+
+    if (act === 'select_build') {
+      if (engine.phase !== 'MAIN') return;
+      const mode = accion.mode || null;
+      if (mode === null) {
+        buildMode = null;
+      } else if (mode === 'route' && C.canAfford(pl.resources, C.COSTS.route) && engine.getValidRouteEdges(pid, null).length > 0) {
+        buildMode = 'route';
+      } else if (mode === 'sietch' && C.canAfford(pl.resources, C.COSTS.sietch) && engine.getValidSietchVertices(pid, false).length > 0) {
+        buildMode = 'sietch';
+      } else if (mode === 'ciudadela' && C.canAfford(pl.resources, C.COSTS.ciudadela) && engine.getValidCiudadelaVertices(pid).length > 0) {
+        buildMode = 'ciudadela';
+      } else {
+        setNotice(pid, '⚠️ No tienes recursos o emplazamientos válidos para esa construcción.');
+      }
+      audio.playClick();
+      syncUI();
+      syncAllMobiles();
+      return;
+    }
+
+    if (act === 'buy_intriga') {
+      buildMode = null;
+      const res = engine.buyIntriga();
+      if (res.ok) {
+        audio.playIntriga();
+        const def = C.INTRIGA_TYPES[res.card.type];
+        setNotice(pid, `📜 Recibiste en secreto: ${def ? def.icon : ''} ${res.card.title}`);
+        syncUI();
+        syncAllMobiles();
+      } else {
+        setNotice(pid, `⚠️ ${res.error}`);
+        syncAllMobiles();
+      }
+      return;
+    }
+
+    if (act === 'play_intriga') {
+      buildMode = null;
+      const res = engine.playIntriga(Number(accion.uid), accion.payload || {});
+      if (res.ok) {
+        audio.playIntriga();
+        syncUI();
+        syncAllMobiles();
+      } else {
+        setNotice(pid, `⚠️ ${res.error}`);
+        syncAllMobiles();
+      }
+      return;
+    }
+
+    if (act === 'bank_trade') {
+      const res = engine.tradeWithBank(accion.giveRes, accion.getRes);
+      if (res.ok) {
+        audio.playTrade();
+        setNotice(pid, '✅ Intercambio con la Cofradía completado.');
+        syncUI();
+        syncAllMobiles();
+      } else {
+        setNotice(pid, `⚠️ ${res.error}`);
+        syncAllMobiles();
+      }
+      return;
+    }
+
+    if (act === 'propose_trade') {
+      if (engine.phase !== 'MAIN') return;
+      const target = engine.players[Number(accion.targetId)];
+      if (!target || target.id === pid) return;
+
+      if (target.isAI) {
+        const verdict = root.DuneAI.evaluateHumanTrade(engine, target.id, accion.offer || {}, accion.request || {});
+        if (!verdict.accept) {
+          setNotice(pid, `❌ ${target.shortName}: "${verdict.reason}"`);
+          syncAllMobiles();
+          return;
+        }
+        const res = engine.tradeWithPlayer(target.id, accion.offer || {}, accion.request || {});
+        if (res.ok) {
+          audio.playTrade();
+          setNotice(pid, `✅ ${target.shortName} aceptó el pacto.`);
+        } else {
+          setNotice(pid, `⚠️ ${res.error}`);
+        }
+        syncUI();
+        syncAllMobiles();
+      } else {
+        tradeSeq++;
+        pendingTrade = {
+          id: `tr_${tradeSeq}`,
+          fromId: pid,
+          targetId: target.id,
+          offer: accion.offer || C.emptyHand(),
+          request: accion.request || C.emptyHand()
+        };
+        audio.playClick();
+        syncUI();
+        syncAllMobiles();
+      }
+      return;
+    }
+
+    if (act === 'cancel_trade') {
+      pendingTrade = null;
+      syncUI();
+      syncAllMobiles();
+      return;
+    }
+
+    if (act === 'steal_from') {
+      const res = engine.stealFrom(Number(accion.victimId));
+      if (res.ok) {
+        audio.playTrade();
+        document.getElementById('modalSteal').classList.add('hidden');
+        syncUI();
+        syncAllMobiles();
+      }
+      return;
+    }
+
+    if (act === 'end_turn') {
+      buildMode = null;
+      pendingTrade = null;
+      noticeByPlayer.clear();
+      const res = engine.endTurn();
+      if (res.ok) {
+        audio.playClick();
+        syncUI();
+        syncAllMobiles();
+        scheduleAI();
+      }
+    }
   }
 
   // ==================== OBJETIVOS INTERACTIVOS DEL TABLERO ====================
   function getInteractiveTargets() {
-    if (!engine.board || engine.phase === 'GAME_OVER') return { vertices: [], edges: [], hexes: [] };
+    if (!gameStarted || !engine.board || engine.phase === 'GAME_OVER') {
+      return { vertices: [], edges: [], hexes: [] };
+    }
     const p = engine.currentPlayer();
     if (!p || p.isAI) return { vertices: [], edges: [], hexes: [] };
     const pid = p.id;
@@ -93,9 +555,29 @@
     return { vertices: [], edges: [], hexes: [] };
   }
 
-  // ==================== SINCRONIZACIÓN COMPLETA DEL HUD Y PANEL ====================
+  // ==================== SINCRONIZACIÓN DE LA PIZARRA (100 % PRIVADA) ====================
+  function summarizeRevealedCards(pl) {
+    const rev = engine.getRevealedIntrigaCards(pl.id);
+    if (rev.length === 0) return '<span class="rev-none">Sin cartas reveladas</span>';
+    const counts = {};
+    rev.forEach((c) => {
+      counts[c.type] = (counts[c.type] || 0) + 1;
+    });
+    const labels = {
+      fedaykin: '⚔️ Fedaykin',
+      rutas: '🛤️ Rutas',
+      hallazgo: '✨ Hallazgo',
+      monopolio: '⚖️ Monopolio',
+      vp: '👑 Legado +1'
+    };
+    return Object.keys(counts).map((t) => {
+      const q = counts[t];
+      return `<span class="rev-chip">${labels[t] || t}${q > 1 ? ` ×${q}` : ''}</span>`;
+    }).join('');
+  }
+
   function syncUI() {
-    if (!engine.board || engine.players.length === 0) return;
+    if (!gameStarted || !engine.board || engine.players.length === 0) return;
 
     const p = engine.currentPlayer();
     const isHumanTurn = !p.isAI;
@@ -104,14 +586,13 @@
     document.getElementById('hudTurnBadge').textContent = `Turno ${engine.turnNumber}`;
     document.getElementById('hudTargetBadge').textContent = `Meta: ${engine.targetVP} PV`;
 
-    // Marcadores de Casas
+    // Marcadores de Casas: SOLO PV visibles (total al terminar), Nº de recursos y Nº de desarrollo ocultas
     const sb = document.getElementById('housesScoreboard');
     sb.innerHTML = engine.players.map((pl) => {
       const active = pl.id === engine.currentPlayerIndex && engine.phase !== 'GAME_OVER';
-      const vpShow = (!pl.isAI && active) || engine.phase === 'GAME_OVER'
-        ? engine.getTotalVP(pl.id)
-        : engine.getVisibleVP(pl.id);
-      const cards = C.totalCards(pl.resources);
+      const vpShow = engine.phase === 'GAME_OVER' ? engine.getTotalVP(pl.id) : engine.getVisibleVP(pl.id);
+      const resCount = C.totalCards(pl.resources);
+      const devHidden = engine.getHiddenIntrigaCount(pl.id);
       const trophies = [];
       if (engine.longestRoadOwner === pl.id) trophies.push('<span title="Ruta Imperial más Larga (+2 PV)">🛤️</span>');
       if (engine.largestArmyOwner === pl.id) trophies.push('<span title="Ejército Fedaykin (+2 PV)">⚔️</span>');
@@ -120,13 +601,13 @@
           <div class="hp-emblem">${pl.emblem}</div>
           <div class="hp-info">
             <div class="hp-name">
-              ${pl.shortName}
+              ${esc(pl.shortName)}
               ${pl.isAI ? '<span class="hp-ai-tag">IA</span>' : ''}
             </div>
             <div class="hp-stats">
               <span class="hp-vp">${vpShow} PV</span>
-              <span>🃏${cards}</span>
-              <span>🛤️${pl.longestRoadLen}</span>
+              <span title="Cartas de recurso (ocultas en su móvil)">🃏${resCount}</span>
+              <span title="Cartas de desarrollo ocultas en su móvil">📜${devHidden}</span>
               <span class="hp-trophies">${trophies.join('')}</span>
             </div>
           </div>
@@ -141,40 +622,39 @@
 
     let phaseLabel = '';
     if (engine.phase === 'SETUP_SIETCH') {
-      const roundTxt = engine.setupStep < engine.players.length ? '1.er Sietch' : '2.º Sietch (da recursos iniciales)';
-      phaseLabel = `${p.emblem} ${p.name}: Toca un nodo brillante para fundar tu ${roundTxt}`;
+      const roundTxt = engine.setupStep < engine.players.length ? '1.er Sietch' : '2.º Sietch';
+      phaseLabel = `${p.emblem} ${p.name}: Toca un nodo brillante en la pizarra para fundar tu ${roundTxt}`;
     } else if (engine.phase === 'SETUP_ROUTE') {
-      phaseLabel = `${p.emblem} ${p.name}: Toca una arista adyacente para abrir tu Ruta inicial`;
+      phaseLabel = `${p.emblem} ${p.name}: Toca una arista adyacente en la pizarra para abrir tu Ruta inicial`;
     } else if (engine.phase === 'PRE_ROLL') {
       phaseLabel = p.isAI
         ? `${p.emblem} ${p.name} (IA) se prepara para lanzar los dados...`
-        : `${p.emblem} ${p.name}: Lanza los 2 dados de Arrakis (o juega un Fedaykin)`;
+        : `${p.emblem} ${p.name}: Lanza los 2 dados (desde tu móvil o la pizarra)`;
     } else if (engine.phase === 'DISCARD') {
-      const req = engine.pendingDiscards[0];
-      const dp = req ? engine.players[req.playerId] : p;
-      phaseLabel = `🌪️ ¡Tormenta de Coriolis (7)! ${dp.name} debe descartar ${req ? req.count : 0} cartas`;
+      const names = engine.pendingDiscards.map((d) => `${engine.players[d.playerId].shortName} (${d.count})`).join(', ');
+      phaseLabel = `🌪️ ¡Tormenta de Coriolis (7)! Descartando en privado desde el móvil: ${names}`;
     } else if (engine.phase === 'MOVE_WORM') {
       phaseLabel = p.isAI
         ? `🪱 ${p.name} (IA) dirige a Shai-Hulud...`
-        : `🪱 ${p.name}: Toca otro hexágono para invocar a Shai-Hulud y bloquear su producción`;
+        : `🪱 ${p.name}: Toca otro hexágono en la pizarra para invocar a Shai-Hulud`;
     } else if (engine.phase === 'STEAL') {
-      phaseLabel = `🗡️ ${p.name}: Elige a qué Casa rival asaltar`;
+      phaseLabel = `🗡️ ${p.name}: Elige en tu móvil o en la pizarra a qué Casa rival asaltar`;
     } else if (engine.phase === 'ROAD_BUILDING') {
-      phaseLabel = `🛤️ Rutas del Desierto: coloca ${engine.freeRoutesLeft} ruta(s) gratis en el tablero`;
+      phaseLabel = `🛤️ Rutas del Desierto: ${p.shortName} coloca ${engine.freeRoutesLeft} ruta(s) gratis en la pizarra`;
     } else if (engine.phase === 'MAIN') {
-      if (buildMode === 'route') phaseLabel = '🛤️ Toca una arista iluminada para construir una Ruta de Caravana';
-      else if (buildMode === 'sietch') phaseLabel = '⛺ Toca un nodo iluminado para fundar un Sietch (+1 PV)';
-      else if (buildMode === 'ciudadela') phaseLabel = '🏰 Toca uno de tus Sietches para elevarlo a Ciudadela (+2 PV, ×2)';
+      if (buildMode === 'route') phaseLabel = `🏗️ ${p.shortName} eligió RUTA en su móvil — toca una arista iluminada en la pizarra`;
+      else if (buildMode === 'sietch') phaseLabel = `🏗️ ${p.shortName} eligió SIETCH en su móvil — toca un nodo iluminado en la pizarra`;
+      else if (buildMode === 'ciudadela') phaseLabel = `🏗️ ${p.shortName} eligió CIUDADELA en su móvil — toca uno de sus Sietches en la pizarra`;
       else phaseLabel = p.isAI
-        ? `${p.emblem} ${p.name} (IA) está planificando su estrategia...`
-        : `${p.emblem} ${p.name}: Construye, comercia, juega Intrigas o termina tu turno`;
+        ? `${p.emblem} ${p.name} (IA) está ejecutando su turno...`
+        : `📱 Turno de ${p.name}: elige construcción, Intriga o comercio en su móvil`;
     } else if (engine.phase === 'GAME_OVER') {
       const win = engine.players[engine.winnerId];
-      phaseLabel = `👑 ¡${win.name} ha conquistado Arrakis con ${engine.getTotalVP(win.id)} PV!`;
+      phaseLabel = `👑 ¡${win.name} conquista Arrakis con ${engine.getTotalVP(win.id)} PV!`;
     }
     banner.textContent = phaseLabel;
 
-    // 3. Tarjeta de Casa Activa y Dados
+    // 3. Tarjeta de Casa Activa, Callout Móvil y Dados 2d6
     const emblemEl = document.getElementById('activeEmblem');
     emblemEl.textContent = p.emblem;
     emblemEl.style.background = p.color;
@@ -190,6 +670,31 @@
     sumEl.textContent = sum;
     sumEl.classList.toggle('hot', sum === 6 || sum === 7 || sum === 8);
 
+    const callout = document.getElementById('mobileActionCallout');
+    callout.className = 'mobile-callout';
+    if (engine.phase === 'DISCARD') {
+      callout.classList.add('storm');
+      callout.textContent = '🌪️ Descarte privado activo en los móviles con >7 cartas.';
+    } else if (buildMode) {
+      callout.classList.add('build-ready');
+      const bLabel = buildMode === 'route' ? '🛤️ Ruta' : (buildMode === 'sietch' ? '⛺ Sietch' : '🏰 Ciudadela');
+      callout.textContent = `✨ Seleccionado en el móvil: ${bLabel}. Toca en la pizarra dónde colocarlo.`;
+    } else if (pendingTrade) {
+      const f = engine.players[pendingTrade.fromId];
+      const t = engine.players[pendingTrade.targetId];
+      callout.textContent = `🤝 ${f.shortName} envió un pacto privado al móvil de ${t.shortName}...`;
+    } else if (p.isAI) {
+      callout.textContent = `🤖 Turno automático de ${p.name}...`;
+    } else if (engine.phase === 'MAIN') {
+      callout.textContent = `📱 ${p.shortName} consulta sus cartas y selecciona construcciones desde su móvil.`;
+    } else if (engine.phase === 'SETUP_SIETCH' || engine.phase === 'SETUP_ROUTE') {
+      callout.textContent = `👆 Toca directamente en el tablero de la pizarra para desplegar.`;
+    } else if (engine.phase === 'MOVE_WORM') {
+      callout.textContent = `🪱 Toca en la pizarra el nuevo hexágono de Shai-Hulud.`;
+    } else {
+      callout.textContent = `📱 ${p.shortName} puede lanzar los dados desde su móvil o desde la pizarra.`;
+    }
+
     const btnRoll = document.getElementById('btnRollDice');
     const btnEnd = document.getElementById('btnEndTurn');
     const canRoll = isHumanTurn && engine.phase === 'PRE_ROLL' && !isRollingAnim;
@@ -199,89 +704,41 @@
     btnRoll.disabled = !canRoll;
     btnEnd.disabled = !canEnd;
 
-    // 4. Recursos de la Casa Activa (o de la primera Casa humana si es turno de IA)
-    const displayPlayer = !p.isAI ? p : (engine.players.find((pl) => !pl.isAI) || p);
-    const totalHand = C.totalCards(displayPlayer.resources);
-    document.getElementById('handCountBadge').textContent = `${displayPlayer.shortName}: ${totalHand} cartas`;
-
-    const resGrid = document.getElementById('resourcesGrid');
-    resGrid.innerHTML = C.RESOURCE_IDS.map((rid) => {
-      const r = C.RESOURCES[rid];
-      const qty = displayPlayer.resources[rid];
-      const ratio = engine.getTradeRatio(displayPlayer.id, rid);
+    // 4. Recuento Público de Cartas por Casa (CERO CARTAS OCULTAS REVELADAS)
+    document.getElementById('deckCountBadge').textContent = `${engine.intrigaDeck.length} en mazo`;
+    const pubList = document.getElementById('publicHandsList');
+    pubList.innerHTML = engine.players.map((pl) => {
+      const active = pl.id === engine.currentPlayerIndex && engine.phase !== 'GAME_OVER';
+      const resCount = C.totalCards(pl.resources);
+      const devHidden = engine.getHiddenIntrigaCount(pl.id);
       return `
-        <div class="res-tile" style="--res-bg:${r.bg}; --res-border:${r.border}; --res-text:${r.text}" title="${r.fullName} (equivale a ${r.catanRef}) · Comercio Cofradía ${ratio}:1">
-          <span class="res-emoji">${r.emoji}</span>
-          <span class="res-count">${qty}</span>
-          <span class="res-label">${r.short}</span>
-          <span class="res-ratio">${ratio}:1</span>
+        <div class="pub-house-row ${active ? 'active' : ''}" style="--hcol:${pl.color}">
+          <div class="pub-house-top">
+            <div class="pub-house-name">${pl.emblem} ${esc(pl.name)}</div>
+            <div class="pub-counts">
+              <span class="cnt-chip" title="Total de cartas de recurso">🃏 ${resCount}</span>
+              <span class="cnt-chip dev" title="Cartas de desarrollo ocultas">📜 ${devHidden} oculta${devHidden === 1 ? '' : 's'}</span>
+            </div>
+          </div>
+          <div class="pub-revealed-row">
+            ${summarizeRevealedCards(pl)}
+          </div>
         </div>
       `;
     }).join('');
 
-    // 5. Botones de Construcción y Comercio
-    document.getElementById('deckCountBadge').textContent = `${engine.intrigaDeck.length} Intrigas`;
+    // 5. Crónica de Arrakis
+    const logEl = document.getElementById('eventLog');
+    logEl.innerHTML = engine.logs.slice(0, 24).map((it) => `<div class="log-entry">${esc(it.text)}</div>`).join('');
 
-    const canMain = isHumanTurn && engine.phase === 'MAIN';
-    const btnRoute = document.getElementById('btnBuildRoute');
-    const btnSietch = document.getElementById('btnBuildSietch');
-    const btnCit = document.getElementById('btnBuildCiudadela');
-    const btnIntriga = document.getElementById('btnBuyIntriga');
-    const btnTrade = document.getElementById('btnOpenTrade');
-
-    btnRoute.disabled = !canMain || !C.canAfford(p.resources, C.COSTS.route) || engine.getValidRouteEdges(p.id, null).length === 0;
-    btnSietch.disabled = !canMain || !C.canAfford(p.resources, C.COSTS.sietch) || engine.getValidSietchVertices(p.id, false).length === 0;
-    btnCit.disabled = !canMain || !C.canAfford(p.resources, C.COSTS.ciudadela) || engine.getValidCiudadelaVertices(p.id).length === 0;
-    btnIntriga.disabled = !canMain || engine.intrigaDeck.length === 0 || !C.canAfford(p.resources, C.COSTS.intriga);
-    btnTrade.disabled = !canMain || C.totalCards(p.resources) === 0;
-
-    btnRoute.classList.toggle('selected', buildMode === 'route');
-    btnSietch.classList.toggle('selected', buildMode === 'sietch');
-    btnCit.classList.toggle('selected', buildMode === 'ciudadela');
-
-    // 6. Cartas de Intriga de la Casa visible
-    const activeCards = displayPlayer.intrigaCards.filter((c) => !c.played);
-    document.getElementById('intrigaHint').textContent = `${activeCards.length} en mano`;
-    const listEl = document.getElementById('intrigaList');
-
-    if (activeCards.length === 0) {
-      listEl.innerHTML = '<div class="empty-note">Sin cartas de Intriga Bene Gesserit.</div>';
+    // 6. Modales de respaldo (robo de Shai-Hulud y victoria)
+    if (engine.phase === 'STEAL' && isHumanTurn) {
+      openStealModal();
     } else {
-      listEl.innerHTML = activeCards.map((c) => {
-        const def = C.INTRIGA_TYPES[c.type];
-        const playable = !p.isAI && displayPlayer.id === p.id && engine.canPlayIntrigaCard(p.id, c);
-        let rightHtml = '';
-        if (c.type === 'vp') {
-          rightHtml = '<span class="intriga-tag">+1 PV</span>';
-        } else if (playable) {
-          rightHtml = `<button type="button" class="intriga-play-btn" data-card-uid="${c.uid}">Jugar</button>`;
-        } else if (c.boughtTurn === engine.turnNumber) {
-          rightHtml = '<span class="intriga-tag">Próx. turno</span>';
-        } else {
-          rightHtml = '<span class="intriga-tag">En espera</span>';
-        }
-        return `
-          <div class="intriga-item ${playable ? 'playable' : ''}" title="${def.desc}">
-            <span>${def.icon} <strong>${c.title}</strong></span>
-            ${rightHtml}
-          </div>
-        `;
-      }).join('');
+      document.getElementById('modalSteal').classList.add('hidden');
     }
 
-    // 7. Crónica de Arrakis
-    const logEl = document.getElementById('eventLog');
-    logEl.innerHTML = engine.logs.slice(0, 24).map((it) => `<div class="log-entry">${it.text}</div>`).join('');
-
-    // 8. Modales automáticos según fase humana
-    if (engine.phase === 'DISCARD' && engine.pendingDiscards.length > 0) {
-      const req = engine.pendingDiscards[0];
-      if (!engine.players[req.playerId].isAI) {
-        openDiscardModal(req);
-      }
-    } else if (engine.phase === 'STEAL' && isHumanTurn) {
-      openStealModal();
-    } else if (engine.phase === 'GAME_OVER' && !victoryShown) {
+    if (engine.phase === 'GAME_OVER' && !victoryShown) {
       victoryShown = true;
       audio.playVictory();
       openVictoryModal();
@@ -293,11 +750,11 @@
       case 'SETUP_SIETCH': return 'Fundar Sietch inicial';
       case 'SETUP_ROUTE': return 'Abrir Ruta inicial';
       case 'PRE_ROLL': return 'Esperando tirada 2d6';
-      case 'DISCARD': return 'Tormenta: Descarte';
+      case 'DISCARD': return 'Tormenta: Descarte en móvil';
       case 'MOVE_WORM': return 'Mover a Shai-Hulud';
       case 'STEAL': return 'Elegir rival a asaltar';
       case 'ROAD_BUILDING': return 'Rutas del Desierto';
-      case 'MAIN': return 'Construcción y Comercio';
+      case 'MAIN': return 'Construcción (Móvil → Pizarra)';
       case 'GAME_OVER': return 'Fin de la Campaña';
       default: return '';
     }
@@ -337,6 +794,7 @@
           }
         }
         syncUI();
+        syncAllMobiles();
         scheduleAI();
       }
     }, 45);
@@ -345,13 +803,10 @@
   // ==================== BUCLE DE TURNOS DE IA ====================
   function scheduleAI() {
     clearTimeout(aiTimer);
-    if (engine.phase === 'GAME_OVER') return;
-    // No ejecutar IA mientras el modal de Setup está abierto
-    if (!document.getElementById('modalSetup').classList.contains('hidden')) return;
+    if (!gameStarted || engine.phase === 'GAME_OVER') return;
 
     const needsAIDiscard = engine.phase === 'DISCARD' &&
-      engine.pendingDiscards.length > 0 &&
-      engine.players[engine.pendingDiscards[0].playerId].isAI;
+      engine.pendingDiscards.some((d) => engine.players[d.playerId] && engine.players[d.playerId].isAI);
 
     const p = engine.currentPlayer();
     if (!needsAIDiscard && (!p || !p.isAI)) return;
@@ -376,14 +831,16 @@
         audio.playIntriga();
       }
       syncUI();
+      syncAllMobiles();
       if (action !== 'wait_human' && action !== 'done') {
         scheduleAI();
       }
-    }, 460);
+    }, 520);
   }
 
-  // ==================== INTERACCIÓN CON EL TABLERO CANVAS ====================
+  // ==================== COLOCACIÓN TÁCTIL EN LA PIZARRA DIGITAL ====================
   canvas.addEventListener('pointermove', (ev) => {
+    if (!gameStarted) return;
     const interactive = getInteractiveTargets();
     const hit = renderer.hitTest(ev.clientX, ev.clientY, engine.board, interactive);
     renderer.hoverTarget = hit;
@@ -396,9 +853,13 @@
   });
 
   canvas.addEventListener('pointerdown', (ev) => {
+    if (!gameStarted) return;
     const interactive = getInteractiveTargets();
     const hit = renderer.hitTest(ev.clientX, ev.clientY, engine.board, interactive);
     if (!hit) return;
+
+    const pid = engine.currentPlayerIndex;
+    let changed = false;
 
     if (hit.kind === 'vertex') {
       if (engine.phase === 'SETUP_SIETCH') {
@@ -408,22 +869,23 @@
           if (engine.lastProductionEvents.length > 0) {
             renderer.triggerProductionPopups(engine.board, engine.lastProductionEvents, null);
           }
-          syncUI();
-          scheduleAI();
+          changed = true;
         }
       } else if (engine.phase === 'MAIN' && buildMode === 'sietch') {
         const res = engine.buildSietch(hit.id);
         if (res.ok) {
           audio.playBuild();
           buildMode = null;
-          syncUI();
+          setNotice(pid, '⛺ ¡Sietch construido en la pizarra (+1 PV)!');
+          changed = true;
         }
       } else if (engine.phase === 'MAIN' && buildMode === 'ciudadela') {
         const res = engine.buildCiudadela(hit.id);
         if (res.ok) {
           audio.playBuild();
           buildMode = null;
-          syncUI();
+          setNotice(pid, '🏰 ¡Ciudadela fortificada en la pizarra (+2 PV, ×2)!');
+          changed = true;
         }
       }
     } else if (hit.kind === 'edge') {
@@ -431,36 +893,46 @@
         const res = engine.placeSetupRoute(hit.id);
         if (res.ok) {
           audio.playBuild();
-          syncUI();
-          scheduleAI();
+          changed = true;
         }
       } else if (engine.phase === 'ROAD_BUILDING' || (engine.phase === 'MAIN' && buildMode === 'route')) {
         const res = engine.buildRoute(hit.id);
         if (res.ok) {
           audio.playBuild();
-          if (engine.phase === 'MAIN') buildMode = null;
-          syncUI();
+          if (engine.phase === 'MAIN') {
+            buildMode = null;
+            setNotice(pid, '🛤️ ¡Ruta de Caravana colocada en la pizarra!');
+          }
+          changed = true;
         }
       }
     } else if (hit.kind === 'hex' && engine.phase === 'MOVE_WORM') {
       const res = engine.moveWorm(hit.id);
       if (res.ok) {
         audio.playWorm();
-        syncUI();
-        scheduleAI();
+        changed = true;
       }
+    }
+
+    if (changed) {
+      syncUI();
+      syncAllMobiles();
+      scheduleAI();
     }
   });
 
-  // ==================== BOTONES DEL PANEL DERECHO ====================
+  // ==================== CONTROLES DE LA PIZARRA ====================
   document.getElementById('btnRollDice').addEventListener('click', triggerDiceRoll);
 
   document.getElementById('btnEndTurn').addEventListener('click', () => {
     buildMode = null;
+    pendingTrade = null;
+    noticeByPlayer.clear();
     const res = engine.endTurn();
     if (res.ok) {
       audio.playClick();
       syncUI();
+      syncAllMobiles();
       scheduleAI();
     }
   });
@@ -469,380 +941,19 @@
     buildMode = null;
     audio.playClick();
     syncUI();
+    syncAllMobiles();
   });
 
-  ['btnBuildRoute', 'btnBuildSietch', 'btnBuildCiudadela'].forEach((id) => {
-    const btn = document.getElementById(id);
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.mode;
-      buildMode = buildMode === mode ? null : mode;
-      audio.playClick();
-      syncUI();
-    });
-  });
-
-  document.getElementById('btnBuyIntriga').addEventListener('click', () => {
-    buildMode = null;
-    const res = engine.buyIntriga();
-    if (res.ok) {
-      audio.playIntriga();
-      syncUI();
-    }
-  });
-
-  // Jugar cartas de Intriga desde la lista
-  document.getElementById('intrigaList').addEventListener('click', (ev) => {
-    const btn = ev.target.closest('.intriga-play-btn');
-    if (!btn) return;
-    const uid = Number(btn.dataset.cardUid);
-    const p = engine.currentPlayer();
-    const card = p.intrigaCards.find((c) => c.uid === uid);
-    if (!card) return;
-
-    buildMode = null;
-    if (card.type === 'fedaykin' || card.type === 'rutas') {
-      const res = engine.playIntriga(uid);
-      if (res.ok) {
-        audio.playIntriga();
-        syncUI();
-      }
-    } else if (card.type === 'hallazgo' || card.type === 'monopolio') {
-      openIntrigaChoiceModal(card);
-    }
-  });
-
-  // ==================== MODAL: ELECCIÓN DE INTRIGA ====================
-  function openIntrigaChoiceModal(card) {
-    pendingIntrigaCard = card;
-    intrigaPickList = [];
-    const title = document.getElementById('intrigaChoiceTitle');
-    const desc = document.getElementById('intrigaChoiceDesc');
-    if (card.type === 'hallazgo') {
-      title.textContent = '✨ HALLAZGO DE ESPECIA';
-      desc.textContent = 'Selecciona 2 recursos cualesquiera para tomarlos de la reserva (puedes repetir el mismo recurso).';
-    } else {
-      title.textContent = '⚖️ MONOPOLIO CHOAM';
-      desc.textContent = 'Elige 1 recurso: todas las demás Casas te entregarán todas las cartas que posean de ese recurso.';
-    }
-    renderIntrigaChoiceGrid();
-    document.getElementById('modalIntrigaChoice').classList.remove('hidden');
-  }
-
-  function renderIntrigaChoiceGrid() {
-    const needed = pendingIntrigaCard && pendingIntrigaCard.type === 'hallazgo' ? 2 : 1;
-    const grid = document.getElementById('intrigaChoiceGrid');
-    grid.innerHTML = C.RESOURCE_IDS.map((rid) => {
-      const r = C.RESOURCES[rid];
-      const cnt = intrigaPickList.filter((x) => x === rid).length;
-      return `
-        <button type="button" class="res-card-btn ${cnt > 0 ? 'selected' : ''}" data-res="${rid}">
-          <span style="font-size:1.35rem">${r.emoji}</span>
-          <span>${r.short}</span>
-          ${cnt > 0 ? `<strong style="color:#fde047">×${cnt}</strong>` : ''}
-        </button>
-      `;
-    }).join('');
-    document.getElementById('btnConfirmIntrigaChoice').disabled = intrigaPickList.length !== needed;
-  }
-
-  document.getElementById('intrigaChoiceGrid').addEventListener('click', (ev) => {
-    const btn = ev.target.closest('.res-card-btn');
-    if (!btn || !pendingIntrigaCard) return;
-    const rid = btn.dataset.res;
-    const needed = pendingIntrigaCard.type === 'hallazgo' ? 2 : 1;
-    if (needed === 1) {
-      intrigaPickList = [rid];
-    } else {
-      if (intrigaPickList.length >= 2) intrigaPickList = [rid];
-      else intrigaPickList.push(rid);
-    }
-    audio.playClick();
-    renderIntrigaChoiceGrid();
-  });
-
-  document.getElementById('btnConfirmIntrigaChoice').addEventListener('click', () => {
-    if (!pendingIntrigaCard) return;
-    const payload = pendingIntrigaCard.type === 'hallazgo'
-      ? { resources: intrigaPickList.slice() }
-      : { resource: intrigaPickList[0] };
-    const res = engine.playIntriga(pendingIntrigaCard.uid, payload);
-    if (res.ok) {
-      audio.playIntriga();
-      pendingIntrigaCard = null;
-      document.getElementById('modalIntrigaChoice').classList.add('hidden');
-      syncUI();
-    }
-  });
-
-  document.getElementById('btnCloseIntrigaChoice').addEventListener('click', () => {
-    pendingIntrigaCard = null;
-    document.getElementById('modalIntrigaChoice').classList.add('hidden');
-  });
-
-  // ==================== MODAL: COMERCIO ====================
-  document.getElementById('btnOpenTrade').addEventListener('click', () => {
-    buildMode = null;
-    tradeTab = 'bank';
-    p2pOffer = C.emptyHand();
-    p2pRequest = C.emptyHand();
-    const others = engine.players.filter((pl) => pl.id !== engine.currentPlayerIndex);
-    p2pPartnerId = others.length > 0 ? others[0].id : 0;
-    document.getElementById('bankTradeFeedback').textContent = '';
-    document.getElementById('p2pFeedback').textContent = '';
-    renderTradeModal();
-    document.getElementById('modalTrade').classList.remove('hidden');
-  });
-
-  document.getElementById('btnCloseTrade').addEventListener('click', () => {
-    document.getElementById('modalTrade').classList.add('hidden');
-  });
-
-  document.getElementById('tabBankTrade').addEventListener('click', () => {
-    tradeTab = 'bank';
-    renderTradeModal();
-  });
-
-  document.getElementById('tabHouseTrade').addEventListener('click', () => {
-    tradeTab = 'house';
-    renderTradeModal();
-  });
-
-  function renderTradeModal() {
-    document.getElementById('tabBankTrade').classList.toggle('active', tradeTab === 'bank');
-    document.getElementById('tabHouseTrade').classList.toggle('active', tradeTab === 'house');
-    document.getElementById('paneBankTrade').classList.toggle('hidden', tradeTab !== 'bank');
-    document.getElementById('paneHouseTrade').classList.toggle('hidden', tradeTab !== 'house');
-
-    const p = engine.currentPlayer();
-
-    // Pestaña Cofradía / Puertos
-    const giveList = document.getElementById('bankGiveList');
-    giveList.innerHTML = C.RESOURCE_IDS.map((rid) => {
-      const r = C.RESOURCES[rid];
-      const ratio = engine.getTradeRatio(p.id, rid);
-      const has = p.resources[rid];
-      const can = has >= ratio;
-      return `
-        <button type="button" class="res-pick-btn ${bankGive === rid ? 'selected' : ''}" data-bank-give="${rid}" ${can ? '' : 'disabled'}>
-          <span>${r.emoji} ${r.name} (${has})</span>
-          <span style="color:#fde047">${ratio}:1</span>
-        </button>
-      `;
-    }).join('');
-
-    const getList = document.getElementById('bankGetList');
-    getList.innerHTML = C.RESOURCE_IDS.map((rid) => {
-      const r = C.RESOURCES[rid];
-      return `
-        <button type="button" class="res-pick-btn ${bankGet === rid ? 'selected' : ''}" data-bank-get="${rid}" ${rid === bankGive ? 'disabled' : ''}>
-          <span>${r.emoji} ${r.name}</span>
-          <span>+1</span>
-        </button>
-      `;
-    }).join('');
-
-    const ratioSel = engine.getTradeRatio(p.id, bankGive);
-    document.getElementById('btnExecBankTrade').disabled = bankGive === bankGet || p.resources[bankGive] < ratioSel;
-
-    // Pestaña Entre Casas
-    const partnerBtns = document.getElementById('tradePartnerBtns');
-    partnerBtns.innerHTML = engine.players
-      .filter((pl) => pl.id !== p.id)
-      .map((pl) => `
-        <button type="button" class="partner-btn ${p2pPartnerId === pl.id ? 'selected' : ''}" data-partner="${pl.id}">
-          ${pl.emblem} ${pl.shortName}${pl.isAI ? ' (IA)' : ''} (${C.totalCards(pl.resources)} 🃏)
-        </button>
-      `).join('');
-
-    const partner = engine.players[p2pPartnerId];
-    document.getElementById('p2pOfferTitle').textContent = `${p.shortName} ofrece`;
-    document.getElementById('p2pReqTitle').textContent = `Pide a ${partner ? partner.shortName : ''}`;
-
-    document.getElementById('p2pOfferRows').innerHTML = C.RESOURCE_IDS.map((rid) => {
-      const r = C.RESOURCES[rid];
-      return `
-        <div class="stepper-row">
-          <span>${r.emoji} ${r.name} (${p.resources[rid]})</span>
-          <div class="stepper-ctrl">
-            <button type="button" class="step-btn" data-p2p="offer" data-res="${rid}" data-delta="-1">−</button>
-            <span class="step-val">${p2pOffer[rid]}</span>
-            <button type="button" class="step-btn" data-p2p="offer" data-res="${rid}" data-delta="1">+</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    document.getElementById('p2pReqRows').innerHTML = C.RESOURCE_IDS.map((rid) => {
-      const r = C.RESOURCES[rid];
-      const maxAvail = partner ? partner.resources[rid] : 0;
-      const hint = partner && !partner.isAI ? ` (${maxAvail})` : '';
-      return `
-        <div class="stepper-row">
-          <span>${r.emoji} ${r.name}${hint}</span>
-          <div class="stepper-ctrl">
-            <button type="button" class="step-btn" data-p2p="req" data-res="${rid}" data-delta="-1">−</button>
-            <span class="step-val">${p2pRequest[rid]}</span>
-            <button type="button" class="step-btn" data-p2p="req" data-res="${rid}" data-delta="1">+</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    const execHouseBtn = document.getElementById('btnExecHouseTrade');
-    execHouseBtn.textContent = partner && !partner.isAI
-      ? `🤝 Aceptar Pacto (${partner.shortName})`
-      : `🤝 Proponer a ${partner ? partner.shortName : 'IA'}`;
-  }
-
-  document.getElementById('modalTrade').addEventListener('click', (ev) => {
-    const giveBtn = ev.target.closest('[data-bank-give]');
-    if (giveBtn) {
-      bankGive = giveBtn.dataset.bankGive;
-      if (bankGet === bankGive) {
-        bankGet = C.RESOURCE_IDS.find((x) => x !== bankGive);
-      }
-      renderTradeModal();
-      return;
-    }
-    const getBtn = ev.target.closest('[data-bank-get]');
-    if (getBtn) {
-      bankGet = getBtn.dataset.bankGet;
-      renderTradeModal();
-      return;
-    }
-    const partBtn = ev.target.closest('[data-partner]');
-    if (partBtn) {
-      p2pPartnerId = Number(partBtn.dataset.partner);
-      p2pRequest = C.emptyHand();
-      document.getElementById('p2pFeedback').textContent = '';
-      renderTradeModal();
-      return;
-    }
-    const stepBtn = ev.target.closest('[data-p2p]');
-    if (stepBtn) {
-      const side = stepBtn.dataset.p2p;
-      const rid = stepBtn.dataset.res;
-      const delta = Number(stepBtn.dataset.delta);
-      const p = engine.currentPlayer();
-      const partner = engine.players[p2pPartnerId];
-      if (side === 'offer') {
-        p2pOffer[rid] = Math.max(0, Math.min(p.resources[rid], p2pOffer[rid] + delta));
-      } else {
-        const cap = partner && !partner.isAI ? partner.resources[rid] : 9;
-        p2pRequest[rid] = Math.max(0, Math.min(cap, p2pRequest[rid] + delta));
-      }
-      renderTradeModal();
-    }
-  });
-
-  document.getElementById('btnExecBankTrade').addEventListener('click', () => {
-    const res = engine.tradeWithBank(bankGive, bankGet);
-    const fb = document.getElementById('bankTradeFeedback');
-    if (res.ok) {
-      audio.playTrade();
-      fb.textContent = '✅ Intercambio completado con la Cofradía Espacial.';
-      syncUI();
-      renderTradeModal();
-    } else {
-      fb.textContent = `⚠️ ${res.error}`;
-    }
-  });
-
-  document.getElementById('btnExecHouseTrade').addEventListener('click', () => {
-    const partner = engine.players[p2pPartnerId];
-    const fb = document.getElementById('p2pFeedback');
-    if (!partner) return;
-
-    if (partner.isAI) {
-      const verdict = root.DuneAI.evaluateHumanTrade(engine, partner.id, p2pOffer, p2pRequest);
-      if (!verdict.accept) {
-        fb.textContent = `❌ ${partner.shortName}: "${verdict.reason}"`;
-        return;
-      }
-    }
-
-    const res = engine.tradeWithPlayer(partner.id, p2pOffer, p2pRequest);
-    if (res.ok) {
-      audio.playTrade();
-      p2pOffer = C.emptyHand();
-      p2pRequest = C.emptyHand();
-      fb.textContent = `✅ Pacto cerrado con ${partner.name}.`;
-      syncUI();
-      renderTradeModal();
-    } else {
-      fb.textContent = `⚠️ ${res.error}`;
-    }
-  });
-
-  // ==================== MODAL: DESCARTE (7) ====================
-  function openDiscardModal(req) {
-    const modal = document.getElementById('modalDiscard');
-    if (!modal.classList.contains('hidden')) return;
-    discardSelection = C.emptyHand();
-    renderDiscardModal(req);
-    modal.classList.remove('hidden');
-  }
-
-  function renderDiscardModal(req) {
-    const p = engine.players[req.playerId];
-    document.getElementById('discardDesc').textContent =
-      `${p.emblem} ${p.name} tiene ${C.totalCards(p.resources)} recursos. Selecciona exactamente ${req.count} para descartar:`;
-
-    const chosen = C.totalCards(discardSelection);
-    document.getElementById('discardProgress').textContent = `Descartados: ${chosen} / ${req.count}`;
-    document.getElementById('btnConfirmDiscard').disabled = chosen !== req.count;
-
-    document.getElementById('discardRows').innerHTML = C.RESOURCE_IDS.map((rid) => {
-      const r = C.RESOURCES[rid];
-      return `
-        <div class="stepper-row">
-          <span>${r.emoji} ${r.name} (tienes ${p.resources[rid]})</span>
-          <div class="stepper-ctrl">
-            <button type="button" class="step-btn" data-disc-res="${rid}" data-delta="-1">−</button>
-            <span class="step-val">${discardSelection[rid]}</span>
-            <button type="button" class="step-btn" data-disc-res="${rid}" data-delta="1">+</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  document.getElementById('discardRows').addEventListener('click', (ev) => {
-    const btn = ev.target.closest('[data-disc-res]');
-    if (!btn || engine.pendingDiscards.length === 0) return;
-    const req = engine.pendingDiscards[0];
-    const p = engine.players[req.playerId];
-    const rid = btn.dataset.discRes;
-    const delta = Number(btn.dataset.delta);
-    const chosen = C.totalCards(discardSelection);
-    if (delta > 0 && chosen >= req.count) return;
-    discardSelection[rid] = Math.max(0, Math.min(p.resources[rid], discardSelection[rid] + delta));
-    renderDiscardModal(req);
-  });
-
-  document.getElementById('btnConfirmDiscard').addEventListener('click', () => {
-    if (engine.pendingDiscards.length === 0) return;
-    const req = engine.pendingDiscards[0];
-    const res = engine.submitDiscard(req.playerId, discardSelection);
-    if (res.ok) {
-      audio.playClick();
-      document.getElementById('modalDiscard').classList.add('hidden');
-      syncUI();
-      scheduleAI();
-    }
-  });
-
-  // ==================== MODAL: ROBO DE SHAI-HULUD ====================
+  // Modal de robo (respaldo en pizarra, también disponible en móvil)
   function openStealModal() {
     const modal = document.getElementById('modalSteal');
-    if (!modal.classList.contains('hidden')) return;
     const list = document.getElementById('stealChoices');
     list.innerHTML = engine.stealCandidates.map((vid) => {
       const v = engine.players[vid];
       return `
         <button type="button" class="choice-btn" data-steal-id="${vid}">
-          <span>${v.emblem} ${v.name}</span>
-          <span>${C.totalCards(v.resources)} cartas</span>
+          <span>${v.emblem} ${esc(v.name)}</span>
+          <span>🃏 ${C.totalCards(v.resources)} cartas</span>
         </button>
       `;
     }).join('');
@@ -857,75 +968,44 @@
       audio.playTrade();
       document.getElementById('modalSteal').classList.add('hidden');
       syncUI();
+      syncAllMobiles();
     }
   });
 
-  // ==================== MODAL: SETUP NUEVA PARTIDA ====================
-  function renderSetupModal() {
-    const list = document.getElementById('setupHousesList');
-    list.innerHTML = C.HOUSES.map((h, idx) => {
-      const m = setupModes[idx];
-      const label = m === 'human' ? '👤 Humano' : (m === 'ai' ? '🤖 IA' : '— Inactivo');
-      return `
-        <div class="setup-house-row ${m === 'off' ? 'off' : ''}">
-          <div class="sh-left">
-            <div class="sh-badge" style="background:${h.color}">${h.emblem}</div>
-            <div class="sh-name">${h.name}</div>
-          </div>
-          <button type="button" class="sh-mode-btn ${m}" data-house-idx="${idx}">${label}</button>
-        </div>
-      `;
-    }).join('');
-
-    document.querySelectorAll('.vp-pill').forEach((btn) => {
-      btn.classList.toggle('active', Number(btn.dataset.vp) === setupTargetVP);
-    });
-  }
-
-  document.getElementById('setupHousesList').addEventListener('click', (ev) => {
-    const btn = ev.target.closest('[data-house-idx]');
-    if (!btn) return;
-    const idx = Number(btn.dataset.houseIdx);
-    const order = ['human', 'ai', 'off'];
-    let next = order[(order.indexOf(setupModes[idx]) + 1) % order.length];
-    // Garantizar al menos 2 Casas activas
-    const activeCount = setupModes.filter((m, i) => (i === idx ? next !== 'off' : m !== 'off')).length;
-    if (activeCount < 2) next = 'human';
-    setupModes[idx] = next;
-    audio.playClick();
-    renderSetupModal();
+  // ==================== BOTONES DE LOBBY Y SIMULADOR ====================
+  document.getElementById('btnRoomHttps').addEventListener('click', () => crearSala());
+  document.getElementById('btnRoomLocal').addEventListener('click', () => crearSala('local'));
+  document.getElementById('btnAddSimLobby').addEventListener('click', () => abrirMovilSimulado());
+  document.getElementById('btnAddSimDrawer').addEventListener('click', () => abrirMovilSimulado());
+  document.getElementById('btnCloseSimDrawer').addEventListener('click', () => {
+    document.getElementById('simDrawer').classList.add('hidden');
   });
 
-  document.querySelectorAll('.preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const p = btn.dataset.preset;
-      if (p === 'solo2ai') setupModes = ['human', 'ai', 'ai', 'off'];
-      else if (p === '2h') setupModes = ['human', 'human', 'off', 'off'];
-      else if (p === '3h') setupModes = ['human', 'human', 'human', 'off'];
-      else if (p === '4h') setupModes = ['human', 'human', 'human', 'human'];
-      else if (p === '2h2ai') setupModes = ['human', 'human', 'ai', 'ai'];
-      audio.playClick();
-      renderSetupModal();
-    });
+  document.getElementById('btnToggleSim').addEventListener('click', () => {
+    const drawer = document.getElementById('simDrawer');
+    const grid = document.getElementById('simGrid');
+    if (drawer.classList.contains('hidden')) {
+      drawer.classList.remove('hidden');
+      if (grid.children.length === 0) abrirMovilSimulado();
+    } else {
+      drawer.classList.add('hidden');
+    }
   });
 
-  document.querySelectorAll('.vp-pill').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setupTargetVP = Number(btn.dataset.vp);
-      audio.playClick();
-      renderSetupModal();
-    });
+  document.getElementById('selFillAI').addEventListener('change', () => {
+    if (!gameStarted && sala) {
+      const t = sala.transporte === 'local' ? 'local' : undefined;
+      crearSala(t);
+    }
   });
 
-  document.getElementById('btnStartGame').addEventListener('click', startNewGameFromSetup);
-  document.getElementById('btnNewGame').addEventListener('click', () => {
-    clearTimeout(aiTimer);
-    renderSetupModal();
-    document.getElementById('modalSetup').classList.remove('hidden');
+  document.getElementById('selTargetVP').addEventListener('change', () => {
+    document.getElementById('hudTargetBadge').textContent = `Meta: ${document.getElementById('selTargetVP').value} PV`;
   });
-  document.getElementById('btnCloseSetup').addEventListener('click', () => {
-    document.getElementById('modalSetup').classList.add('hidden');
-    scheduleAI();
+
+  document.getElementById('btnBackLobby').addEventListener('click', () => {
+    const t = sala && sala.transporte === 'local' ? 'local' : undefined;
+    crearSala(t);
   });
 
   // ==================== MODAL: ESTADÍSTICAS 2D6 ====================
@@ -997,7 +1077,7 @@
       if (sec > 0) extras.push(`👑 Legado +${sec}`);
       return `
         <div class="vb-row ${pl.id === winner.id ? 'winner' : ''}">
-          <span>${pl.emblem} <strong>${pl.name}</strong> · ⛺${pl.builtSietches} 🏰${pl.builtCiudadelas} ${extras.join(' ')}</span>
+          <span>${pl.emblem} <strong>${esc(pl.name)}</strong> · ⛺${pl.builtSietches} 🏰${pl.builtCiudadelas} ${extras.join(' ')}</span>
           <strong style="color:#fde047">${vp} PV</strong>
         </div>
       `;
@@ -1005,10 +1085,10 @@
     document.getElementById('modalVictory').classList.remove('hidden');
   }
 
-  document.getElementById('btnVictoryNew').addEventListener('click', () => {
+  document.getElementById('btnVictoryLobby').addEventListener('click', () => {
     document.getElementById('modalVictory').classList.add('hidden');
-    renderSetupModal();
-    document.getElementById('modalSetup').classList.remove('hidden');
+    const t = sala && sala.transporte === 'local' ? 'local' : undefined;
+    crearSala(t);
   });
   document.getElementById('btnVictoryStats').addEventListener('click', openStatsModal);
 
@@ -1029,25 +1109,23 @@
     }
   });
 
-  // ==================== BUCLE DE RENDERIZADO ====================
-  window.addEventListener('resize', () => renderer.resize());
+  // ==================== BUCLE DE RENDERIZADO E INICIO ====================
+  window.addEventListener('resize', () => {
+    if (gameStarted) renderer.resize();
+  });
 
   function loop(nowMs) {
-    renderer.draw(engine, getInteractiveTargets(), nowMs);
+    if (gameStarted && engine.board) {
+      renderer.draw(engine, getInteractiveTargets(), nowMs);
+    }
     requestAnimationFrame(loop);
   }
 
-  // Arrancar tablero de fondo y mostrar modal de configuración inicial
-  engine.initGame({
-    players: [
-      { houseIdx: 0, isAI: false },
-      { houseIdx: 1, isAI: true },
-      { houseIdx: 2, isAI: true }
-    ],
-    targetVP: 10
-  });
-  renderSetupModal();
-  syncUI();
-  renderer.resize();
-  requestAnimationFrame(loop);
+  async function init() {
+    await root.AulaMovil.listo();
+    requestAnimationFrame(loop);
+    await crearSala();
+  }
+
+  init();
 })(typeof window !== 'undefined' ? window : globalThis);

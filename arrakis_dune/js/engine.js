@@ -52,11 +52,17 @@
 
       this.players = playersCfg.map((pc, idx) => {
         const house = C.HOUSES[pc.houseIdx !== undefined ? pc.houseIdx : idx];
+        const customName = pc.playerName ? `${house.shortName} · ${pc.playerName}` : (pc.name || house.name);
         return {
           id: idx,
-          name: pc.name || house.name,
-          shortName: house.shortName,
+          mobileId: pc.mobileId || null,
+          playerName: pc.playerName || '',
+          name: customName,
+          shortName: pc.playerName ? pc.playerName : house.shortName,
+          houseName: house.name,
+          houseShort: house.shortName,
           emblem: house.emblem,
+          avatar: pc.avatar || house.emblem,
           color: house.color,
           dark: house.dark,
           light: house.light,
@@ -148,6 +154,24 @@
 
     getTotalVP(playerId) {
       return this.getVisibleVP(playerId) + this.getSecretVP(playerId);
+    }
+
+    getHiddenIntrigaCount(playerId) {
+      const p = this.players[playerId];
+      if (!p) return 0;
+      if (this.phase === 'GAME_OVER') return 0;
+      return p.intrigaCards.filter((c) => !c.played).length;
+    }
+
+    getRevealedIntrigaCards(playerId) {
+      const p = this.players[playerId];
+      if (!p) return [];
+      return p.intrigaCards.filter((c) => c.played || (this.phase === 'GAME_OVER' && c.type === 'vp'));
+    }
+
+    getPendingDiscardFor(playerId) {
+      if (this.phase !== 'DISCARD') return null;
+      return this.pendingDiscards.find((d) => d.playerId === playerId) || null;
     }
 
     checkVictory() {
@@ -284,7 +308,7 @@
             });
           }
         });
-        this._log(`⛺ ${this.players[pid].name} funda su 2.º Sietch y recibe ${gained.join(' ') || 'ningún recurso'}.`);
+        this._log(`⛺ ${this.players[pid].name} funda su 2.º Sietch y recibe ${gained.length} recurso${gained.length === 1 ? '' : 's'} inicial${gained.length === 1 ? '' : 'es'}.`);
       } else {
         this._log(`⛺ ${this.players[pid].name} funda su 1.er Sietch.`);
       }
@@ -391,8 +415,9 @@
       if (this.phase !== 'DISCARD' || this.pendingDiscards.length === 0) {
         return { ok: false, error: 'No hay descarte pendiente' };
       }
-      const req = this.pendingDiscards[0];
-      if (req.playerId !== playerId) return { ok: false, error: 'No es el turno de descarte de esta Casa' };
+      const reqIdx = this.pendingDiscards.findIndex((d) => d.playerId === playerId);
+      if (reqIdx === -1) return { ok: false, error: 'Esta Casa no tiene descarte pendiente' };
+      const req = this.pendingDiscards[reqIdx];
 
       const p = this.players[playerId];
       let total = 0;
@@ -409,7 +434,7 @@
       });
       this._log(`🌪️ ${p.name} pierde ${req.count} recursos en la tormenta.`);
 
-      this.pendingDiscards.shift();
+      this.pendingDiscards.splice(reqIdx, 1);
       if (this.pendingDiscards.length === 0) {
         this.phase = 'MOVE_WORM';
       }
@@ -544,7 +569,7 @@
       const card = this.intrigaDeck.pop();
       card.boughtTurn = this.turnNumber;
       p.intrigaCards.push(card);
-      this._log(`📜 ${p.name} obtiene una carta de Intriga Bene Gesserit.`);
+      this._log(`📜 ${p.name} obtiene una carta de Intriga oculta.`);
       this.checkVictory();
       return { ok: true, card };
     }

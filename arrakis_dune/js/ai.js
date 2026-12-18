@@ -227,10 +227,10 @@
   function stepAI(engine) {
     if (engine.phase === 'GAME_OVER') return 'done';
 
-    // Si hay descarte pendiente de una IA
+    // Si hay descarte pendiente de alguna IA (en paralelo a los humanos)
     if (engine.phase === 'DISCARD') {
-      const req = engine.pendingDiscards[0];
-      if (req && engine.players[req.playerId].isAI) {
+      const req = engine.pendingDiscards.find((d) => engine.players[d.playerId] && engine.players[d.playerId].isAI);
+      if (req) {
         const dMap = pickDiscard(engine, req.playerId, req.count);
         engine.submitDiscard(req.playerId, dMap);
         return 'discard';
