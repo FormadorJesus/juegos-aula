@@ -1,117 +1,102 @@
 /**
  * mazmorra_tactica/portada.js
- * Portada Pixel Art 16-bit animada para Mazmorra Táctica d20 (240×150).
+ * Portada animada estilo Diablo Gótico usando los sprites y losas reales (240×150).
  */
 (function (root) {
   'use strict';
   if (!root.PortadasPixel) return;
 
+  const imgs = {};
+  const list = {
+    floor: './mazmorra_tactica/assets/tiles/floor_cripta_0.png',
+    wall: './mazmorra_tactica/assets/tiles/wall_front_0.png',
+    guerrero: './mazmorra_tactica/assets/heroes/guerrero.png',
+    mago: './mazmorra_tactica/assets/heroes/mago.png',
+    esqueleto: './mazmorra_tactica/assets/enemies/esqueleto.png',
+    ogro: './mazmorra_tactica/assets/enemies/ogro.png',
+    brasero: './mazmorra_tactica/assets/props/brasero.png',
+    cofre: './mazmorra_tactica/assets/props/cofre_abierto.png'
+  };
+  Object.entries(list).forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    imgs[k] = im;
+  });
+
+  function ready(k) {
+    return imgs[k] && imgs[k].complete && imgs[k].naturalWidth > 0;
+  }
+
   root.PortadasPixel.register('mazmorra_tactica', function (ctx, w, h, t, B) {
-    // 1. Fondo de cámara de mazmorra con muros 2.5D arriba
-    B.rect(0, 0, w, h, '#101320');
-    // Sillares del muro norte
-    B.rect(0, 0, w, 46, '#23293d');
-    B.rect(0, 44, w, 3, '#586384');
-    for (let row = 0; row < 3; row++) {
-      const y = 8 + row * 12;
-      B.hline(0, y, w, '#121521', 1);
-      const off = (row % 2) * 14;
-      for (let x = off; x < w; x += 28) {
-        B.rect(x, y, 1, 12, '#121521');
+    ctx.fillStyle = '#070506';
+    ctx.fillRect(0, 0, w, h);
+
+    const tile = 30;
+    // Muros norte 3/4
+    for (let x = 0; x < w; x += tile) {
+      if (ready('wall')) ctx.drawImage(imgs.wall, x, 0, tile, 42);
+      else B.rect(x, 0, tile, 42, '#282120');
+    }
+    // Losas de catedral gótica
+    for (let y = 42; y < h; y += tile) {
+      for (let x = 0; x < w; x += tile) {
+        if (ready('floor')) ctx.drawImage(imgs.floor, x, y, tile, tile);
+        else B.rect(x, y, tile, tile, '#1e191a');
       }
     }
 
-    // 2. Cuadrícula táctica de losas de piedra
-    const tile = 20;
-    const startY = 48;
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 12; c++) {
-        const tx = c * tile;
-        const ty = startY + r * tile;
-        B.rect(tx, ty, tile, tile, '#161a28');
-        B.rect(tx + 1, ty + 1, tile - 2, tile - 2, (r + c) % 2 === 0 ? '#2b3246' : '#252b3d');
-        B.hline(tx + 1, ty + 1, tile - 2, '#3a435d', 0.8);
-      }
+    // Recuadro rúnico activo bajo el Guerrero
+    const pulse = 0.25 + 0.14 * Math.sin(t * 4);
+    ctx.fillStyle = `rgba(212, 162, 76, ${pulse})`;
+    ctx.fillRect(48, 72, 42, 42);
+    ctx.strokeStyle = '#f5d896';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(48.5, 72.5, 41, 41);
+
+    // Rayo de Línea de Visión hacia el Esqueleto
+    ctx.save();
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(72, 92);
+    ctx.lineTo(155, 86);
+    ctx.stroke();
+    ctx.restore();
+
+    // Props y personajes reales
+    if (ready('cofre')) ctx.drawImage(imgs.cofre, 102, 44, 34, 34);
+    if (ready('brasero')) {
+      ctx.drawImage(imgs.brasero, 12, 34, 32, 36);
+      ctx.drawImage(imgs.brasero, 198, 34, 32, 36);
     }
 
-    // 3. Zona de alcance de movimiento iluminada alrededor del Guerrero activo
-    const pulse = 0.24 + 0.1 * Math.sin(t * 4);
-    const moveTiles = [[2,1],[3,1],[4,1],[2,2],[4,2],[2,3],[3,3],[4,3],[5,2]];
-    moveTiles.forEach(([c, r]) => {
-      B.rect(c * tile + 1, startY + r * tile + 1, tile - 2, tile - 2, '#38bdf8', pulse);
+    const bob = Math.sin(t * 3.5) * 1.5;
+    if (ready('mago')) ctx.drawImage(imgs.mago, 12, 86 + bob, 44, 44);
+    if (ready('guerrero')) ctx.drawImage(imgs.guerrero, 46, 68 - bob, 48, 48);
+    if (ready('esqueleto')) ctx.drawImage(imgs.esqueleto, 134, 64 + bob, 44, 44);
+    if (ready('ogro')) ctx.drawImage(imgs.ogro, 166, 66 - bob, 72, 72);
+
+    // Halos cálidos de fuego Diablo
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    [28, 214].forEach((cx) => {
+      const r = 46 + Math.sin(t * 9 + cx) * 4;
+      const g = ctx.createRadialGradient(cx, 50, 2, cx, 50, r);
+      g.addColorStop(0, 'rgba(255, 160, 50, 0.35)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, 50, r, 0, Math.PI * 2);
+      ctx.fill();
     });
+    ctx.restore();
 
-    // 4. Recuadro dorado iluminado del personaje activo (c=3, r=2)
-    const ax = 3 * tile, ay = startY + 2 * tile;
-    B.rect(ax + 1, ay + 1, tile - 2, tile - 2, '#fde047', 0.25);
-    B.rect(ax, ay, tile, 2, '#fde047');
-    B.rect(ax, ay + tile - 2, tile, 2, '#fde047');
-    B.rect(ax, ay, 2, tile, '#fde047');
-    B.rect(ax + tile - 2, ay, 2, tile, '#fde047');
-
-    // 5. Rayo de Línea de Visión verde hacia el Esqueleto enemigo (c=9, r=2)
-    const ex = 9 * tile + 10, ey = startY + 2 * tile + 10;
-    for (let i = 0; i < 16; i++) {
-      const f = i / 15;
-      const lx = Math.round(ax + 10 + (ex - (ax + 10)) * f);
-      const ly = Math.round(ay + 10 + (ey - (ay + 10)) * f);
-      if (i % 2 === 0) B.rect(lx - 1, ly - 1, 3, 2, '#4ade80', 0.9);
-    }
-
-    // 6. Dos antorchas encendidas en el muro con halo cálido animado
-    const flick = Math.floor(t * 9) % 2;
-    [48, 192].forEach((tx) => {
-      B.circle(tx, 26, 22 + flick * 2, '#f59e0b', 0.18);
-      B.rect(tx - 2, 24, 4, 11, '#542c11');
-      B.rect(tx - 3, 18 - flick, 6, 7 + flick, '#f97316');
-      B.rect(tx - 2, 16 - flick, 4, 5, '#fde047');
-      B.px(tx, 14 - flick, '#ffffff');
-    });
-
-    // 7. Cofre del tesoro en (c=6, r=0)
-    const cx = 6 * tile + 3, cy = startY + 4;
-    B.rect(cx, cy, 14, 11, '#110c1a');
-    B.rect(cx + 1, cy + 1, 12, 9, '#8a4f21');
-    B.rect(cx + 1, cy + 1, 12, 3, '#c27b3c');
-    B.rect(cx + 6, cy + 4, 2, 4, '#f5c236');
-
-    // 8. Guerrero (activo, rojo/acero) en (c=3, r=2)
-    const bob = Math.floor(t * 5) % 2;
-    B.rect(ax + 5, ay + 2 + bob, 10, 6, '#cbd5e1'); // yelmo
-    B.rect(ax + 7, ay + bob, 6, 2, '#ef4444');      // penacho
-    B.rect(ax + 5, ay + 8 + bob, 10, 7, '#dc2626'); // coraza
-    B.rect(ax + 2, ay + 8 + bob, 4, 7, '#f5c236');  // escudo
-    B.rect(ax + 15, ay + 3 + bob, 2, 10, '#f1f5f9');// espada
-
-    // 9. Mago aliado (azul) en (c=2, r=3)
-    const mx = 2 * tile, my = startY + 3 * tile;
-    B.rect(mx + 6, my + 1 + bob, 8, 5, '#2563eb');
-    B.rect(mx + 4, my + 5 + bob, 12, 2, '#f5c236');
-    B.rect(mx + 6, my + 7 + bob, 8, 9, '#1d4ed8');
-    B.rect(mx + 15, my + 4 + bob, 2, 12, '#8a4f21');
-    B.rect(mx + 14, my + 2 + bob, 4, 3, flick ? '#38bdf8' : '#e0faff');
-
-    // 10. Esqueleto + Ogro 2x2 enemigos a la derecha
-    B.rect(ex - 5, ey - 8 + bob, 10, 6, '#e2e8f0');
-    B.px(ex - 2, ey - 5 + bob, '#ef4444');
-    B.px(ex + 2, ey - 5 + bob, '#ef4444');
-    B.rect(ex - 4, ey - 1 + bob, 8, 8, '#cbd5e1');
-    B.rect(ex - 9, ey - 4 + bob, 2, 9, '#94a3b8');
-
-    // Ogro jefe en la esquina inferior derecha
-    const ox = 10 * tile, oy = startY + 3 * tile - 6;
-    B.rect(ox + 2, oy + bob, 18, 16, '#70624f');
-    B.rect(ox + 4, oy + 2 + bob, 14, 6, '#9c8b73');
-    B.px(ox + 7, oy + 4 + bob, '#ef4444');
-    B.px(ox + 13, oy + 4 + bob, '#ef4444');
-    B.rect(ox + 20, oy - 4 + bob, 5, 18, '#8a4f21');
-
-    // 11. Mini barra de iniciativa en la parte superior
-    B.rect(4, 4, 88, 12, '#0c0e16', 0.85);
-    B.rect(6, 6, 16, 8, '#dc2626');
-    B.rect(24, 6, 16, 8, '#2563eb');
-    B.rect(42, 6, 16, 8, '#22c55e');
-    B.rect(60, 6, 16, 8, '#991b1b');
-    B.rect(6, 5, 16, 1, '#fde047');
+    // Viñeta oscura gótica
+    const vig = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 145);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(5, 2, 3, 0.65)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
   });
 })(typeof window !== 'undefined' ? window : globalThis);

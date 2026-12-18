@@ -110,7 +110,7 @@
         <div class="class-grid">
           ${clases.map((c) => `
             <div class="class-card ${c.id === curCls.id ? 'selected' : ''}" data-pick-class="${esc(c.id)}">
-              <canvas data-cls-preview="${esc(c.id)}" width="44" height="44"></canvas>
+              <canvas data-cls-preview="${esc(c.id)}" width="104" height="104"></canvas>
               <div class="cn">${esc(c.nombre)}</div>
               <div class="cr">${esc(c.rol)}</div>
             </div>
@@ -408,7 +408,7 @@
       ${mejoraNv4Html}
       <section class="m-card">
         <div class="hero-top-row">
-          <canvas id="sheetPortrait" class="big-portrait" width="64" height="64"></canvas>
+          <canvas id="sheetPortrait" class="big-portrait" width="128" height="128"></canvas>
           <div>
             <div style="font-size:1.05rem;font-weight:700;color:#fffbeb;">${esc(h.nombre)}</div>
             <div style="font-size:0.82rem;color:#f5c236;font-weight:700;">${esc(cls.nombre)} · Nivel ${h.nivel}</div>

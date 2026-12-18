@@ -366,7 +366,7 @@
 
       return `
         <div class="init-card ${isEnemy ? 'enemy' : ''} ${isAct ? 'active' : ''} ${downed ? 'downed' : ''}" data-init-id="${esc(ent.id)}" title="${esc(ent.nombre)} (${ent.pg}/${ent.pgMax} PG)">
-          <canvas class="init-portrait" data-port-id="${esc(ent.id)}" width="34" height="34"></canvas>
+          <canvas class="init-portrait" data-port-id="${esc(ent.id)}" width="76" height="76"></canvas>
           <div class="init-info">
             <div class="init-name-row">
               <span class="init-name">${esc(ent.nombre)}</span>
