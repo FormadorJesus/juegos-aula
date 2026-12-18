@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0c0e16" />
+  <title>Mando · Ficha de Héroe · Mazmorra Táctica d20</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/mando.css" />
+</head>
+<body>
+  <!-- CABECERA DEL MANDO -->
+  <header id="mando-header" class="mando-header hidden">
+    <div class="player-badge">
+      <canvas id="hdr-portrait" class="hdr-portrait" width="40" height="40"></canvas>
+      <div class="player-meta">
+        <div id="hdr-name" class="player-name">Héroe</div>
+        <div class="room-sub">
+          <span id="conn-dot" class="dot"></span>
+          <span id="conn-label">En línea</span>
+          <span>·</span>
+          <span id="hdr-room">SALA</span>
+        </div>
+      </div>
+    </div>
+    <button type="button" id="btn-privacy" class="privacy-btn" title="Ocultar tu ficha con un toque">🙈 Ocultar</button>
+  </header>
+
+  <main class="mando-main">
+    <!-- PANTALLA 1: ACCESO A LA SALA -->
+    <section id="join-screen" class="join-card">
+      <div class="join-brand">
+        <div id="transport-badge" class="badge">HTTPS 443 · Sin P2P</div>
+        <h1>⚔️ MAZMORRA TÁCTICA</h1>
+        <p>Tu móvil es tu <strong>Ficha de Personaje</strong>: atributos, equipo, conjuros y acciones tácticas.</p>
+      </div>
+
+      <form id="join-form">
+        <div class="field">
+          <label for="inp-code">Código de sala (en la pizarra)</label>
+          <input id="inp-code" class="input code-input" type="text" maxlength="8" placeholder="ABCD" autocomplete="off" required />
+        </div>
+
+        <div class="field">
+          <label for="inp-name">Nombre de tu héroe</label>
+          <input id="inp-name" class="input" type="text" maxlength="20" placeholder="Ej. Aldric / Lyra" autocomplete="nickname" required />
+        </div>
+
+        <button type="submit" id="btn-join" class="btn-primary">Entrar a la Mazmorra</button>
+        <div id="join-status" class="status-banner hidden"></div>
+      </form>
+    </section>
+
+    <!-- PANTALLA 2: CREADOR DE HÉROE EN LOBBY / FICHA TÁCTICA EN PARTIDA -->
+    <section id="game-view" class="sheet-view hidden"></section>
+  </main>
+
+  <!-- CORTINA DE PRIVACIDAD -->
+  <div id="privacy-shield" class="privacy-shield hidden" role="button" tabindex="0">
+    <div class="shield-icon">🛡️</div>
+    <h2>Ficha oculta</h2>
+    <p>Toca en cualquier lugar para volver a mostrar tu personaje, equipo y conjuros.</p>
+  </div>
+
+  <!-- Sala Móvil + Datos modulares compartidos + Pixel Art + Controlador -->
+  <script src="../sala_movil/config.js"></script>
+  <script src="../sala_movil/js/qr.js"></script>
+  <script src="../sala_movil/js/transports.js"></script>
+  <script src="../sala_movil/sdk.js"></script>
+  <script src="./data/registry.js"></script>
+  <script src="./data/reglas.js"></script>
+  <script src="./data/equipo.js"></script>
+  <script src="./data/conjuros.js"></script>
+  <script src="./data/clases.js"></script>
+  <script src="./data/enemigos.js"></script>
+  <script src="./js/pixel-art.js"></script>
+  <script src="./js/mando.js"></script>
+</body>
+</html>

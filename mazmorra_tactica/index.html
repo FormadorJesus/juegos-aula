@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Mazmorra Táctica d20 — Juego de tablero táctico pixel-art 16-bit con Sala Móvil para ficha de personaje, equipo y conjuros, barra de iniciativa, alcance de movimiento y línea de visión." />
+  <title>Mazmorra Táctica d20 · Tablero Pixel-Art + Sala Móvil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== BARRA SUPERIOR GLOBAL ==================== -->
+    <header class="top-hud">
+      <div class="hud-brand">
+        <a href="../index.html" class="hud-btn ghost" title="Volver al lanzador de juegos">← Aula</a>
+        <div class="brand-copy">
+          <h1>MAZMORRA TÁCTICA <span>d20</span></h1>
+          <div class="brand-sub">
+            <span id="hudRoomBadge" class="meta-chip amber">📱 SALA —</span>
+            <span id="hudAdventureBadge" class="meta-chip hidden">Aventura</span>
+            <span id="hudPhaseBadge" class="meta-chip emerald hidden">🧭 Exploración</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btnToggleLoS" type="button" class="hud-btn active-toggle" title="Mostrar u ocultar la Línea de Visión (LdV) del personaje activo">👁️ LdV: ON</button>
+        <button id="btnToggleDiag" type="button" class="hud-btn" title="Alternar movimiento ortogonal o permitiendo diagonales">📐 Ortogonal</button>
+        <button id="btnToggleSim" type="button" class="hud-btn amber" title="Abrir móviles simulados en pantalla">📱 Móviles <span id="simCountBadge" class="sim-badge hidden">0</span></button>
+        <button id="btnSaveNow" type="button" class="hud-btn hidden" title="Guardar progreso de campaña">💾 Guardar</button>
+        <button id="btnShop" type="button" class="hud-btn amber hidden" title="Abrir Tienda del Campamento (PO)">🛒 Tienda</button>
+        <button id="btnGuide" type="button" class="hud-btn" title="Consultar el Manual de Reglas">📖 Reglas</button>
+        <button id="btnSound" type="button" class="hud-btn icon" title="Sonido" aria-label="Sonido">🔊</button>
+        <button id="btnBackLobby" type="button" class="hud-btn hidden" title="Volver al selector de aventuras y lobby">🚪 Lobby</button>
+        <button id="btnFullscreen" type="button" class="hud-btn" title="Pantalla completa">⛶</button>
+      </div>
+    </header>
+
+    <!-- ==================== PANTALLA 1: LOBBY Y SELECTOR DE AVENTURAS ==================== -->
+    <section id="lobbyScreen" class="lobby-screen">
+      <div class="lobby-container">
+        <!-- BLOQUE 1: SELECTOR DE AVENTURAS -->
+        <section class="lobby-panel">
+          <div class="panel-header-row">
+            <div>
+              <h2>🗺️ SELECTOR DE AVENTURAS</h2>
+              <p class="panel-sub">Elige una mazmorra táctica (arquitectura modular lista para campañas multipantalla con guardado)</p>
+            </div>
+            <div class="lobby-quick-controls">
+              <label class="inline-select">
+                <span>Grupo:</span>
+                <select id="selPartySize">
+                  <option value="4" selected>Completar a 4 Héroes</option>
+                  <option value="2">Completar a 2 Héroes</option>
+                  <option value="0">Solo móviles conectados</option>
+                </select>
+              </label>
+              <button id="btnQuickSolo" type="button" class="btn-primary">⚔️ Jugar Ahora (4 Héroes)</button>
+            </div>
+          </div>
+
+          <div id="adventureGrid" class="adventure-grid"></div>
+        </section>
+
+        <!-- BLOQUE 2: PARTIDAS GUARDADAS (CAMPAÑA) -->
+        <section id="savesPanel" class="lobby-panel hidden">
+          <div class="panel-header-row">
+            <div>
+              <h2>💾 CAMPAÑAS GUARDADAS</h2>
+              <p class="panel-sub">Conserva nivel, PX, oro, equipo y conjuros de tus héroes entre pantallas y aventuras</p>
+            </div>
+            <div class="lobby-quick-controls">
+              <button id="btnImportSave" type="button" class="hud-btn">📂 Importar JSON</button>
+              <input id="inpImportSave" type="file" accept=".json" class="hidden" />
+            </div>
+          </div>
+          <div id="savesList" class="saves-list"></div>
+        </section>
+
+        <!-- BLOQUE 3: SALA MÓVIL (FICHAS EN EL MÓVIL DE CADA JUGADOR) -->
+        <section class="lobby-panel">
+          <div class="panel-header-row">
+            <div>
+              <h2>📱 SALA MÓVIL · FICHAS DE PERSONAJE</h2>
+              <p class="panel-sub">Cada jugador escanea el QR para elegir su clase, ver su ficha d20, equipo, conjuros y controlar sus acciones</p>
+            </div>
+            <div class="lobby-quick-controls">
+              <button id="btnRoomHttps" type="button" class="hud-btn">🌐 Sala HTTPS</button>
+              <button id="btnRoomLocal" type="button" class="hud-btn">🧪 Modo Local</button>
+              <button id="btnAddSimLobby" type="button" class="hud-btn amber">📱 + Móvil simulado</button>
+            </div>
+          </div>
+          <div id="mazmorraLobby" class="lobby-mount"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ==================== PANTALLA 2: TABLERO TÁCTICO ==================== -->
+    <div id="gameScreen" class="game-layout hidden">
+      <!-- COLUMNA PRINCIPAL: ORDEN DE ACCIÓN ARRIBA + TABLERO CANVAS -->
+      <main class="board-column" aria-label="Tablero táctico de mazmorra">
+        <!-- BARRA SUPERIOR DE ORDEN DE ACCIÓN (INICIATIVA DE JUGADORES Y ENEMIGOS) -->
+        <section class="initiative-bar-wrap" aria-label="Orden de acción e iniciativa">
+          <div class="init-label-box">
+            <span id="initModeTitle" class="init-mode-title">ORDEN</span>
+            <span id="initRoundNum" class="init-round-num">Ronda 1</span>
+          </div>
+          <div id="initiativeStrip" class="initiative-strip"></div>
+        </section>
+
+        <!-- BARRA CONTEXTUAL DE ACCIÓN / APUNTADO -->
+        <div class="action-hint-bar">
+          <div id="phaseBanner" class="phase-banner" role="status" aria-live="polite">
+            Toca una casilla iluminada para mover al héroe activo o elige una acción.
+          </div>
+          <div class="hint-legend">
+            <span class="leg-item"><i class="sw active"></i> Activo</span>
+            <span class="leg-item"><i class="sw move"></i> Movimiento</span>
+            <span class="leg-item"><i class="sw cover"></i> Cobertura +2 CA</span>
+            <span class="leg-item"><i class="sw dark"></i> Sin LdV / Oscuro</span>
+          </div>
+          <button id="btnCancelTarget" type="button" class="btn-cancel-target hidden">✕ Cancelar apuntado</button>
+        </div>
+
+        <!-- LIENZO PIXEL ART -->
+        <div class="canvas-stage">
+          <canvas id="boardCanvas" aria-label="Tablero táctico pixel-art de casillas cuadradas"></canvas>
+        </div>
+      </main>
+
+      <!-- PANEL LATERAL DERECHO: TURNO ACTIVO, DADO D20, ACCIONES RÁPIDAS Y CRÓNICA -->
+      <aside class="side-panel" aria-label="Control de turno y registro de combate">
+        <!-- TARJETA DEL PERSONAJE ACTIVO -->
+        <section id="activeCard" class="side-card active-card">
+          <div class="active-head">
+            <canvas id="activePortrait" class="portrait-cv" width="52" height="52"></canvas>
+            <div class="active-meta">
+              <div id="activeName" class="active-name">Héroe</div>
+              <div id="activeSub" class="active-sub">Guerrero Nv. 1 · CA 16</div>
+              <div class="active-hp-row">
+                <div class="hp-track"><div id="activeHpFill" class="hp-fill" style="width:100%"></div></div>
+                <span id="activeHpText" class="hp-text">12/12</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="activeResources" class="resources-pills"></div>
+
+          <!-- ACCIONES DE RESPALDO EN PIZARRA (además del mando móvil) -->
+          <div id="boardQuickActions" class="quick-actions-grid"></div>
+
+          <div class="turn-footer-btns">
+            <button id="btnEndTurn" type="button" class="btn-primary full">⏭️ Terminar Turno</button>
+          </div>
+        </section>
+
+        <!-- ÚLTIMA TIRADA D20 -->
+        <section class="side-card dice-card">
+          <div class="card-head">
+            <h3>🎲 TIRADA D20</h3>
+            <span id="diceBadge" class="mini-badge">LISTO</span>
+          </div>
+          <div class="dice-display">
+            <div id="diceTotal" class="dice-total">—</div>
+            <div class="dice-info">
+              <div id="diceLabel" class="dice-label">Sin tiradas aún</div>
+              <div id="diceDetail" class="dice-detail">Toca el tablero o actúa desde el móvil</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CRÓNICA DE LA MAZMORRA -->
+        <section class="side-card log-card">
+          <div class="card-head">
+            <h3>📜 CRÓNICA TÁCTICA</h3>
+          </div>
+          <div id="eventLog" class="event-log" role="log" aria-live="polite"></div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- ==================== PANEL DE MÓVILES SIMULADOS ==================== -->
+    <aside id="simDrawer" class="sim-drawer hidden" aria-label="Móviles simulados">
+      <div class="sim-drawer-head">
+        <div>
+          <strong>📱 Móviles Simulados (Ficha de cada jugador)</strong>
+          <span class="sim-sub">Cada teléfono muestra únicamente la ficha, equipo, mochila y conjuros de su héroe.</span>
+        </div>
+        <div class="sim-drawer-actions">
+          <button id="btnAddSimDrawer" type="button" class="hud-btn amber">+ Añadir móvil</button>
+          <button id="btnCloseSimDrawer" type="button" class="hud-btn">✕ Ocultar</button>
+        </div>
+      </div>
+      <div id="simGrid" class="sim-grid"></div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODAL: TIENDA DEL CAMPAMENTO ==================== -->
+  <div id="modalShop" class="modal-backdrop hidden">
+    <div class="modal-box shop-box" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="shopTitle">🛒 MERCADER DEL CAMPAMENTO (PO)</h2>
+          <p class="modal-sub">Compra equipo y suministros oficiales con las Piezas de Oro ganadas en la mazmorra</p>
+        </div>
+        <button id="btnCloseShop" type="button" class="modal-close">✕</button>
+      </div>
+      <div id="shopHeroTabs" class="shop-hero-tabs"></div>
+      <div id="shopGrid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VICTORIA / DERROTA ==================== -->
+  <div id="modalEnd" class="modal-backdrop hidden">
+    <div class="modal-box end-box" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+      <div id="endIcon" class="end-icon">🏆</div>
+      <h2 id="endTitle">¡MAZMORRA COMPLETADA!</h2>
+      <p id="endSubtitle" class="modal-sub"></p>
+      <div id="endSummary" class="end-summary"></div>
+      <div class="end-actions">
+        <button id="btnEndShop" type="button" class="hud-btn amber">🛒 Ir a la Tienda</button>
+        <button id="btnEndExport" type="button" class="hud-btn">⬇️ Exportar Guardado</button>
+        <button id="btnEndLobby" type="button" class="btn-primary">🗺️ Elegir Siguiente Aventura</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MANUAL DE REGLAS RÁPIDO ==================== -->
+  <div id="modalGuide" class="modal-backdrop hidden">
+    <div class="modal-box guide-box" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="modal-header">
+        <h2 id="guideTitle">📖 MANUAL DE REGLAS TÁCTICO D20</h2>
+        <button id="btnCloseGuide" type="button" class="modal-close">✕</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-block">
+          <h3>⚔️ Combate y Turno</h3>
+          <ul>
+            <li><strong>Iniciativa:</strong> cada héroe tira <code>1d20 + DES</code>; enemigos tiran 1 vez.</li>
+            <li><strong>Turno:</strong> Movimiento divisible + 1 Acción + 1 Acción Adicional.</li>
+            <li><strong>Ataque:</strong> <code>1d20 + Atributo + BC ≥ CA</code>. 20 = Crítico (doble dados); 1 = Pifia.</li>
+            <li><strong>Flanqueo:</strong> dos héroes en lados opuestos de un enemigo → <strong>Ventaja</strong>.</li>
+            <li><strong>Ataque de Oportunidad:</strong> salir de adyacencia sin Destrabarse concede ataque enemigo.</li>
+          </ul>
+        </div>
+        <div class="guide-block">
+          <h3>👁️ Línea de Visión, Cobertura y Luz</h3>
+          <ul>
+            <li><strong>Bloqueo total:</strong> paredes sólidas y puertas cerradas cortan la LdV.</li>
+            <li><strong>Cobertura (+2 CA):</strong> columnas, mesas, altares, esquinas o enemigos en medio.</li>
+            <li><strong>Aliados:</strong> nunca bloquean la LdV ni otorgan cobertura.</li>
+            <li><strong>Oscuridad:</strong> salas sin antorchas/braseros imponen <strong>Desventaja</strong> sin fuente de luz (radio 4 cas.).</li>
+          </ul>
+        </div>
+        <div class="guide-block">
+          <h3>🚪 Puertas, Trampas y Tesoros</h3>
+          <ul>
+            <li><strong>Puerta normal:</strong> abrir/cerrar gratis 1 vez/turno.</li>
+            <li><strong>Cerrada con llave:</strong> Forzar (Herramientas, DES+BC vs CD 12/15) o Derribar (FUE vs CD+2, ¡alerta +2 Iniciativa!).</li>
+            <li><strong>Puerta secreta:</strong> 1 Acción buscando (<code>1d20 + SAB vs CD 13</code>).</li>
+            <li><strong>Trampas:</strong> Buscar (SAB/INT), Desactivar (Herramientas, +25 PX) o Saltar (2 mov., CD 10).</li>
+            <li><strong>Tesoro:</strong> 1 vez/sala sin enemigos (<code>1d20</code>, +4 si hay cofre).</li>
+          </ul>
+        </div>
+        <div class="guide-block">
+          <h3>📱 Uso con Sala Móvil</h3>
+          <ul>
+            <li>Cada jugador escanea el QR para ver su <strong>ficha completa</strong>, equipo, mochila y lista de conjuros.</li>
+            <li>Desde el móvil se eligen armas, conjuros, habilidades, pociones y acciones de exploración.</li>
+            <li>En la <strong>pizarra</strong> se ven la barra de Iniciativa superior, el recuadro iluminado del héroe activo, su alcance de movimiento y su Línea de Visión en tiempo real.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPTS MODULARES ==================== -->
+  <script src="../sala_movil/sdk.js"></script>
+  <!-- Datos modulares (añade o edita archivos aquí para extender el juego) -->
+  <script src="data/registry.js"></script>
+  <script src="data/reglas.js"></script>
+  <script src="data/equipo.js"></script>
+  <script src="data/conjuros.js"></script>
+  <script src="data/clases.js"></script>
+  <script src="data/enemigos.js"></script>
+  <script src="data/aventuras/cripta_olvidada.js"></script>
+  <script src="data/aventuras/guarida_orco.js"></script>
+  <script src="data/aventuras/camara_ogro.js"></script>
+  <!-- Motor, gráficos y controlador -->
+  <script src="js/dice.js"></script>
+  <script src="js/geometry.js"></script>
+  <script src="js/save-manager.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pixel-art.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
