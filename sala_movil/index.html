@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Sala Móvil (Sin P2P) · Aula Interactiva</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/console.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="top-bar">
+      <div class="brand">
+        <h1>📱 Sistema Sala Móvil · Pizarra + Mandos Secretos (Sin P2P)</h1>
+        <p>Infraestructura reutilizable por HTTPS (puerto 443) para conectar móviles del aula a cualquier juego del repositorio</p>
+      </div>
+      <div class="top-actions">
+        <a class="btn" href="../index.html">⬅ Volver al catálogo</a>
+        <a class="btn" href="./mando.html" target="_blank" rel="noopener">📱 Abrir pantalla de móvil</a>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="demo">🎮 Laboratorio en vivo</button>
+      <button type="button" class="tab-btn" data-tab="config">⚙️ Conexión Wi-Fi (Sin P2P)</button>
+      <button type="button" class="tab-btn" data-tab="sdk">🧩 Conectar en tus juegos</button>
+    </nav>
+
+    <!-- ================================================================== -->
+    <!-- PESTAÑA 1: LABORATORIO EN VIVO                                     -->
+    <!-- ================================================================== -->
+    <section id="tab-demo" class="tab-panel">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div>
+            <h2>1. Sala activa y acceso por QR</h2>
+            <p class="panel-sub" style="margin-bottom:0;">
+              Escanea el QR con móviles reales en tu Wi-Fi o añade móviles simulados abajo para ensayar en un solo equipo.
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn" id="btn-new-room">🔄 Nueva sala (HTTPS)</button>
+            <button type="button" class="btn" id="btn-local-room">🧪 Modo offline (Local)</button>
+            <button type="button" class="btn gold" id="btn-add-sim">📱 Añadir móvil simulado</button>
+          </div>
+        </div>
+        <div id="lobby-container"></div>
+      </div>
+
+      <div class="panel">
+        <h2>2. Prueba de mecánicas con información oculta</h2>
+        <p class="panel-sub">
+          Cada jugador recibe en su móvil su propia mano privada; la pizarra solo muestra quién está listo (🔒) y destapa todas las jugadas a la vez.
+        </p>
+
+        <div class="demo-controls">
+          <button type="button" class="btn primary" id="btn-demo-cards" disabled>🃏 Repartir cartas secretas</button>
+          <button type="button" class="btn" id="btn-demo-quiz" disabled>🧮 Reto Quiz secreto</button>
+          <button type="button" class="btn" id="btn-demo-bid" disabled>💰 Subasta secreta (0–100)</button>
+          <button type="button" class="btn" id="btn-demo-rps" disabled>⚔️ Acción táctica simultánea</button>
+          <button type="button" class="btn" id="btn-demo-wait" disabled>👀 Poner todos en espera</button>
+        </div>
+
+        <div class="round-status">
+          <span id="round-banner-text">Iniciando laboratorio...</span>
+          <button type="button" class="btn gold hidden" id="btn-force-reveal">🔓 Revelar ahora</button>
+        </div>
+
+        <div id="demo-table-grid" class="table-grid"></div>
+      </div>
+
+      <div id="sim-phones-wrap" class="panel hidden">
+        <h2>📱 Móviles simulados en pantalla</h2>
+        <p class="panel-sub">Cada marco simula un alumno distinto con su propia sesión privada (las cartas de uno no se ven en el otro).</p>
+        <div id="sim-phones-grid" class="sim-phones-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- PESTAÑA 2: CONFIGURACIÓN SIN P2P Y DIAGNÓSTICO                     -->
+    <!-- ================================================================== -->
+    <section id="tab-config" class="tab-panel hidden">
+      <div class="panel">
+        <h2>⚙️ Transporte de red sin P2P (puerto 443)</h2>
+        <p class="panel-sub">
+          Todos los modos evitan WebRTC/P2P y funcionan a través de tráfico web estándar HTTPS/WSS.
+          La configuración que guardes aquí sirve al instante en este equipo, y puedes copiarla a <code>sala_movil/config.js</code> para que funcione automáticamente en GitHub Pages en todos tus juegos.
+        </p>
+
+        <div class="cfg-grid">
+          <div>
+            <div class="field">
+              <label for="cfg-transporte">Transporte activo</label>
+              <select id="cfg-transporte" class="input">
+                <option value="auto">Automático (Firebase si hay URL · si no, Relay HTTPS)</option>
+                <option value="firebase">⭐ Firebase Realtime Database (HTTPS 443 — Recomendado aula)</option>
+                <option value="ntfy">⚡ Relay HTTPS sin registro (ntfy.sh puerto 443 — Cero config)</option>
+                <option value="ws">🔌 Servidor WebSocket propio (wss:// / ws://)</option>
+                <option value="local">🧪 Solo simulador local (offline, mismo navegador)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="cfg-firebase">URL de Firebase Realtime Database (Recomendado para 20–35 móviles)</label>
+              <input id="cfg-firebase" class="input" type="url" placeholder="https://tu-proyecto-default-rtdb.europe-west1.firebasedatabase.app" />
+              <small>Plan gratuito Spark de Firebase. Solo necesitas pegar esta URL una única vez para todos los juegos.</small>
+            </div>
+
+            <div class="field">
+              <label for="cfg-ntfy-url">Servidor Relay HTTPS (modo sin registro)</label>
+              <input id="cfg-ntfy-url" class="input" type="url" value="https://ntfy.sh" />
+              <small>Usa POST + SSE/HTTP en puerto 443 puro. Ideal para probar al momento o grupos pequeños.</small>
+            </div>
+
+            <div class="field">
+              <label for="cfg-ntfy-ns">Prefijo privado del centro (namespace)</label>
+              <input id="cfg-ntfy-ns" class="input" type="text" value="juegos-aula-fj" />
+              <small>Evita colisiones de códigos de sala con otros centros.</small>
+            </div>
+
+            <div class="field">
+              <label for="cfg-ws-url">URL WebSocket propio (opcional)</label>
+              <input id="cfg-ws-url" class="input" type="text" placeholder="wss://mi-relay.run.app  o  ws://192.168.1.50:8787" />
+              <small>Compatible con <code>node sala_movil/server/relay-server.mjs</code>.</small>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="btn primary" id="btn-save-cfg">💾 Guardar y activar</button>
+              <button type="button" class="btn gold" id="btn-test-conn">🩺 Probar conexión en esta Wi-Fi</button>
+              <button type="button" class="btn" id="btn-reset-cfg">↩ Restablecer</button>
+            </div>
+
+            <div id="diag-result" class="diag-box hidden"></div>
+          </div>
+
+          <div>
+            <h3 style="color:#fde047;margin-bottom:8px;">🚀 Cómo configurar Firebase gratis en 2 minutos</h3>
+            <ol style="padding-left:20px;color:#cbd5e1;font-size:0.9rem;display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+              <li>Entra en <strong>console.firebase.google.com</strong> con tu cuenta de Google y crea un proyecto (plan gratuito Spark).</li>
+              <li>En el menú izquierdo abre <strong>Compilación → Realtime Database → Crear base de datos</strong> (región Europa <code>europe-west1</code>).</li>
+              <li>Copia la URL superior (<code>https://...firebasedatabase.app</code>) y pégala a la izquierda.</li>
+              <li>En la pestaña <strong>Reglas</strong> de Realtime Database, pega estas reglas para limitar el acceso solo al nodo temporal <code>/salas</code>:</li>
+            </ol>
+            <pre class="code-block">{
+  "rules": {
+    "salas": {
+      "$roomId": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}</pre>
+            <h3 style="color:#7dd3fc;margin:16px 0 8px;">📦 Guardar para siempre en tu repositorio</h3>
+            <p style="font-size:0.86rem;color:#94a3b8;margin-bottom:8px;">
+              Copia este bloque en <code>sala_movil/config.js</code> y haz commit para que todos los juegos lo usen por defecto en GitHub Pages:
+            </p>
+            <pre class="code-block" id="cfg-export-code"></pre>
+            <button type="button" class="btn" id="btn-copy-cfg" style="margin-top:8px;">📋 Copiar bloque config.js</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- PESTAÑA 3: GUÍA DE INTEGRACIÓN PARA NUEVOS JUEGOS                  -->
+    <!-- ================================================================== -->
+    <section id="tab-sdk" class="tab-panel hidden">
+      <div class="panel">
+        <h2>🧩 Cómo usar Sala Móvil en cualquier juego del repositorio</h2>
+        <p class="panel-sub">
+          Solo necesitas cargar <code>&lt;script src="../sala_movil/sdk.js"&gt;&lt;/script&gt;</code> en el juego de la pizarra.
+          El mando móvil universal (<code>sala_movil/mando.html</code>) ya dibuja cartas, botones, preguntas tipo test, subastas numéricas, texto y pantalla de privacidad.
+        </p>
+
+        <pre class="code-block">&lt;!-- 1. En el index.html de tu juego (la pizarra) --&gt;
+&lt;script src="../sala_movil/sdk.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  async function iniciar() {
+    // 2. Crear sala sin P2P (hereda automáticamente sala_movil/config.js)
+    const sala = await AulaMovil.crearHost({
+      juegoId: 'mi_juego_cartas',
+      tituloJuego: 'Duelo de Cartas Matemáticas',
+      minJugadores: 2,
+      maxJugadores: 8
+    });
+
+    // 3. Mostrar QR + código + lista de alumnos conectados en cualquier div
+    sala.montarLobby('#lobby', {
+      onEmpezar: (jugadores) =&gt; jugarRonda(sala, jugadores)
+    });
+  }
+
+  async function jugarRonda(sala, jugadores) {
+    // 4. Repartir cartas PRIVADAS distintas a cada móvil y esperar a todos
+    const resultado = await sala.pedirAccionOculta({
+      rondaId: 'ronda-1',
+      tiempoSegundos: 30,
+      vistaPorJugador: (jugador) =&gt; ({
+        tipo: 'cartas',
+        titulo: `Mano de ${jugador.nombre}`,
+        subtitulo: 'Elige 1 carta en secreto',
+        items: obtenerCartasDe(jugador.id), // [{ id, titulo, detalle, icono, color, badge }]
+        maxSeleccion: 1,
+        confirmar: true
+      }),
+      onProgreso: ({ listos, total, jugador }) =&gt; {
+        // En la pizarra solo muestras "Ana ✓ (3/4)" sin revelar su carta
+        marcarJugadorListoEnPizarra(jugador.id, listos, total);
+      }
+    });
+
+    // 5. ¡Revelar todas las cartas a la vez en la pizarra!
+    for (const { jugador, accion } of resultado.lista) {
+      console.log(jugador.nombre, 'eligió en secreto:', accion?.valor);
+    }
+  }
+&lt;/script&gt;</pre>
+
+        <h3 style="margin-top:20px;margin-bottom:8px;color:#fde047;">Tipos de vista nativa disponibles en <code>mando.html</code></h3>
+        <table class="views-table">
+          <thead>
+            <tr>
+              <th><code>vista.tipo</code></th>
+              <th>Para qué sirve</th>
+              <th>Qué devuelve <code>accion</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>'cartas'</code></td>
+              <td>Mano privada de cartas (selección de 1 o varias con botón confirmar y botón ocultar pantalla)</td>
+              <td><code>{ valor, seleccion: ['id1', ...] }</code></td>
+            </tr>
+            <tr>
+              <td><code>'botones'</code></td>
+              <td>Acciones simultáneas (Atacar/Defender, votación secreta, poderes)</td>
+              <td><code>{ valor: 'idBoton', seleccion: ['idBoton'] }</code></td>
+            </tr>
+            <tr>
+              <td><code>'quiz'</code></td>
+              <td>Pregunta con 4 respuestas A/B/C/D (conectable directo con <code>banco_ejercicios/</code>)</td>
+              <td><code>{ indice: 0..3, valor: 'texto' }</code></td>
+            </tr>
+            <tr>
+              <td><code>'numero'</code></td>
+              <td>Subastas, apuestas secretas, estimaciones o resultados numéricos</td>
+              <td><code>{ valor: 42 }</code></td>
+            </tr>
+            <tr>
+              <td><code>'texto'</code></td>
+              <td>Palabra secreta, pista, expresión algebraica o respuesta corta</td>
+              <td><code>{ valor: 'texto' }</code></td>
+            </tr>
+            <tr>
+              <td><code>'espera'</code></td>
+              <td>Bloquea el móvil mientras miran la pizarra o esperan al resto</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td><code>'resultado'</code></td>
+              <td>Feedback personal tras la revelación (puntos ganados, éxito/fallo, estadísticas)</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./js/qr.js"></script>
+  <script src="./js/transports.js"></script>
+  <script src="./sdk.js"></script>
+  <script src="./js/console-demo.js"></script>
+</body>
+</html>

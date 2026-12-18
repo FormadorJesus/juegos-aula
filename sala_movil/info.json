@@ -1,0 +1,11 @@
+{
+  "titulo": "Sala Móvil · Mandos Secretos",
+  "tipo": "herramienta",
+  "curso": "Sistema Multijugador Sin P2P",
+  "especialidad": "HTTPS 443 · QR + Móviles",
+  "caracteristicas": ["Sin P2P", "Cartas Secretas", "Reutilizable"],
+  "descripcion": "Sistema reutilizable para conectar móviles del aula a la pizarra sin P2P (HTTPS puerto 443). Incluye generador QR local, mando universal para cartas/acciones ocultas, diagnóstico Wi-Fi y laboratorio en vivo.",
+  "icono": "📱",
+  "portada": "portada.js",
+  "entrada": "index.html"
+}

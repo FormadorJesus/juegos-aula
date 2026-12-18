@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Póker de Aula (4 Móviles) · Texas Hold'em</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- CABECERA -->
+    <header class="topbar">
+      <div class="title-wrap">
+        <span style="font-size:1.9rem;">🃏</span>
+        <div>
+          <h1>Póker Texas Hold'em · Aula (4 Jugadores)</h1>
+          <div class="title-sub">Cartas secretas en el móvil · Tapete compartido en la pizarra · Sin P2P (HTTPS 443)</div>
+        </div>
+      </div>
+      <div class="toolbar-btns">
+        <a class="btn" href="../index.html">⬅ Catálogo</a>
+        <a class="btn" href="../sala_movil/index.html" target="_blank" rel="noopener">⚙️ Red Wi-Fi</a>
+        <button type="button" class="btn" id="btn-guide">📊 Manos y Probabilidad</button>
+        <button type="button" class="btn" id="btn-sound">🔊 Sonido: ON</button>
+        <button type="button" class="btn" id="btn-fullscreen">⛶ Pantalla completa</button>
+      </div>
+    </header>
+
+    <!-- PANTALLA 1: LOBBY DE SALA (HASTA 4 MÓVILES) -->
+    <section id="lobby-screen" class="panel">
+      <div class="settings-row">
+        <div class="setting-group">
+          <span>💰 Fichas iniciales:</span>
+          <select id="sel-chips">
+            <option value="500">500</option>
+            <option value="1000" selected>1 000</option>
+            <option value="2000">2 000</option>
+          </select>
+
+          <span style="margin-left:8px;">🎯 Ciegas:</span>
+          <select id="sel-blinds">
+            <option value="5/10">5 / 10</option>
+            <option value="10/20" selected>10 / 20</option>
+            <option value="25/50">25 / 50</option>
+          </select>
+
+          <label class="toggle-label" style="margin-left:8px;">
+            <input type="checkbox" id="chk-fill-ia" checked />
+            <span>🤖 Rellenar huecos hasta 4 con IA</span>
+          </label>
+        </div>
+
+        <div class="toolbar-btns">
+          <button type="button" class="btn" id="btn-room-https">🌐 Sala HTTPS (Móviles)</button>
+          <button type="button" class="btn" id="btn-room-local">🧪 Modo Offline (Local)</button>
+          <button type="button" class="btn gold" id="btn-add-sim">📱 Añadir móvil simulado</button>
+        </div>
+      </div>
+
+      <div id="poker-lobby"></div>
+    </section>
+
+    <!-- PANTALLA 2: MESA DE PÓKER EN VIVO -->
+    <section id="table-screen" class="poker-stage hidden">
+      <div class="table-arena">
+        <!-- FILA SUPERIOR (ASIENTOS 1 Y 2) -->
+        <div id="seats-top" class="seats-row"></div>
+
+        <!-- TAPETE CENTRAL: BOTE + 5 CARTAS COMUNITARIAS -->
+        <div class="felt-center">
+          <div class="pot-strip">
+            <span id="phase-badge" class="phase-badge">PRE-FLOP</span>
+            <span id="pot-badge" class="pot-badge">BOTE: 0 💰</span>
+          </div>
+          <div id="community-row" class="community-row"></div>
+          <div id="turn-banner" class="turn-banner">Preparando mesa...</div>
+        </div>
+
+        <!-- FILA INFERIOR (ASIENTOS 3 Y 4) -->
+        <div id="seats-bottom" class="seats-row"></div>
+      </div>
+
+      <div class="table-controls">
+        <div id="history-mini" class="history-mini">Listo para empezar.</div>
+        <div class="toolbar-btns">
+          <button type="button" class="btn danger hidden" id="btn-force-skip">⏭️ Forzar pasar / retirar</button>
+          <button type="button" class="btn gold hidden" id="btn-rebuy">💰 Recargar eliminados</button>
+          <button type="button" class="btn primary hidden" id="btn-next-hand">🃏 Repartir siguiente mano</button>
+          <button type="button" class="btn" id="btn-add-sim-table">📱 Móvil simulado</button>
+          <button type="button" class="btn" id="btn-back-lobby">🚪 Volver al lobby</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓVILES SIMULADOS EN PANTALLA (OPCIONAL PARA PROBAR SIN TELÉFONOS) -->
+    <section id="sim-section" class="panel hidden" style="margin-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2 style="font-size:1.05rem;">📱 Móviles simulados (vista privada de cada jugador)</h2>
+          <p style="font-size:0.84rem;color:#94a3b8;">Cada teléfono solo recibe sus propias 2 cartas y sus botones cuando le toca actuar.</p>
+        </div>
+      </div>
+      <div id="sim-grid" class="sim-grid"></div>
+    </section>
+  </div>
+
+  <!-- MODAL DE GUÍA DE MANOS Y PROBABILIDAD -->
+  <div id="guide-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <h2 style="color:#fde047;">📊 Jerarquía de Manos y Probabilidad (5 cartas)</h2>
+        <button type="button" class="btn" id="btn-close-guide">✕ Cerrar</button>
+      </div>
+      <p style="color:#94a3b8;font-size:0.88rem;margin-top:6px;">
+        Cada jugador combina sus <strong>2 cartas secretas</strong> (en el móvil) con las <strong>5 cartas comunitarias</strong> de la mesa para formar la mejor jugada de 5 cartas.
+      </p>
+      <table class="guide-table">
+        <thead>
+          <tr>
+            <th>Jugada (de mayor a menor)</th>
+            <th>Ejemplo</th>
+            <th>Probabilidad aproximada</th>
+          </tr>
+        </thead>
+        <tbody id="guide-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="../sala_movil/sdk.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/poker-engine.js"></script>
+  <script src="./js/juego.js"></script>
+</body>
+</html>

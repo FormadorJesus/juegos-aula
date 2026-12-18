@@ -30,6 +30,7 @@ Experiencias diseñadas a medida para profundizar en un contenido o mecánica ma
 - `ajedrez_corona/` — **Ajedrez de la Corona: Batalla Medieval** (*Ajedrez Táctico · 2 Jugadores Táctil · Notación Algebraica ES/FIDE*)
 - `primopolis/` — **PrimoPolis: Factoría de Primos** (*Divisibilidad y Factorización en Primos · Minas de múltiplos de 2, 3, 5 y 7 · Fábricas divisoras ÷2, ÷3, ÷5, ÷7 · 2 Jugadores Simultáneos y Ciudad Central cada 5s*)
 - `arrakis_dune/` — **Arrakis: Colonos de Dune** (*Probabilidad 2d6 y Estrategia estilo Colonizadores de Catán ambientado en Dune · 2–4 Casas Humanos/IA · Puertos de la Cofradía · Shai-Hulud · Cartas de Intriga*)
+- `poker_aula/` — **Póker de Aula: Texas Hold'em** (*Probabilidad y Estrategia · 2–4 Jugadores con cartas secretas en el móvil mediante `sala_movil/` sin P2P · IA opcional y tabla de probabilidades*)
 
 ---
 
@@ -48,3 +49,13 @@ node plantilla_juego_normal/crear-juego.mjs piratas "Travesía Pirata Matemátic
 ```
 
 Consulta [`plantilla_juego_normal/README.md`](plantilla_juego_normal/README.md) para ver la guía completa de personalización de sprites, fondos animados 16-bit y reglas de juego.
+
+---
+
+## 📱 Sistema reutilizable Pantalla + Móviles sin P2P (`sala_movil/`)
+
+Módulo compartido para que cualquier juego de la pizarra pueda interactuar con **2 o más móviles con información oculta** (cartas privadas, acciones simultáneas, quiz, subastas) en Wi-Fi de aula que bloquean P2P/WebRTC (todo por **HTTPS / WSS puerto 443**):
+- Panel docente, diagnóstico Wi-Fi y laboratorio en vivo: [`sala_movil/index.html`](sala_movil/index.html)
+- Mando móvil universal: [`sala_movil/mando.html`](sala_movil/mando.html)
+- Guía de integración del SDK (`<script src="../sala_movil/sdk.js"></script>`): [`sala_movil/README.md`](sala_movil/README.md)
+
