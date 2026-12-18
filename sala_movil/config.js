@@ -29,6 +29,9 @@
     // 1) FIREBASE REALTIME DATABASE (HTTPS puerto 443 — Recomendado para el aula)
     // Ejemplo: 'https://mi-proyecto-default-rtdb.europe-west1.firebasedatabase.app'
     firebaseDatabaseUrl: '',
+    // 'http' = solo peticiones HTTPS GET/POST puras (atraviesa cualquier proxy escolar)
+    // 'sse'  = streaming EventSource con respaldo HTTP automático
+    firebaseModo: 'http',
 
     // 2) RELAY HTTPS SIN REGISTRO (puerto 443 — Cero configuración)
     // Funciona sobre POST + SSE/HTTP estándar (sin WebRTC ni P2P).
@@ -45,6 +48,15 @@
 
   function limpiarUrl(url) {
     return String(url || '').trim().replace(/\/+$/, '');
+  }
+
+  function limpiarFirebaseUrl(raw) {
+    const txt = String(raw || '').trim();
+    if (!txt) return '';
+    // Si el usuario pega todo el firebaseConfig JSON/JS, extraer databaseURL automáticamente
+    const match = txt.match(/https:\/\/[a-z0-9.-]+(?:firebasedatabase\.app|firebaseio\.com)/i);
+    if (match) return match[0].replace(/\/+$/, '');
+    return txt.replace(/\.json$/i, '').replace(/\/+$/, '');
   }
 
   function leerOverrides() {
@@ -67,7 +79,8 @@
       ...(customOverrides && typeof customOverrides === 'object' ? customOverrides : {})
     };
 
-    merged.firebaseDatabaseUrl = limpiarUrl(merged.firebaseDatabaseUrl);
+    merged.firebaseDatabaseUrl = limpiarFirebaseUrl(merged.firebaseDatabaseUrl);
+    merged.firebaseModo = merged.firebaseModo === 'sse' ? 'sse' : 'http';
     merged.ntfyUrl = limpiarUrl(merged.ntfyUrl) || DEFAULTS.ntfyUrl;
     merged.wsUrl = limpiarUrl(merged.wsUrl);
     merged.ntfyNamespace = String(merged.ntfyNamespace || DEFAULTS.ntfyNamespace)
@@ -121,6 +134,7 @@
       'const DEFAULTS = {',
       `  transporte: ${JSON.stringify(t)},`,
       `  firebaseDatabaseUrl: ${JSON.stringify(c.firebaseDatabaseUrl)},`,
+      `  firebaseModo: ${JSON.stringify(c.firebaseModo || 'http')},`,
       `  ntfyUrl: ${JSON.stringify(c.ntfyUrl)},`,
       `  ntfyNamespace: ${JSON.stringify(c.ntfyNamespace)},`,
       `  wsUrl: ${JSON.stringify(c.wsUrl)},`,

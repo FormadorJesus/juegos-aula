@@ -321,17 +321,21 @@
   }
 
   // ==========================================================================
-  // 3. FIREBASE REALTIME DATABASE TRANSPORT (HTTPS puerto 443 — Recomendado)
+  // 3. FIREBASE REALTIME DATABASE TRANSPORT (HTTPS 443 puro — Independiente de la red)
   // ==========================================================================
   function createFirebaseTransport(opts) {
     const dbUrl = (opts.config.firebaseDatabaseUrl || '').replace(/\/+$/, '');
     if (!dbUrl) {
       throw new Error('Falta firebaseDatabaseUrl en sala_movil/config.js');
     }
+    if (!/^https:\/\/[a-z0-9.-]+(?:firebasedatabase\.app|firebaseio\.com)$/i.test(dbUrl)) {
+      throw new Error('La URL de Firebase debe ser https://...firebasedatabase.app o https://...firebaseio.com');
+    }
 
     const room = sanitizeSegment(opts.codigoSala).toUpperCase();
     const myId = sanitizeSegment(opts.participanteId);
     const roomBase = `${dbUrl}/salas/${room}`;
+    const usarSSE = opts.config.firebaseModo === 'sse';
 
     const channels = opts.rol === 'host'
       ? ['host']
@@ -342,7 +346,7 @@
     let pollTimer = null;
     let estado = 'desconectado';
     let closed = false;
-    const minAcceptedTs = Date.now() - 12000;
+    let erroresSeguidos = 0;
 
     function setEstado(st, detail) {
       estado = st;
@@ -351,9 +355,8 @@
 
     function entregarSobre(env) {
       if (!env || !env.id || seen.has(env.id)) return;
-      if (env.ts && env.ts < minAcceptedTs) return;
       seen.add(env.id);
-      if (seen.size > 1000) {
+      if (seen.size > 1500) {
         const first = seen.values().next().value;
         seen.delete(first);
       }
@@ -365,7 +368,6 @@
 
     function procesarNodoFirebase(data) {
       if (!data || typeof data !== 'object') return;
-      // Puede llegar un sobre único o un mapa { pushKey: sobre }
       if (data.v === 1 && data.id && data.payload) {
         entregarSobre(data);
         return;
@@ -385,24 +387,41 @@
       }
     }
 
-    function iniciarPollingFallback() {
+    function iniciarPollingHttpPuro() {
       if (closed || pollTimer) return;
       cerrarFuentes();
-      setEstado('polling', 'Firebase HTTPS 443 (consulta periódica)');
+      setEstado('conectado', 'Firebase HTTPS 443 (GET/POST puro)');
 
       async function tick() {
         if (closed) return;
-        for (const ch of channels) {
+        let huboExito = false;
+        await Promise.all(channels.map(async (ch) => {
           try {
             const res = await fetch(`${roomBase}/inbox/${ch}.json`, { cache: 'no-store' });
             if (res.ok) {
+              huboExito = true;
               const data = await res.json();
               procesarNodoFirebase(data);
+            } else if (res.status === 401 || res.status === 403) {
+              setEstado('error', 'Permiso denegado en reglas de Firebase (/salas)');
             }
           } catch (_) {}
+        }));
+
+        if (huboExito) {
+          if (erroresSeguidos > 0) {
+            erroresSeguidos = 0;
+            setEstado('conectado', 'Firebase HTTPS 443 (GET/POST puro)');
+          }
+        } else {
+          erroresSeguidos++;
+          if (erroresSeguidos >= 4 && estado !== 'error') {
+            setEstado('reconectando', 'Reintentando conexión HTTPS con Firebase...');
+          }
         }
+
         if (!closed) {
-          pollTimer = setTimeout(tick, 900);
+          pollTimer = setTimeout(tick, 650);
         }
       }
       tick();
@@ -413,34 +432,44 @@
       getEstado: () => estado,
       async conectar() {
         closed = false;
+        erroresSeguidos = 0;
         setEstado('conectando', 'Conectando a Firebase RTDB (HTTPS 443)...');
 
-        // Comprobación rápida de acceso HTTPS
-        try {
+        if (opts.rol === 'host') {
+          // Reinicia limpia la sala para evitar mensajes antiguos y desfases de reloj
+          const initRes = await fetch(`${roomBase}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              meta: {
+                createdAt: Date.now(),
+                hostId: myId
+              }
+            })
+          });
+          if (initRes.status === 401 || initRes.status === 403) {
+            setEstado('error', 'Permiso denegado en Firebase Rules (/salas)');
+            throw new Error('Firebase bloqueó la escritura (revisa las reglas de /salas en Realtime Database).');
+          }
+          if (!initRes.ok) {
+            setEstado('error', `Firebase devolvió HTTP ${initRes.status}`);
+            throw new Error(`Firebase devolvió HTTP ${initRes.status}. Comprueba tu databaseURL.`);
+          }
+        } else {
           const probe = await fetch(`${roomBase}/meta.json`, { cache: 'no-store' });
           if (probe.status === 401 || probe.status === 403) {
             setEstado('error', 'Permiso denegado en Firebase Rules (/salas)');
-            throw new Error('Firebase bloqueó el acceso (revisa las reglas de /salas en Realtime Database).');
+            throw new Error('Firebase bloqueó la lectura (revisa las reglas de /salas en Realtime Database).');
           }
-        } catch (err) {
-          if (err && /Firebase bloqueó/.test(err.message)) throw err;
+          if (!probe.ok) {
+            setEstado('error', `Firebase devolvió HTTP ${probe.status}`);
+            throw new Error(`No se pudo leer la sala en Firebase (HTTP ${probe.status}).`);
+          }
         }
 
-        if (opts.rol === 'host') {
-          try {
-            await fetch(`${roomBase}/meta.json`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                createdAt: Date.now(),
-                hostId: myId
-              })
-            });
-          } catch (_) {}
-        }
-
-        if (typeof EventSource === 'undefined') {
-          iniciarPollingFallback();
+        // Modo por defecto: HTTPS GET/POST puro (inmune a proxies escolares que cortan SSE/WS)
+        if (!usarSSE || typeof EventSource === 'undefined') {
+          iniciarPollingHttpPuro();
           return;
         }
 
@@ -457,9 +486,9 @@
           };
 
           const timeout = setTimeout(() => {
-            if (abiertos === 0) iniciarPollingFallback();
+            if (abiertos === 0) iniciarPollingHttpPuro();
             finish();
-          }, 5000);
+          }, 4500);
 
           for (const ch of channels) {
             const url = `${roomBase}/inbox/${ch}.json`;
@@ -490,9 +519,9 @@
             es.onerror = () => {
               if (closed) return;
               fallos++;
-              if (fallos >= 3) {
+              if (fallos >= 2) {
                 clearTimeout(timeout);
-                iniciarPollingFallback();
+                iniciarPollingHttpPuro();
                 finish();
               } else {
                 setEstado('reconectando', 'Reconectando con Firebase...');
@@ -519,7 +548,7 @@
           body: JSON.stringify(env)
         });
         if (!res.ok) {
-          throw new Error(`Error enviando a Firebase (${res.status})`);
+          throw new Error(`Error enviando a Firebase (HTTP ${res.status})`);
         }
       },
       async destruirSala() {
