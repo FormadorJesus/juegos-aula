@@ -393,6 +393,77 @@
       opacity: 1;
     }
 
+    .game-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .card-visits-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(18, 28, 48, 0.94), rgba(13, 22, 38, 0.96));
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .game-slot:hover .card-visits-bar,
+    .game-slot:focus-within .card-visits-bar {
+      border-color: rgba(253, 224, 71, 0.52);
+      background: rgba(22, 34, 56, 0.98);
+    }
+
+    .game-slot:hover .card-visits-bar.specialist,
+    .game-slot:focus-within .card-visits-bar.specialist {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .game-slot:hover .card-visits-bar.tool,
+    .game-slot:focus-within .card-visits-bar.tool {
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+
+    .visits-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      letter-spacing: 0.02em;
+    }
+
+    .visits-count {
+      font-variant-numeric: tabular-nums;
+      color: var(--gold-bright);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(253, 224, 71, 0.34);
+      border-radius: 999px;
+      padding: 1px 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .card-visits-bar.specialist .visits-count {
+      color: #7dd3fc;
+      background: rgba(14, 165, 233, 0.14);
+      border-color: rgba(56, 189, 248, 0.36);
+    }
+
+    .card-visits-bar.tool .visits-count {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.36);
+    }
+
     .status {
       text-align: center;
       color: var(--muted);
@@ -484,6 +555,9 @@
     </section>
   </div>
 
+  <!-- Configuración de Firebase (Sala Móvil) y contador compartido de visitas -->
+  <script src="./sala_movil/config.js"></script>
+  <script src="./js/visitas.js"></script>
   <!-- Motor compartido de portadas dinámicas Pixel Art 16-bit -->
   <script src="./js/portadas-engine.js"></script>
   <script>
@@ -514,6 +588,8 @@
     let filtroActivo = 'todos';
     let animStarted = false;
     let coverCanvases = [];
+    let visitasMapa = window.AulaVisitas ? window.AulaVisitas.leerCacheLocal() : {};
+    let visitasCargadas = false;
 
     function escapeHtml(s) {
       return String(s || '')
@@ -536,6 +612,39 @@
       return 'normal';
     }
 
+    function claveVisita(carpeta) {
+      return window.AulaVisitas ? window.AulaVisitas.normalizarClave(carpeta) : carpeta;
+    }
+
+    function textoVisitas(carpeta) {
+      const clave = claveVisita(carpeta);
+      const tieneDato = visitasCargadas || Object.prototype.hasOwnProperty.call(visitasMapa, clave);
+      if (!tieneDato) return '…';
+      const n = visitasMapa[clave] || 0;
+      return window.AulaVisitas
+        ? window.AulaVisitas.formatearTextoVisitas(n)
+        : `${n} ${n === 1 ? 'visita' : 'visitas'}`;
+    }
+
+    function pintarVisitasEnDOM() {
+      document.querySelectorAll('[data-visits-value]').forEach((el) => {
+        el.textContent = textoVisitas(el.dataset.visitsValue);
+      });
+    }
+
+    async function cargarVisitas(forzar = false) {
+      if (!window.AulaVisitas) return;
+      try {
+        const res = await window.AulaVisitas.cargarTodas({ forzar });
+        visitasMapa = (res && res.counts) ? res.counts : {};
+        visitasCargadas = true;
+        pintarVisitasEnDOM();
+      } catch (_) {
+        visitasCargadas = true;
+        pintarVisitasEnDOM();
+      }
+    }
+
     async function descubrirCarpetas(cacheBust) {
       try {
         const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${cacheBust}`;
@@ -556,6 +665,9 @@
       const status = document.getElementById('status-msg');
       status.style.display = 'block';
       status.textContent = 'Cargando portadas dinámicas del aula...';
+
+      // Sincronizar visitas desde Firebase en paralelo
+      cargarVisitas(forzar);
 
       const cacheBust = forzar ? `?t=${Date.now()}` : '';
       const carpetas = await descubrirCarpetas(cacheBust);
@@ -626,23 +738,30 @@
         : 'JUGAR ▶';
 
       const tooltip = `${app.titulo} · ${app.curso} — ${app.descripcion}`;
+      const visitsText = textoVisitas(app.carpeta);
 
       return `
-        <a class="game-card ${variant}"
-           href="./${encodeURIComponent(app.carpeta)}/${app.entrada}"
-           aria-label="${escapeHtml(app.titulo)}: ${escapeHtml(app.descripcion)}"
-           title="${escapeHtml(tooltip)}">
-          <canvas class="card-pixel-canvas" data-cover-id="${escapeHtml(app.carpeta)}" width="240" height="150"></canvas>
-          <div class="card-overlay">
-            <div class="card-top-bar">
-              <span class="card-pill">${escapeHtml(topBadge)}</span>
+        <div class="game-slot">
+          <a class="game-card ${variant}"
+             href="./${encodeURIComponent(app.carpeta)}/${app.entrada}"
+             aria-label="${escapeHtml(app.titulo)}: ${escapeHtml(app.descripcion)}"
+             title="${escapeHtml(tooltip)}">
+            <canvas class="card-pixel-canvas" data-cover-id="${escapeHtml(app.carpeta)}" width="240" height="150"></canvas>
+            <div class="card-overlay">
+              <div class="card-top-bar">
+                <span class="card-pill">${escapeHtml(topBadge)}</span>
+              </div>
+              <div class="card-bottom-bar">
+                <div class="card-title">${escapeHtml(app.titulo)}</div>
+                <span class="card-play-badge">${playLabel}</span>
+              </div>
             </div>
-            <div class="card-bottom-bar">
-              <div class="card-title">${escapeHtml(app.titulo)}</div>
-              <span class="card-play-badge">${playLabel}</span>
-            </div>
+          </a>
+          <div class="card-visits-bar ${variant}" aria-live="polite" title="Recuento global de visitas de ${escapeHtml(app.titulo)}">
+            <span class="visits-label">👁️ Visitas</span>
+            <span class="visits-count" data-visits-value="${escapeHtml(app.carpeta)}">${escapeHtml(visitsText)}</span>
           </div>
-        </a>
+        </div>
       `;
     }
 
@@ -728,6 +847,20 @@
 
     document.getElementById('search-input').addEventListener('input', renderizar);
     document.getElementById('btn-refresh').addEventListener('click', () => cargarActividades(true));
+
+    // Refrescar recuento de visitas al volver de un juego (botón Atrás o cambio de pestaña)
+    window.addEventListener('pageshow', (ev) => {
+      if (ev.persisted && window.AulaVisitas) {
+        visitasMapa = window.AulaVisitas.leerCacheLocal();
+        pintarVisitasEnDOM();
+        cargarVisitas(false);
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && catalogo.length > 0) {
+        cargarVisitas(false);
+      }
+    });
 
     // Pantalla completa en el lanzador del aula
     (function setupFullscreen() {

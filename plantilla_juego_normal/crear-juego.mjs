@@ -89,7 +89,8 @@ let htmlContent = fs.readFileSync(htmlPath, 'utf8');
 htmlContent = htmlContent
   .replace(/<title>.*?<\/title>/, `<title>${title} — Juego Normal 16-Bit Pixel Art</title>`)
   .replace(/>🧩<\/div>/, `>${icon}</div>`)
-  .replace(/AVENTURA PIXEL-ART 16-BIT/g, title.toUpperCase());
+  .replace(/AVENTURA PIXEL-ART 16-BIT/g, title.toUpperCase())
+  .replace(/data-juego="plantilla_juego_normal"/, `data-juego="${rawFolder}"`);
 fs.writeFileSync(htmlPath, htmlContent, 'utf8');
 
 // 4. Actualizar portada.js para registrar el identificador del nuevo juego en el índice general

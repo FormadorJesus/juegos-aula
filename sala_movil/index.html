@@ -141,7 +141,7 @@
               <li>Entra en <strong>console.firebase.google.com</strong> con tu cuenta de Google y crea un proyecto (plan gratuito Spark).</li>
               <li>En el menú izquierdo abre <strong>Compilación → Realtime Database → Crear base de datos</strong> (región Europa <code>europe-west1</code>).</li>
               <li>Copia la URL superior (<code>https://...firebasedatabase.app</code>) y pégala a la izquierda.</li>
-              <li>En la pestaña <strong>Reglas</strong> de Realtime Database, pega estas reglas para limitar el acceso solo al nodo temporal <code>/salas</code>:</li>
+              <li>En la pestaña <strong>Reglas</strong> de Realtime Database, pega estas reglas para limitar el acceso al nodo <code>/salas</code> (sirve tanto para las salas móviles como para el recuento de visitas en <code>/salas/__visitas__</code>):</li>
             </ol>
             <pre class="code-block">{
   "rules": {
@@ -275,5 +275,6 @@
   <script src="./js/transports.js"></script>
   <script src="./sdk.js"></script>
   <script src="./js/console-demo.js"></script>
+  <script src="../js/visitas.js" data-juego="sala_movil" defer></script>
 </body>
 </html>
