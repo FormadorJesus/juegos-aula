@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Invasión Alien: Torres de Energía — Juego educativo de defensa por carriles en Pixel Art 16-bit conectado al Banco de Ejercicios Matemáticos." />
-  <title>Invasión Alien: Torres de Energía — Defensa Matemática 16-Bit</title>
+  <title>Invasión Alien: Colonia LV-426 — Defensa Matemática HD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../banco_ejercicios/selector.css" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
@@ -21,7 +21,7 @@
       <div class="brand-emblem" aria-hidden="true">🛸</div>
       <div>
         <div class="brand-title font-pixel">INVASIÓN ALIEN</div>
-        <div id="brand-sub" class="brand-sub">Defensa Pixel Art 16-Bit · 1.º ESO · Enteros</div>
+        <div id="brand-sub" class="brand-sub">Colonia LV-426 · Defensa Táctica · 1.º ESO · Enteros</div>
       </div>
     </div>
 
@@ -56,12 +56,12 @@
     <div class="setup-container">
       <section class="setup-hero" aria-label="Bienvenida al juego">
         <div>
-          <h1 class="font-pixel">DEFENSA GALÁCTICA · TURBINA Y TORRES</h1>
-          <p>Responde retos matemáticos a la izquierda para activar la <strong>turbina generadora</strong> y disparar las <strong>4 torres defensivas</strong> contra oleadas cada vez más duras de alienígenas. ¡Gasta los puntos en mejorar tus torres y aguanta el máximo tiempo posible!</p>
+          <h1 class="font-pixel">DEFENSA COLONIAL · REACTOR Y TORRETAS</h1>
+          <p>Responde retos matemáticos a la izquierda para activar el <strong>reactor generador</strong> y disparar las <strong>4 torretas centinela</strong> contra oleadas cada vez más duras de xenomorfos. ¡Gasta los puntos en mejorar tus torretas y aguanta el máximo tiempo posible!</p>
         </div>
         <div class="setup-badges">
           <span class="hero-chip">⚡ Acierto = +1 Disparo</span>
-          <span class="hero-chip">🔧 Mejoras: Daño · Hielo · Veneno · Enlace</span>
+          <span class="hero-chip">🔧 Mejoras: Daño · Hielo · Ácido · Enlace</span>
           <span class="hero-chip">⏱️ Dificultad Creciente + Récords</span>
         </div>
       </section>
@@ -74,7 +74,7 @@
         </div>
         <div class="quick-config-grid">
           <div class="config-group">
-            <span class="config-label">👥 Defensores en la turbina (1 solo o 2–4 en relevo cooperativo)</span>
+            <span class="config-label">👥 Defensores en el reactor (1 solo o 2–4 en relevo cooperativo)</span>
             <div id="participant-count-row" class="seg-row" role="group" aria-label="Número de defensores"></div>
           </div>
           <div class="config-group">
@@ -85,11 +85,11 @@
         </div>
       </section>
 
-      <!-- PASO 2: ESCENARIO 16-BIT ANIMADO -->
-      <section class="setup-panel" aria-label="Selección de escenario 16-bit">
+      <!-- PASO 2: ESCENARIO COLONIAL HD -->
+      <section class="setup-panel" aria-label="Selección de escenario colonial">
         <div class="panel-head">
-          <h2 class="panel-title font-pixel">2. ELIGE EL ESCENARIO PLANETARIO 16-BIT</h2>
-          <span class="panel-hint">5 fondos animados en tiempo real (también puedes cambiarlo en vivo)</span>
+          <h2 class="panel-title font-pixel">2. ELIGE EL SECTOR DE DEFENSA (LV-426 / NOSTROMO)</h2>
+          <span class="panel-hint">5 escenarios cinematográficos animados (cambiables en vivo)</span>
         </div>
         <div id="backgrounds-grid" class="backgrounds-grid"></div>
       </section>
@@ -98,11 +98,11 @@
       <section class="setup-panel" aria-label="Personalización de la base y participantes">
         <div class="panel-head">
           <h2 class="panel-title font-pixel">3. PERSONALIZA TU BASE Y DEFENSORES</h2>
-          <span class="panel-hint">Color de energía, chasis de torreta 16-bit y nombres de quienes defienden</span>
+          <span class="panel-hint">Color de energía, chasis de torreta centinela y nombres de quienes defienden</span>
         </div>
         <div class="customize-layout">
           <div class="base-preview-card">
-            <canvas id="setup-tower-preview" class="pixel-canvas tower-preview-canvas" width="128" height="128" aria-label="Vista previa de torreta"></canvas>
+            <canvas id="setup-tower-preview" class="tower-preview-canvas" width="160" height="160" aria-label="Vista previa de torreta"></canvas>
             <div class="preview-meta">
               <div id="preview-model-name" class="preview-model-title font-pixel">CENTINELA</div>
               <div id="preview-model-desc" class="preview-model-desc">Cañón de pulso equilibrado</div>
@@ -142,7 +142,7 @@
   </main>
 
   <!-- =====================================================================
-       PANTALLA 2: CAMPO DE BATALLA DIVIDIDO (IZQ: TURBINA · DER: 4 CARRILES)
+       PANTALLA 2: CAMPO DE BATALLA DIVIDIDO (IZQ: REACTOR · DER: 4 SECTORES)
        ===================================================================== -->
   <section id="play-screen" class="play-screen hidden" aria-label="Partida en curso">
     <!-- Barra de telemetría superior -->
@@ -171,8 +171,8 @@
       </div>
 
       <div class="hud-actions">
-        <button type="button" id="btn-change-bg-live" class="ctrl-btn ctrl-compact" title="Cambiar fondo 16-bit en vivo">
-          🌄 Fondo
+        <button type="button" id="btn-change-bg-live" class="ctrl-btn ctrl-compact" title="Cambiar sector en vivo">
+          🌄 Sector
         </button>
         <button type="button" id="btn-pause" class="ctrl-btn ctrl-compact btn-pause" title="Pausar o reanudar (Espacio)">
           <span id="pause-icon">⏸️</span>
@@ -185,7 +185,7 @@
     <div class="battle-split">
 
       <!-- ================================================================
-           PARTE IZQUIERDA: TURBINA GENERADORA + PREGUNTAS MATEMÁTICAS
+           PARTE IZQUIERDA: REACTOR WEYLAND-YUTANI + PREGUNTAS MATEMÁTICAS
            ================================================================ -->
       <div class="left-turbine-col">
         <!-- Módulo visual de la turbina -->
@@ -202,11 +202,11 @@
           </div>
 
           <div class="turbine-canvas-wrap">
-            <canvas id="turbine-canvas" class="pixel-canvas turbine-canvas" width="260" height="74" aria-label="Turbina generadora de energía animada"></canvas>
+            <canvas id="turbine-canvas" class="turbine-canvas" width="520" height="148" aria-label="Turbina generadora de energía animada"></canvas>
           </div>
 
           <div id="turbine-status-line" class="turbine-status-line">
-            ⚙️ Responde correctamente para activar la turbina y cargar disparo
+            ⚙️ Responde correctamente para activar el reactor y cargar disparo
           </div>
         </div>
 
@@ -230,11 +230,11 @@
       </div>
 
       <!-- ================================================================
-           PARTE DERECHA: 4 CARRILES VERTICALES + 4 TORRES DEFENSIVAS
+           PARTE DERECHA: 4 CARRILES VERTICALES + 4 TORRETAS COLONIALES
            ================================================================ -->
       <div class="right-battle-col">
         <div class="battlefield-frame" id="battlefield-frame">
-          <canvas id="battlefield-canvas" class="pixel-canvas battlefield-canvas" width="340" height="240" aria-label="Campo de defensa con 4 carriles verticales y 4 torres"></canvas>
+          <canvas id="battlefield-canvas" class="battlefield-canvas" width="680" height="480" aria-label="Campo de defensa con 4 carriles verticales y 4 torretas"></canvas>
 
           <!-- Cartel flotante de oleada / jefe / aviso -->
           <div id="field-banner" class="field-banner hidden" aria-live="polite"></div>

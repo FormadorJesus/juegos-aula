@@ -134,7 +134,7 @@
     }
   };
 
-  const COMMANDER_ART_READY = false;
+  const COMMANDER_ART_READY = true;
 
   const HOUSES = [
     {

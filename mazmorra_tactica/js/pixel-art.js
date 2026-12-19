@@ -46,8 +46,8 @@
     return img;
   }
 
-  // Se activará automáticamente a `true` al incorporar la hoja de retratos/sprites femeninos 32-bit
-  const FEMALE_ART_READY = false;
+  // Sprites y retratos femeninos Diablo 32-bit HD activos
+  const FEMALE_ART_READY = true;
 
   function preloadAll() {
     ['guerrero', 'picaro', 'mago', 'clerigo'].forEach((id) => {

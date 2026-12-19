@@ -1,226 +1,269 @@
 /**
  * duelo_oeste/js/pixel-art.js
  * ============================================================================
- * RENDERIZADOR PIXEL ART 16-BIT:
- * - Pistoleros personalizables (48x56 px): sombrero, piel, poncho/chaleco/
- *   gabardina/bandido, paleta y revólver/carabina
- * - Estados animados: idle, shoot, jam, hurt, defeated, victory
- * - Escenario completo del duelo con bala trazadora, humo, chispas y carteles
+ * RENDERIZADOR CINEMATOGRÁFICO PELÍCULA DEL OESTE (32-BIT HD MODULAR)
  * ============================================================================
+ * Compone en tiempo real pistoleros y pistoleras HD (2 géneros × 4 atuendos ×
+ * 6 paletas de color × 4 tonos de piel × 4 sombreros × 4 armas de fuego)
+ * sobre los 5 panoramas cinematográficos del Viejo Oeste.
  */
 (function (root) {
   'use strict';
 
-  const { PixelGrid, createBrush } = root.PixelEngine;
   const CFG = root.WEST_CONFIG;
+  const ASSETS = {};
+  const TINT_CACHE = new Map();
 
-  function findById(arr, id) {
-    return arr.find((x) => x.id === id) || arr[0];
+  // Precargar todos los sprites HD modulares del Oeste
+  ['poncho', 'chaleco', 'gabardina', 'bandido'].forEach((o) => {
+    ['m', 'f'].forEach((g) => {
+      const im = new Image();
+      im.src = `./assets/outfits/${o}_${g}.png`;
+      ASSETS[`outfit:${o}:${g}`] = im;
+    });
+  });
+  ['vaquero', 'sheriff', 'forajido', 'bandana'].forEach((h) => {
+    const im = new Image();
+    im.src = `./assets/hats/${h}.png`;
+    ASSETS[`hat:${h}`] = im;
+  });
+  ['revolver', 'oro', 'plata', 'carabina'].forEach((w) => {
+    const im = new Image();
+    im.src = `./assets/weapons/${w}.png`;
+    ASSETS[`weapon:${w}`] = im;
+  });
+
+  function getImg(key) {
+    const im = ASSETS[key];
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
   }
 
-  // ===========================================================================
-  // 1. CONSTRUCTOR DE SPRITE DE PISTOLERO 16-BIT (48x56 mirando a la derecha)
-  // ===========================================================================
-  function buildGunslingerGrid(player, options) {
-    const opts = options || {};
-    const state = opts.state || 'idle';
-    const t = opts.t || 0;
-    const facing = opts.facing || 1; // 1 = derecha, -1 = izquierda
+  function hexToRgb(hex) {
+    const h = String(hex || '#dc2626').replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
 
-    const pal = findById(CFG.paletas, player.paletteId);
-    const skin = findById(CFG.pieles, player.skinId);
-    const weapon = findById(CFG.armas, player.weaponId);
+  // Factores de tono de piel (respecto al tono base dorado/claro del sprite original)
+  const SKIN_MULT = {
+    claro:  [1.06, 1.04, 1.02],
+    dorado: [0.96, 0.90, 0.82],
+    bronce: [0.80, 0.69, 0.58],
+    oscuro: [0.58, 0.46, 0.37]
+  };
 
-    const g = new PixelGrid(48, 56);
+  /**
+   * Recolorea en caché la prenda carmesí principal (poncho/chaleco/gabardina/pañuelo)
+   * a cualquiera de las 6 paletas de WEST_CONFIG y ajusta el tono de piel sin manchar
+   * botas, cuero ni sombras.
+   */
+  function getTintedOutfit(outfitId, gender, paletteId, skinId) {
+    const gKey = gender === 'f' ? 'f' : 'm';
+    const oKey = outfitId || 'poncho';
+    const pKey = paletteId || 'carmesi';
+    const sKey = skinId || 'claro';
+    const baseImg = getImg(`outfit:${oKey}:${gKey}`);
+    if (!baseImg) return null;
 
-    // Derrotado: tumbado en el polvo con sombrero caído y estrellas girando
-    if (state === 'defeated') {
-      // Cuerpo tendido horizontalmente
-      g.rect(10, 44, 24, 7, pal.dark);
-      g.rect(12, 43, 18, 6, pal.main);
-      g.rect(28, 45, 9, 5, '#451a03'); // botas
-      g.rect(6, 43, 7, 7, skin.base);  // cabeza
-      g.rect(7, 45, 2, 1, '#0f172a');  // ojos X
-      g.rect(10, 45, 2, 1, '#0f172a');
-      // Sombrero caído al lado
-      g.rect(3, 49, 12, 2, '#78350f');
-      g.rect(5, 46, 8, 3, '#92400e');
-      // Estrellas orbitando sobre la cabeza
-      const a1 = t * 5.5;
-      const sx1 = Math.round(10 + Math.cos(a1) * 6);
-      const sy1 = Math.round(37 + Math.sin(a1) * 2);
-      const sx2 = Math.round(10 + Math.cos(a1 + Math.PI) * 6);
-      const sy2 = Math.round(37 + Math.sin(a1 + Math.PI) * 2);
-      g.rect(sx1, sy1, 2, 2, '#fde047');
-      g.rect(sx2, sy2, 2, 2, '#fef08a');
+    if (pKey === 'carmesi' && sKey === 'claro') return baseImg;
 
-      g.applyOutline('#140c08');
-      if (facing < 0) g.mirrorH();
-      return g;
-    }
+    const cacheKey = `${oKey}:${gKey}:${pKey}:${sKey}`;
+    if (TINT_CACHE.has(cacheKey)) return TINT_CACHE.get(cacheKey);
 
-    const breathe = state === 'idle' ? Math.round(Math.sin(t * 3.8 + (facing > 0 ? 0 : 1.5)) * 0.7) : 0;
-    const hurtShift = state === 'hurt' ? -3 : 0;
-    const vicJump = state === 'victory' ? -Math.round(Math.abs(Math.sin(t * 7)) * 3) : 0;
-    const ox = hurtShift;
-    const oy = breathe + vicJump;
-    const flash = state === 'hurt' && Math.floor(t * 24) % 2 === 0;
+    const pal = (CFG.paletas || []).find((p) => p.id === pKey);
+    const [tr, tg, tb] = pal ? hexToRgb(pal.main) : [220, 38, 38];
+    const [sr, sg, sb] = SKIN_MULT[sKey] || SKIN_MULT.claro;
 
-    const cMain = flash ? '#ffffff' : pal.main;
-    const cLight = flash ? '#ffffff' : pal.light;
-    const cDark = flash ? '#fde047' : pal.dark;
-    const cTrim = pal.trim;
+    const off = document.createElement('canvas');
+    off.width = 256;
+    off.height = 256;
+    const octx = off.getContext('2d');
+    octx.drawImage(baseImg, 0, 0, 256, 256);
 
-    // --- PIERNAS Y BOTAS VAQUERAS CON ESPUELAS ---
-    const stanceW = state === 'shoot' ? 2 : 0;
-    g.rect(17 + ox - stanceW, 38 + oy, 5, 11, '#334155');
-    g.rect(24 + ox + stanceW, 38 + oy, 5, 11, '#1e293b');
-    // Botas de cuero marrón
-    g.rect(16 + ox - stanceW, 47 + oy, 7, 5, '#78350f');
-    g.rect(24 + ox + stanceW, 47 + oy, 7, 5, '#5c2d16');
-    g.hline(16 + ox - stanceW, 51 + oy, 7, '#451a03');
-    g.hline(24 + ox + stanceW, 51 + oy, 7, '#451a03');
-    // Espuelas doradas
-    g.px(15 + ox - stanceW, 50 + oy, '#fde047');
-    g.px(23 + ox + stanceW, 50 + oy, '#fde047');
+    const imgData = octx.getImageData(0, 0, 256, 256);
+    const d = imgData.data;
 
-    // --- CINTURÓN CON CARTUCHERA Y HEBILLA ---
-    g.rect(16 + ox, 35 + oy, 14, 3, '#451a03');
-    g.rect(21 + ox, 35 + oy, 4, 3, '#f59e0b');
-    g.px(22 + ox, 36 + oy, '#fef08a');
-    // Funda lateral
-    g.rect(15 + ox, 36 + oy, 3, 6, '#78350f');
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3];
+      if (a < 20) continue;
+      const r = d[i] / 255;
+      const g = d[i + 1] / 255;
+      const b = d[i + 2] / 255;
+      const mx = Math.max(r, g, b);
+      const mn = Math.min(r, g, b);
+      const df = mx - mn;
+      const sat = mx > 0.001 ? df / mx : 0;
 
-    // --- TORSO SEGÚN ATUENDO ELEGIDO ---
-    const wind = Math.round(Math.sin(t * 5.2 + (facing > 0 ? 0 : 2)) * 1);
-    if (player.outfitId === 'poncho') {
-      // Poncho del Oeste ondeando al viento
-      g.rect(15 + ox, 22 + oy, 16, 13, cMain);
-      g.rect(16 + ox, 22 + oy, 14, 4, cLight);
-      g.hline(15 + ox, 31 + oy, 16, cTrim);
-      g.hline(15 + ox, 33 + oy, 16, cDark);
-      // Cola ondeante del poncho atrás
-      g.rect(12 + ox + wind, 25 + oy, 4, 11, cDark);
-      g.rect(13 + ox + wind, 26 + oy, 2, 8, cMain);
-    } else if (player.outfitId === 'gabardina') {
-      // Gabardina larga de cazarrecompensas
-      g.rect(16 + ox, 22 + oy, 14, 14, cDark);
-      g.rect(19 + ox, 23 + oy, 8, 12, '#e2e8f0'); // camisa interior
-      g.rect(16 + ox, 22 + oy, 4, 13, cMain);
-      g.rect(26 + ox, 22 + oy, 4, 13, cMain);
-      // Faldón ondeante
-      g.rect(13 + ox + wind, 35 + oy, 5, 11, cDark);
-      g.rect(14 + ox + wind, 36 + oy, 3, 9, cMain);
-    } else if (player.outfitId === 'bandido') {
-      // Camisa oscura + pañuelo al cuello
-      g.rect(16 + ox, 22 + oy, 14, 13, '#1e293b');
-      g.rect(17 + ox, 23 + oy, 12, 11, cDark);
-      g.rect(18 + ox, 22 + oy, 10, 5, cMain);
-      g.rect(20 + ox, 26 + oy, 6, 3, cLight); // pico pañuelo
-    } else {
-      // Chaleco de Sheriff sobre camisa clara
-      g.rect(16 + ox, 22 + oy, 14, 13, '#f1f5f9');
-      g.rect(17 + ox, 22 + oy, 12, 12, cMain);
-      g.rect(21 + ox, 23 + oy, 4, 11, '#f8fafc');
-      // Estrella de Sheriff en el pecho
-      g.rect(25 + ox, 25 + oy, 3, 3, '#fde047');
-      g.px(26 + ox, 26 + oy, '#ffffff');
-    }
+      const py = (i >> 2) >> 8; // y en 256×256
 
-    // --- CABEZA Y ROSTRO ---
-    // Cabello largo trenzado si es mujer (100% estilo Oeste clásico)
-    if (player.gender === 'f') {
-      g.rect(14 + ox, 13 + oy, 5, 11, '#2a1810');
-      g.rect(13 + ox, 21 + oy, 4, 6, '#3b2216');
-      g.px(15 + ox, 24 + oy, cMain); // cinta del pelo
-    }
-
-    g.rect(18 + ox, 12 + oy, 10, 10, skin.base);
-    g.vline(18 + ox, 13 + oy, 8, skin.shadow);
-    g.hline(19 + ox, 21 + oy, 8, skin.shadow);
-
-    // Pañuelo facial si es bandido
-    if (player.outfitId === 'bandido') {
-      g.rect(18 + ox, 17 + oy, 10, 5, cMain);
-      g.hline(19 + ox, 17 + oy, 8, cTrim);
-    } else {
-      // Expresión intensa / boca
-      g.hline(23 + ox, 19 + oy, 3, skin.shadow);
-    }
-
-    // Ojos mirando al rival
-    if (state === 'hurt') {
-      g.px(24 + ox, 15 + oy, '#0f172a');
-      g.px(26 + ox, 16 + oy, '#0f172a');
-    } else {
-      g.rect(24 + ox, 15 + oy, 2, 2, '#0f172a');
-      g.px(25 + ox, 15 + oy, '#ffffff');
-    }
-
-    // --- SOMBRERO DEL OESTE (salta ligeramente al recibir impacto) ---
-    const hatLift = state === 'hurt' ? -5 : (state === 'victory' ? -2 : 0);
-    const hy = oy + hatLift;
-
-    if (player.hatId === 'sheriff') {
-      g.rect(12 + ox, 10 + hy, 22, 3, '#78350f');
-      g.rect(15 + ox, 5 + hy, 16, 6, '#92400e');
-      g.hline(15 + ox, 9 + hy, 16, '#f59e0b');
-      g.rect(21 + ox, 6 + hy, 3, 3, '#fde047'); // placa dorada
-    } else if (player.hatId === 'forajido') {
-      g.rect(11 + ox, 10 + hy, 24, 3, '#1e293b');
-      g.rect(16 + ox, 4 + hy, 14, 7, '#0f172a');
-      g.hline(16 + ox, 9 + hy, 14, cMain);
-    } else if (player.hatId === 'bandana') {
-      g.rect(17 + ox, 9 + hy, 12, 4, cMain);
-      g.hline(17 + ox, 11 + hy, 12, cTrim);
-      // Pluma decorativa
-      g.line(16 + ox, 10 + hy, 13 + ox, 4 + hy, '#fde047');
-      g.px(13 + ox, 4 + hy, '#ffffff');
-    } else {
-      // Vaquero clásico
-      g.rect(11 + ox, 10 + hy, 24, 3, '#92400e');
-      g.hline(12 + ox, 10 + hy, 22, '#d97706');
-      g.rect(16 + ox, 5 + hy, 14, 6, '#b45309');
-      g.rect(20 + ox, 5 + hy, 5, 2, '#78350f'); // hendidura
-      g.hline(16 + ox, 9 + hy, 14, '#451a03');
-    }
-
-    // --- BRAZO Y ARMA SEGÚN ESTADO ---
-    if (state === 'shoot') {
-      // Brazo completamente extendido disparando
-      g.rect(26 + ox, 24 + oy, 10, 4, cMain);
-      g.rect(35 + ox, 24 + oy, 3, 4, skin.base);
-      // Arma apuntando
-      if (weapon.id === 'carabina') {
-        g.rect(34 + ox, 23 + oy, 12, 3, weapon.col);
-        g.hline(37 + ox, 23 + oy, 9, weapon.accent);
-      } else {
-        g.rect(37 + ox, 22 + oy, 8, 3, weapon.col);
-        g.hline(38 + ox, 22 + oy, 7, weapon.accent);
-        g.rect(37 + ox, 25 + oy, 3, 3, '#78350f');
+      // 1. Prenda carmesí del Oeste (excluyendo rostro/barbilla py < 66) -> nueva paleta elegida
+      if (pKey !== 'carmesi' && py >= 66 && sat > 0.48 && r === mx && r > g * 1.82 && g < 0.35 && b < 0.32) {
+        const lum = Math.min(1.28, (0.34 * r + 0.52 * g + 0.14 * b) * 1.65);
+        d[i]     = Math.min(255, Math.round(tr * lum));
+        d[i + 1] = Math.min(255, Math.round(tg * lum));
+        d[i + 2] = Math.min(255, Math.round(tb * lum));
+        continue;
       }
-    } else if (state === 'victory') {
-      // Brazo levantado celebrando
-      g.rect(27 + ox, 16 + oy, 4, 10, cMain);
-      g.rect(27 + ox, 13 + oy, 4, 4, skin.base);
-      g.rect(28 + ox, 7 + oy, 3, 6, weapon.col);
-      g.px(29 + ox, 7 + oy, weapon.accent);
-    } else if (state === 'jam') {
-      // Arma a medio sacar encasquillada + humillo gris
-      g.rect(26 + ox, 27 + oy, 7, 4, cMain);
-      g.rect(32 + ox, 28 + oy, 5, 3, weapon.col);
-      g.circle(37 + ox, 25 + oy, 2, '#94a3b8');
-      g.px(39 + ox, 22 + oy, '#cbd5e1');
-    } else {
-      // En guardia: mano tensa sobre la cartuchera lista para desenfundar
-      const twitch = Math.sin(t * 9) > 0.7 ? 1 : 0;
-      g.rect(25 + ox, 25 + oy, 4, 9, cMain);
-      g.rect(26 + ox + twitch, 33 + oy, 4, 4, skin.base);
+
+      // 2. Piel (rostro y manos en parte superior del sprite) -> ajuste suave de tono
+      if (sKey !== 'claro') {
+        if (py < 138 && r > 0.55 && g > 0.32 && b > 0.20 && r > g && g > b && (r - b) > 0.12 && (r - b) < 0.46 && sat < 0.56) {
+          d[i]     = Math.min(255, Math.round(d[i] * sr));
+          d[i + 1] = Math.min(255, Math.round(d[i + 1] * sg));
+          d[i + 2] = Math.min(255, Math.round(d[i + 2] * sb));
+        }
+      }
     }
 
-    g.applyOutline('#140c08');
-    if (facing < 0) g.mirrorH();
-    return g;
+    octx.putImageData(imgData, 0, 0);
+    if (TINT_CACHE.size > 64) TINT_CACHE.clear();
+    TINT_CACHE.set(cacheKey, off);
+    return off;
+  }
+
+  // Calibración exacta sobre lienzo base 256×256 (mirando hacia la derecha)
+  const HAT_POS = {
+    vaquero:  { sz: 74, x: 63, y: -6 },
+    sheriff:  { sz: 74, x: 63, y: -6 },
+    forajido: { sz: 70, x: 65, y: -10 },
+    bandana:  { sz: 54, x: 73, y: 6 }
+  };
+
+  const WEAPON_POS = {
+    revolver: { w: 62, h: 42, x: 171, y: 55 },
+    oro:      { w: 62, h: 42, x: 171, y: 55 },
+    plata:    { w: 62, h: 42, x: 171, y: 55 },
+    carabina: { w: 100, h: 66, x: 152, y: 42 }
+  };
+
+  function drawHDGunslinger(ctx, player, cx, bottomY, size, opts) {
+    const o = opts || {};
+    const state = o.state || 'idle';
+    const t = o.t || 0;
+    const facing = o.facing || 1;
+    const gKey = player.gender === 'f' ? 'f' : 'm';
+
+    const bodyImg = getTintedOutfit(player.outfitId, gKey, player.paletteId, player.skinId);
+    const hatImg = getImg(`hat:${player.hatId || 'vaquero'}`);
+    const weapImg = getImg(`weapon:${player.weaponId || 'revolver'}`);
+    if (!bodyImg) return;
+
+    const scale = size / 256;
+    const phase = facing > 0 ? 0 : 1.7;
+
+    let offsetX = 0;
+    let offsetY = Math.sin(t * 3.6 + phase) * 2.2;
+    let bodyTilt = 0;
+    let hatLift = 0;
+    let weapRecoilX = 0;
+    let weapRecoilRot = 0;
+
+    if (state === 'shoot') {
+      offsetX = -6;
+      weapRecoilX = -8;
+      weapRecoilRot = -0.18;
+    } else if (state === 'jam') {
+      offsetX = Math.sin(t * 36) * 3;
+      weapRecoilRot = 0.24;
+    } else if (state === 'hurt') {
+      offsetX = -16;
+      bodyTilt = -0.14;
+      hatLift = -22;
+    } else if (state === 'victory') {
+      offsetY = -Math.abs(Math.sin(t * 6.5)) * 14;
+      hatLift = -4;
+      weapRecoilRot = -0.35;
+    } else if (state === 'defeated') {
+      offsetY = 58;
+      bodyTilt = -1.32;
+      hatLift = -14;
+    }
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+
+    // Sombra cálida en el polvo del Oeste
+    ctx.fillStyle = 'rgba(22, 11, 4, 0.52)';
+    ctx.beginPath();
+    ctx.ellipse(cx, bottomY, size * (state === 'defeated' ? 0.34 : 0.25), size * 0.052, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Posicionar anclado a los pies
+    ctx.translate(cx, bottomY);
+    if (facing < 0) ctx.scale(-1, 1);
+    ctx.scale(scale, scale);
+
+    // Aura dorada de victoria
+    if (state === 'victory') {
+      const ag = ctx.createRadialGradient(0, -120, 12, 0, -120, 112);
+      ag.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+      ag.addColorStop(0.55, 'rgba(245, 158, 11, 0.16)');
+      ag.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, -120, 112, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.translate(offsetX, offsetY);
+    ctx.rotate(bodyTilt);
+    ctx.translate(-118, -244);
+
+    // 1. Cuerpo y atuendo del Oeste
+    ctx.drawImage(bodyImg, 0, 0, 256, 256);
+
+    // 2. Arma de fuego en la mano derecha extendida
+    if (weapImg && state !== 'defeated') {
+      const wp = WEAPON_POS[player.weaponId || 'revolver'] || WEAPON_POS.revolver;
+      ctx.save();
+      ctx.translate(184 + weapRecoilX, 74);
+      const sway = state === 'idle' ? Math.sin(t * 3.6 + phase) * 0.035 : 0;
+      ctx.rotate(weapRecoilRot + sway);
+      ctx.drawImage(weapImg, wp.x - 184, wp.y - 74, wp.w, wp.h);
+      ctx.restore();
+    }
+
+    // 3. Sombrero del Oeste
+    if (hatImg) {
+      const hp = HAT_POS[player.hatId || 'vaquero'] || HAT_POS.vaquero;
+      const hy = hp.y + (gKey === 'f' ? 2 : 0) + hatLift;
+      ctx.drawImage(hatImg, hp.x, hy, hp.sz, hp.sz);
+    }
+
+    // 4. Humo gris de arma encasquillada
+    if (state === 'jam') {
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.65)';
+      for (let i = 0; i < 3; i++) {
+        const p = ((t * 1.8 + i * 0.33) % 1);
+        ctx.globalAlpha = (1 - p) * 0.7;
+        ctx.beginPath();
+        ctx.arc(218 + Math.sin(t * 6 + i) * 6, 66 - p * 32, 6 + p * 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 5. Estrellas doradas girando si está derrotado
+    if (state === 'defeated') {
+      ctx.fillStyle = '#fde047';
+      for (let i = 0; i < 3; i++) {
+        const a = t * 5 + (i * Math.PI * 2) / 3;
+        ctx.beginPath();
+        ctx.arc(102 + Math.cos(a) * 28, 30 + Math.sin(a) * 10, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 6. Destello cálido al recibir impacto
+    if (state === 'hurt' && Math.floor(t * 18) % 2 === 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.restore();
+    }
+
+    ctx.restore();
   }
 
   function drawGunslingerPreview(canvas, player, t) {
@@ -230,29 +273,30 @@
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Fondo cálido estilo cartel del Oeste con silueta de atardecer
+    // Fondo cálido estilo cartel de película del Oeste
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, '#3a1a0d');
-    grad.addColorStop(0.58, '#8a3d14');
-    grad.addColorStop(1, '#4a2511');
+    grad.addColorStop(0.55, '#8c4218');
+    grad.addColorStop(1, '#3d1f0d');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = 'rgba(28, 14, 5, 0.55)';
-    ctx.beginPath();
-    ctx.ellipse(w / 2, h - 12, w * 0.3, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const sun = ctx.createRadialGradient(w * 0.5, h * 0.32, 4, w * 0.5, h * 0.32, w * 0.65);
+    sun.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
+    sun.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
 
-    ctx.imageSmoothingEnabled = false;
-    const grid = buildGunslingerGrid(player, { state: 'idle', t: t || 0, facing: 1 });
-    const scale = Math.max(1, Math.floor(Math.min(w / 48, h / 56)));
-    const ox = Math.round((w - grid.w * scale) / 2);
-    const oy = Math.round((h - grid.h * scale) / 2) + 2;
-    grid.render(ctx, ox, oy, scale);
+    const spriteSize = Math.min(w, h) * 0.96;
+    drawHDGunslinger(ctx, player, w * 0.44, h * 0.92, spriteSize, {
+      state: 'idle',
+      t: t || 0,
+      facing: 1
+    });
   }
 
   // ===========================================================================
-  // 2. ESCENARIO COMPLETO DEL DUELO CINEMATOGRÁFICO (920×296 HD con lógica 460×148)
+  // 2. ESCENARIO COMPLETO DEL DUELO CINEMATOGRÁFICO (920×296 HD)
   // ===========================================================================
   function drawDuelStage(canvas, state, t) {
     if (!canvas) return;
@@ -264,54 +308,40 @@
     const bg = root.WestFondos.get(state.backgroundId);
     bg.draw(ctx, W, H, t);
 
-    // 2. Capa lógica 460×148 escalada limpiamente para mantener física de bala y partículas intactas
-    const sx = W / 460;
-    const sy = H / 148;
-    const w = 460;
-    const h = 148;
+    const groundY = Math.round(H * (bg.groundYRatio || 0.76)) + Math.round(H * 0.08);
+    const fighterSize = Math.round(H * 0.74);
+    const p1X = Math.round(W * 0.16);
+    const p2X = Math.round(W * 0.84);
 
-    ctx.save();
-    ctx.scale(sx, sy);
-    ctx.imageSmoothingEnabled = false;
-    const B = createBrush(ctx, w, h);
-
-    const groundY = Math.round(h * (bg.groundYRatio || 0.76));
-    const scale = 2;
-    const p1X = Math.round(w * 0.16);
-    const p2X = Math.round(w * 0.84);
-    const spriteY = groundY - 50 * scale + 16;
-
-    // Sombras proyectadas en el polvo del camino
-    B.ellipse(p1X, groundY + 13, 26, 5, '#1c1008', 0.52);
-    B.ellipse(p2X, groundY + 13, 26, 5, '#1c1008', 0.52);
-
-    // Pistolero 1 (izquierda mirando a la derecha)
-    const g1 = buildGunslingerGrid(state.players[0], {
+    // 2. Ambos pistoleros HD enfrentados en el polvo del camino
+    drawHDGunslinger(ctx, state.players[0], p1X, groundY, fighterSize, {
       state: state.animState[0],
       t,
       facing: 1
     });
-    g1.render(ctx, Math.round(p1X - (g1.w * scale) / 2), spriteY, scale);
-
-    // Pistolero 2 (derecha mirando a la izquierda)
-    const g2 = buildGunslingerGrid(state.players[1], {
+    drawHDGunslinger(ctx, state.players[1], p2X, groundY, fighterSize, {
       state: state.animState[1],
       t,
       facing: -1
     });
-    g2.render(ctx, Math.round(p2X - (g2.w * scale) / 2), spriteY, scale);
 
-    // Destello cinematográfico de disparo (muzzle flash)
+    // 3. Efectos de disparo, bala trazadora y partículas en espacio lógico 460×148 escalado a W×H
+    const sx = W / 460;
+    const sy = H / 148;
+    ctx.save();
+    ctx.scale(sx, sy);
+
+    // Destello cinematográfico de cañón (muzzle flash)
     if (state.muzzleFlash > 0) {
       const shooter = state.lastShooter;
-      const mx = shooter === 0 ? p1X + 46 : p2X - 46;
-      const my = spriteY + 23 * scale;
-      const r = 8 + state.muzzleFlash * 14;
+      const mx = shooter === 0 ? 460 * 0.16 + 44 : 460 * 0.84 - 44;
+      const my = (groundY / sy) - (fighterSize / sy) * 0.66;
+      const r = 10 + state.muzzleFlash * 16;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const fg = ctx.createRadialGradient(mx, my, 1, mx, my, r);
       fg.addColorStop(0, '#ffffff');
-      fg.addColorStop(0.45, `rgba(253, 224, 71, ${state.muzzleFlash})`);
+      fg.addColorStop(0.42, `rgba(253, 224, 71, ${state.muzzleFlash})`);
       fg.addColorStop(1, 'rgba(234, 88, 12, 0)');
       ctx.fillStyle = fg;
       ctx.beginPath();
@@ -320,32 +350,36 @@
       ctx.restore();
     }
 
-    // Bala volando con estela dorada
+    // Bala trazadora dorada
     if (state.bullet) {
       const b = state.bullet;
       const dir = b.dir;
-      B.rect(b.x - dir * 36, b.y - 1, 36, 3, '#fde047', 0.55);
-      B.rect(b.x - dir * 18, b.y, 18, 2, '#ffffff', 0.9);
-      B.rect(b.x - 3, b.y - 2, 6, 4, '#f59e0b');
-      B.rect(b.x - 2, b.y - 1, 4, 2, '#ffffff');
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.65)';
+      ctx.fillRect(b.x - dir * 38, b.y - 1.2, 38, 2.6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(b.x - dir * 18, b.y - 0.8, 18, 1.8);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(b.x - 3, b.y - 2, 6, 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(b.x - 2, b.y - 1, 4, 2);
     }
 
-    // Partículas de pólvora, polvo y estrellas
+    // Partículas de pólvora, chispas y polvo
     if (state.particles) {
       state.particles.draw(ctx);
     }
 
-    // Cartel flotante de tiempo de disparo o fallo en el centro del cielo
+    // Cartel flotante de tiempo de disparo en lo alto del cielo
     if (state.callout && state.callout.life > 0) {
       const c = state.callout;
       const alpha = Math.max(0, Math.min(1, c.life / 0.35));
       ctx.globalAlpha = alpha;
-      ctx.font = 'bold 12px monospace';
+      ctx.font = 'bold 12px "Rye", Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#090d16';
-      ctx.fillText(c.text, Math.round(w / 2) + 1, 25);
+      ctx.fillStyle = 'rgba(12, 7, 4, 0.85)';
+      ctx.fillText(c.text, 231, 25);
       ctx.fillStyle = c.color || '#fde047';
-      ctx.fillText(c.text, Math.round(w / 2), 24);
+      ctx.fillText(c.text, 230, 24);
       ctx.globalAlpha = 1;
     }
 

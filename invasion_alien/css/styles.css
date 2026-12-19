@@ -1577,3 +1577,54 @@ body {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+
+/* ==========================================================================
+   PELÍCULAS DE ALIEN (LV-426 / USCSS NOSTROMO / COLONIAL MARINES) — OVERHAUL HD
+   ========================================================================== */
+.font-pixel {
+  font-family: 'Orbitron', 'Chakra Petch', sans-serif !important;
+  letter-spacing: 0.08em;
+}
+
+.top-bar {
+  background: linear-gradient(180deg, #0b1419 0%, #050a0d 100%);
+  border-bottom: 2px solid #2b4c57;
+  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.85), inset 0 -1px 0 rgba(74, 222, 128, 0.2);
+}
+
+.setup-screen {
+  background:
+    linear-gradient(180deg, rgba(5, 11, 15, 0.82) 0%, rgba(9, 19, 24, 0.68) 48%, rgba(4, 9, 12, 0.90) 100%),
+    url('../assets/bg/base_lunar.jpg') center / cover no-repeat fixed;
+}
+
+.setup-hero,
+.setup-panel,
+.launch-bar,
+.turbine-card,
+.question-card {
+  background: linear-gradient(180deg, rgba(11, 22, 28, 0.93), rgba(6, 13, 17, 0.97));
+  border-color: rgba(74, 222, 128, 0.28);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(103, 232, 249, 0.14);
+}
+
+.bg-preview-canvas,
+.tower-preview-canvas,
+.turbine-canvas,
+.battlefield-canvas {
+  image-rendering: auto;
+}
+
+.battlefield-frame {
+  border: 2.5px solid #2c525f;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.82), 0 0 24px rgba(56, 189, 248, 0.12);
+}
+
+.btn-start-game {
+  background: linear-gradient(180deg, #4ade80 0%, #15803d 55%, #064e3b 100%);
+  border: 2px solid #bbf7d0;
+  color: #03150b;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}

@@ -197,7 +197,7 @@
     const nivelId = getActiveNivelId();
     const nivelLabel = getNivelLabel(nivelId);
 
-    document.getElementById('brand-sub').textContent = `Defensa Pixel Art 16-Bit · ${resumen}`;
+    document.getElementById('brand-sub').textContent = `Colonia LV-426 · Defensa Táctica · ${resumen}`;
     document.getElementById('setup-config-summary').innerHTML = `Banco activo: <strong>${escapeHtml(detallado)}</strong>`;
 
     const top = getRecordsForLevel(nivelId)[0];
@@ -326,7 +326,7 @@
     const bgs = Fondos.list();
     grid.innerHTML = bgs.map((bg) => `
       <button type="button" class="bg-card ${setupState.backgroundId === bg.id ? 'active' : ''}" data-bg-id="${bg.id}">
-        <canvas class="pixel-canvas bg-preview-canvas" data-bg-preview="${bg.id}" width="160" height="90"></canvas>
+        <canvas class="bg-preview-canvas" data-bg-preview="${bg.id}" width="320" height="180"></canvas>
         <div class="bg-card-meta">
           <div class="bg-card-title">${bg.icono} ${escapeHtml(bg.nombre)}</div>
           <div class="bg-card-sub">${escapeHtml(bg.subtitulo)}</div>
@@ -698,16 +698,17 @@
     Audio16.playFire(soundKind);
 
     const bfCanvas = document.getElementById('battlefield-canvas');
-    const canvasW = bfCanvas ? bfCanvas.width : 340;
-    const canvasH = bfCanvas ? bfCanvas.height : 240;
-    const startY = canvasH - 42;
+    const canvasW = bfCanvas ? bfCanvas.width : 680;
+    const canvasH = bfCanvas ? bfCanvas.height : 480;
+    const hScale = canvasH / 240;
+    const startY = Math.round(canvasH - 42 * hScale);
     const laneW = canvasW / CFG.laneCount;
     const cx = Math.round((laneIndex + 0.5) * laneW);
 
     // Chispas de boca de cañón
     game.particles.burst(cx, startY, [shotColor, '#ffffff'], 8, {
-      speedMin: 18,
-      speedMax: 55,
+      speedMin: 18 * hScale,
+      speedMax: 55 * hScale,
       gravity: 0,
       lifeMin: 0.16,
       lifeMax: 0.32,
@@ -722,11 +723,11 @@
 
       const maxHits = up.pierce >= 2 ? laneAliens.length : Math.min(2, laneAliens.length);
       const targets = laneAliens.slice(0, maxHits);
-      let topY = 16;
+      let topY = Math.round(16 * hScale);
 
       if (targets.length > 0 && up.pierce === 1) {
         const lastTarget = targets[targets.length - 1];
-        topY = Math.max(16, (lastTarget._screenY || 40) - 8);
+        topY = Math.max(Math.round(16 * hScale), (lastTarget._screenY || 40 * hScale) - 12 * hScale);
       }
 
       game.projectiles.push({
@@ -748,7 +749,7 @@
         lane: laneIndex,
         isBeam: false,
         y: startY,
-        speed: 360,
+        speed: Math.round(360 * hScale),
         damage: dmg,
         cryo: up.cryo,
         poison: up.poison,
@@ -1067,7 +1068,7 @@
       for (let c = 0; c < candidates.length; c++) {
         const al = candidates[c];
         const ay = al._screenY || (26 + al.progress * 160);
-        if (pr.y <= ay + 12 && pr.y >= ay - 16) {
+        if (pr.y <= ay + 24 && pr.y >= ay - 30) {
           applyHitToAlien(al, pr.damage, pr.cryo, pr.poison);
           hit = true;
           break;
