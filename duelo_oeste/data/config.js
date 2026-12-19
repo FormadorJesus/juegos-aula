@@ -62,6 +62,7 @@
     pistolerosDefecto: [
       {
         name: 'Sheriff Clara',
+        gender: 'f',
         paletteId: 'cobalto',
         skinId: 'claro',
         hatId: 'sheriff',
@@ -70,6 +71,7 @@
       },
       {
         name: 'Forajido Jack',
+        gender: 'm',
         paletteId: 'carmesi',
         skinId: 'dorado',
         hatId: 'vaquero',

@@ -87,7 +87,7 @@
     if (!selectorEjercicios) return;
     const resumen = selectorEjercicios.getResumen();
     const detallado = selectorEjercicios.getResumenDetallado();
-    document.getElementById('brand-sub').textContent = `2 Pistoleros 16-Bit · ${resumen}`;
+    document.getElementById('brand-sub').textContent = `Película del Oeste · ${resumen}`;
     document.getElementById('setup-config-summary').innerHTML = `Banco activo: <strong>${escapeHtml(detallado)}</strong>`;
   }
 
@@ -99,7 +99,7 @@
     const bgs = Fondos.list();
     grid.innerHTML = bgs.map((bg) => `
       <button type="button" class="bg-card ${setupState.backgroundId === bg.id ? 'active' : ''}" data-bg-id="${bg.id}">
-        <canvas class="pixel-canvas bg-preview-canvas" data-bg-preview="${bg.id}" width="160" height="90"></canvas>
+        <canvas class="bg-preview-canvas" data-bg-preview="${bg.id}" width="320" height="180"></canvas>
         <div class="bg-card-meta">
           <div class="bg-card-title">${bg.icono} ${escapeHtml(bg.nombre)}</div>
           <div class="bg-card-sub">${escapeHtml(bg.subtitulo)}</div>
@@ -122,6 +122,7 @@
     const otherPal = setupState.players[1 - idx].paletteId;
     const availPals = CFG.paletas.filter((p) => p.id !== otherPal);
     const p = setupState.players[idx];
+    p.gender = Math.random() < 0.5 ? 'f' : 'm';
     p.paletteId = availPals[Math.floor(Math.random() * availPals.length)].id;
     p.skinId = pick(CFG.pieles);
     p.hatId = pick(CFG.sombreros);
@@ -134,12 +135,13 @@
   function renderGunslingersGrid() {
     const grid = document.getElementById('gunslingers-grid');
     grid.innerHTML = setupState.players.map((p, idx) => {
+      const gen = p.gender === 'f' ? 'f' : 'm';
       const sideLabel = idx === 0 ? '⬅️ JUGADOR 1 · IZQUIERDA (Teclas 1–4)' : 'JUGADOR 2 · DERECHA (Teclas 7–0) ➡️';
       return `
         <div class="gunslinger-card">
           <div class="gunslinger-top">
             <div class="gunslinger-preview-wrap">
-              <canvas id="gs-preview-${idx}" class="pixel-canvas gunslinger-preview-canvas" width="96" height="112" aria-label="Vista previa Pistolero ${idx + 1}"></canvas>
+              <canvas id="gs-preview-${idx}" class="pixel-canvas gunslinger-preview-canvas" width="120" height="140" aria-label="Vista previa Pistolero ${idx + 1}"></canvas>
             </div>
             <div class="gunslinger-identity">
               <div class="gs-badge-row">
@@ -147,6 +149,15 @@
                 <button type="button" class="btn-rand-gs" data-rand-gs="${idx}" title="Aspecto aleatorio">🎲 Azar</button>
               </div>
               <input type="text" class="gs-name-input" maxlength="18" data-gs-name="${idx}" value="${escapeHtml(p.name)}" aria-label="Nombre Pistolero ${idx + 1}" />
+              <div class="gs-slot-row">
+                <span class="gs-slot-label">Género</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-chip-btn ${gen === 'm' ? 'active' : ''}"
+                    data-gs-idx="${idx}" data-gs-field="gender" data-gs-val="m">♂ Hombre</button>
+                  <button type="button" class="mini-chip-btn ${gen === 'f' ? 'active' : ''}"
+                    data-gs-idx="${idx}" data-gs-field="gender" data-gs-val="f">♀ Mujer</button>
+                </div>
+              </div>
               <div class="gs-slot-row">
                 <span class="gs-slot-label">Color de poncho / chaleco</span>
                 <div class="swatch-row">
@@ -222,7 +233,20 @@
     grid.querySelectorAll('[data-gs-field]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.gsIdx);
-        setupState.players[idx][btn.dataset.gsField] = btn.dataset.gsVal;
+        const field = btn.dataset.gsField;
+        const val = btn.dataset.gsVal;
+        setupState.players[idx][field] = val;
+
+        if (field === 'gender') {
+          const curName = (setupState.players[idx].name || '').trim();
+          const defList = idx === 0 ? ['Sheriff Clara', 'Sheriff Wyatt'] : ['Forajido Jack', 'Forajida Rose'];
+          if (!curName || defList.includes(curName)) {
+            setupState.players[idx].name = idx === 0
+              ? (val === 'f' ? 'Sheriff Clara' : 'Sheriff Wyatt')
+              : (val === 'f' ? 'Forajida Rose' : 'Forajido Jack');
+          }
+        }
+
         Audio.playClick();
         renderGunslingersGrid();
       });

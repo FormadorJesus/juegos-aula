@@ -128,6 +128,13 @@
     }
 
     // --- CABEZA Y ROSTRO ---
+    // Cabello largo trenzado si es mujer (100% estilo Oeste clásico)
+    if (player.gender === 'f') {
+      g.rect(14 + ox, 13 + oy, 5, 11, '#2a1810');
+      g.rect(13 + ox, 21 + oy, 4, 6, '#3b2216');
+      g.px(15 + ox, 24 + oy, cMain); // cinta del pelo
+    }
+
     g.rect(18 + ox, 12 + oy, 10, 10, skin.base);
     g.vline(18 + ox, 13 + oy, 8, skin.shadow);
     g.hline(19 + ox, 21 + oy, 8, skin.shadow);
@@ -219,44 +226,64 @@
   function drawGunslingerPreview(canvas, player, t) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
     const w = canvas.width;
     const h = canvas.height;
-    const B = createBrush(ctx, w, h);
+    ctx.clearRect(0, 0, w, h);
 
-    B.ditherSky('preview_west', h, ['#2b1038', '#7c2d12', '#c2410c', '#9a5b2c']);
-    B.ellipse(w / 2, h - 10, 28, 6, '#451a03', 0.55);
+    // Fondo cálido estilo cartel del Oeste con silueta de atardecer
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#3a1a0d');
+    grad.addColorStop(0.58, '#8a3d14');
+    grad.addColorStop(1, '#4a2511');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
 
+    ctx.fillStyle = 'rgba(28, 14, 5, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(w / 2, h - 12, w * 0.3, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.imageSmoothingEnabled = false;
     const grid = buildGunslingerGrid(player, { state: 'idle', t: t || 0, facing: 1 });
-    const scale = Math.max(1, Math.floor(Math.min(w / 50, h / 58)));
+    const scale = Math.max(1, Math.floor(Math.min(w / 48, h / 56)));
     const ox = Math.round((w - grid.w * scale) / 2);
-    const oy = Math.round((h - grid.h * scale) / 2);
+    const oy = Math.round((h - grid.h * scale) / 2) + 2;
     grid.render(ctx, ox, oy, scale);
   }
 
   // ===========================================================================
-  // 2. ESCENARIO COMPLETO DEL DUELO 16-BIT (Canvas 460x150)
+  // 2. ESCENARIO COMPLETO DEL DUELO CINEMATOGRÁFICO (920×296 HD con lógica 460×148)
   // ===========================================================================
   function drawDuelStage(canvas, state, t) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // 1. Panorama HD del Oeste a resolución completa
+    const bg = root.WestFondos.get(state.backgroundId);
+    bg.draw(ctx, W, H, t);
+
+    // 2. Capa lógica 460×148 escalada limpiamente para mantener física de bala y partículas intactas
+    const sx = W / 460;
+    const sy = H / 148;
+    const w = 460;
+    const h = 148;
+
+    ctx.save();
+    ctx.scale(sx, sy);
     ctx.imageSmoothingEnabled = false;
-    const w = canvas.width;
-    const h = canvas.height;
     const B = createBrush(ctx, w, h);
 
-    const bg = root.WestFondos.get(state.backgroundId);
-    bg.draw(ctx, w, h, t);
-
-    const groundY = Math.round(h * (bg.groundYRatio || 0.74));
-    const scale = 2; // Sprites 48x56 escalados x2 = 96x112 px bien visibles y nítidos!
+    const groundY = Math.round(h * (bg.groundYRatio || 0.76));
+    const scale = 2;
     const p1X = Math.round(w * 0.16);
     const p2X = Math.round(w * 0.84);
     const spriteY = groundY - 50 * scale + 16;
 
-    // Sombras proyectadas en el polvo
-    B.ellipse(p1X, groundY + 12, 24, 5, '#1c1008', 0.45);
-    B.ellipse(p2X, groundY + 12, 24, 5, '#1c1008', 0.45);
+    // Sombras proyectadas en el polvo del camino
+    B.ellipse(p1X, groundY + 13, 26, 5, '#1c1008', 0.52);
+    B.ellipse(p2X, groundY + 13, 26, 5, '#1c1008', 0.52);
 
     // Pistolero 1 (izquierda mirando a la derecha)
     const g1 = buildGunslingerGrid(state.players[0], {
@@ -274,24 +301,31 @@
     });
     g2.render(ctx, Math.round(p2X - (g2.w * scale) / 2), spriteY, scale);
 
-    // Destello de disparo (muzzle flash) si alguno acaba de disparar
+    // Destello cinematográfico de disparo (muzzle flash)
     if (state.muzzleFlash > 0) {
       const shooter = state.lastShooter;
       const mx = shooter === 0 ? p1X + 46 : p2X - 46;
       const my = spriteY + 23 * scale;
-      const r = Math.round(6 + state.muzzleFlash * 10);
-      B.circle(mx, my, r, '#f59e0b', state.muzzleFlash * 0.75);
-      B.circle(mx, my, Math.round(r * 0.55), '#ffffff', state.muzzleFlash);
+      const r = 8 + state.muzzleFlash * 14;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const fg = ctx.createRadialGradient(mx, my, 1, mx, my, r);
+      fg.addColorStop(0, '#ffffff');
+      fg.addColorStop(0.45, `rgba(253, 224, 71, ${state.muzzleFlash})`);
+      fg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(mx, my, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     // Bala volando con estela dorada
     if (state.bullet) {
       const b = state.bullet;
       const dir = b.dir;
-      // Estela
-      B.rect(b.x - dir * 32, b.y - 1, 32, 3, '#fde047', 0.45);
-      B.rect(b.x - dir * 16, b.y, 16, 2, '#ffffff', 0.85);
-      // Proyectil
+      B.rect(b.x - dir * 36, b.y - 1, 36, 3, '#fde047', 0.55);
+      B.rect(b.x - dir * 18, b.y, 18, 2, '#ffffff', 0.9);
       B.rect(b.x - 3, b.y - 2, 6, 4, '#f59e0b');
       B.rect(b.x - 2, b.y - 1, 4, 2, '#ffffff');
     }
@@ -314,6 +348,8 @@
       ctx.fillText(c.text, Math.round(w / 2), 24);
       ctx.globalAlpha = 1;
     }
+
+    ctx.restore();
   }
 
   root.WestPixelArt = {

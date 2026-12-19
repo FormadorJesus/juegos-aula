@@ -1,98 +1,137 @@
 /**
  * duelo_oeste/portada.js
- * Portada Pixel Art 16-bit animada para Duelo en el Oeste (240x150).
+ * Portada Cinematográfica Película del Oeste (240x150) con Calle Mayor HD y Pistoleros.
  */
 (function (root) {
   'use strict';
   if (!root.PortadasPixel) return;
 
-  function drawMiniCowboy(B, cx, groundY, dir, ponchoCol, trimCol, shooting) {
-    // Piernas y botas
-    B.rect(cx - 5, groundY - 12, 4, 12, '#1e293b');
-    B.rect(cx + 1, groundY - 12, 4, 12, '#334155');
-    B.rect(cx - 6, groundY - 4, 5, 4, '#5c2d16');
-    B.rect(cx + 1, groundY - 4, 5, 4, '#78350f');
-    // Poncho
-    B.rect(cx - 7, groundY - 25, 14, 14, ponchoCol);
-    B.hline(cx - 7, groundY - 14, 14, trimCol);
-    // Cabeza
-    B.rect(cx - 4, groundY - 33, 8, 8, '#f5c7a3');
-    B.px(cx + dir * 2, groundY - 30, '#0f172a');
-    // Sombrero vaquero
-    B.rect(cx - 10, groundY - 35, 20, 3, '#78350f');
-    B.rect(cx - 6, groundY - 40, 12, 6, '#92400e');
-    B.hline(cx - 6, groundY - 36, 12, '#f59e0b');
-    // Brazo y revólver
-    if (shooting) {
-      B.rect(cx + (dir > 0 ? 5 : -13), groundY - 22, 8, 3, ponchoCol);
-      B.rect(cx + (dir > 0 ? 12 : -18), groundY - 23, 6, 3, '#cbd5e1');
-    } else {
-      B.rect(cx + dir * 5, groundY - 20, 3, 7, ponchoCol);
-    }
+  const imgs = {};
+  const SOURCES = {
+    bg: 'duelo_oeste/assets/bg/pueblo_oeste.jpg',
+    f1: 'duelo_oeste/assets/outfits/chaleco_f.png',
+    f2: 'duelo_oeste/assets/outfits/poncho_f.png'
+  };
+
+  Object.entries(SOURCES).forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    imgs[k] = im;
+  });
+
+  function ready(k) {
+    const im = imgs[k];
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
   }
 
-  root.PortadasPixel.register('duelo_oeste', function (ctx, w, h, t, B) {
-    const groundY = Math.round(h * 0.78);
+  root.PortadasPixel.register('duelo_oeste', function (ctx, w, h, t) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
 
-    // 1. Atardecer del Viejo Oeste con tramado Bayer
-    B.sky('portada_duelo_oeste', groundY, [
-      '#2e1065', '#7c2d12', '#c2410c', '#f59e0b', '#fde68a'
-    ]);
+    const bg = ready('bg');
+    if (bg) {
+      const sc = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+      const dw = bg.naturalWidth * sc;
+      const dh = bg.naturalHeight * sc;
+      ctx.drawImage(bg, (w - dw) / 2, (h - dh) * 0.62, dw, dh);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#7c2d12');
+      g.addColorStop(0.6, '#d97706');
+      g.addColorStop(1, '#92400e');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
 
-    // Gran sol dorado
-    B.circle(Math.round(w / 2), groundY - 14, 24, '#fef08a', 0.28);
-    B.circle(Math.round(w / 2), groundY - 14, 16, '#fde047');
-    B.circle(Math.round(w / 2), groundY - 14, 11, '#fffbeb');
+    // Haces de sol dorado Spaghetti Western + viñeta
+    const sg = ctx.createLinearGradient(w * 0.85, 0, w * 0.2, h);
+    sg.addColorStop(0, 'rgba(254, 240, 138, 0.24)');
+    sg.addColorStop(1, 'rgba(20, 10, 4, 0.35)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, w, h);
 
-    // Nubes
-    const cx1 = Math.floor(((t * 6) % (w + 30)) - 20);
-    B.cloud(cx1, 16, '#fef08a', '#fb923c', '#9a3412');
+    // Planta rodadora cruzando la calle polvorienta
+    const groundY = Math.round(h * 0.86);
+    const twX = ((t * 26) % (w + 30)) - 15;
+    const twY = groundY - 4 - Math.abs(Math.sin(t * 5.2)) * 5;
+    ctx.fillStyle = 'rgba(72, 42, 18, 0.85)';
+    ctx.beginPath();
+    ctx.arc(twX, twY, 4.5, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Siluetas de Saloon y cactus
-    B.rect(8, groundY - 44, 42, 44, '#451a03');
-    B.rect(14, groundY - 34, 9, 9, '#fde047');
-    B.rect(31, groundY - 34, 9, 9, '#fde047');
-    B.rect(w - 50, groundY - 40, 42, 40, '#451a03');
-    B.rect(w - 42, groundY - 30, 10, 9, '#fbbf24');
+    // Ciclo de duelo con desenfunde y bala dorada
+    const phase = t % 2.6;
+    const p1Shoot = phase > 0.65 && phase < 1.3;
+    const p2Shoot = phase > 1.8 && phase < 2.45;
+    const bob1 = Math.sin(t * 4.2) * 1.1;
+    const bob2 = Math.sin(t * 4.2 + 1.8) * 1.1;
 
-    // Cactus
-    B.rect(64, groundY - 22, 4, 22, '#14532d');
-    B.rect(60, groundY - 15, 4, 3, '#14532d');
-    B.rect(60, groundY - 20, 3, 6, '#14532d');
+    // Sombras en el polvo
+    ctx.fillStyle = 'rgba(28, 14, 4, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(54, groundY, 20, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(w - 54, groundY, 20, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Suelo polvoriento
-    B.rect(0, groundY, w, h - groundY, '#9a5b2c');
-    B.hline(0, groundY, w, '#f59e0b');
+    const f1 = ready('f1');
+    const f2 = ready('f2');
+    if (f1) {
+      ctx.drawImage(f1, 16, groundY - 76 + bob1, 78, 78);
+    }
+    if (f2) {
+      ctx.save();
+      ctx.translate(w - 16, groundY - 76 + bob2);
+      ctx.scale(-1, 1);
+      ctx.drawImage(f2, 0, 0, 78, 78);
+      ctx.restore();
+    }
 
-    // Planta rodadora animada
-    const twX = Math.floor(((t * 24) % (w + 30)) - 15);
-    const twY = groundY + 4 - Math.round(Math.abs(Math.sin(t * 5)) * 5);
-    B.circle(twX, twY, 4, '#78350f');
-    B.px(twX - 1, twY - 1, '#d97706');
-
-    // Ciclo de disparo alterno entre los dos pistoleros
-    const phase = t % 2.4;
-    const p1Shoot = phase > 0.6 && phase < 1.25;
-    const p2Shoot = phase > 1.7 && phase < 2.35;
-
-    // 2. Dos pistoleros enfrentados
-    drawMiniCowboy(B, 56, groundY + 4, 1, '#0284c7', '#fde047', p1Shoot);
-    drawMiniCowboy(B, w - 56, groundY + 4, -1, '#dc2626', '#fde047', p2Shoot);
-
-    // 3. Destello y bala cruzando la pantalla
+    // Destello y bala trazadora dorada
     if (p1Shoot) {
-      const prog = (phase - 0.6) / 0.65;
-      if (prog < 0.25) B.circle(76, groundY - 18, 6, '#fde047');
-      const bx = Math.round(76 + prog * (w - 150));
-      B.rect(bx - 12, groundY - 19, 14, 2, '#fde047');
-      B.rect(bx, groundY - 19, 4, 2, '#ffffff');
+      const prog = (phase - 0.65) / 0.65;
+      const my = groundY - 46;
+      if (prog < 0.25) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fg = ctx.createRadialGradient(84, my, 1, 84, my, 14);
+        fg.addColorStop(0, '#ffffff');
+        fg.addColorStop(0.5, 'rgba(253, 224, 71, 0.8)');
+        fg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(84, my, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      const bx = 84 + prog * (w - 168);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
+      ctx.fillRect(bx - 18, my - 1.2, 18, 2.4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx - 2, my - 1.5, 5, 3);
     }
     if (p2Shoot) {
-      const prog = (phase - 1.7) / 0.65;
-      if (prog < 0.25) B.circle(w - 76, groundY - 18, 6, '#fde047');
-      const bx = Math.round((w - 76) - prog * (w - 150));
-      B.rect(bx, groundY - 19, 14, 2, '#fde047');
-      B.rect(bx - 2, groundY - 19, 4, 2, '#ffffff');
+      const prog = (phase - 1.8) / 0.65;
+      const my = groundY - 46;
+      if (prog < 0.25) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fg = ctx.createRadialGradient(w - 84, my, 1, w - 84, my, 14);
+        fg.addColorStop(0, '#ffffff');
+        fg.addColorStop(0.5, 'rgba(253, 224, 71, 0.8)');
+        fg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(w - 84, my, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      const bx = (w - 84) - prog * (w - 168);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
+      ctx.fillRect(bx, my - 1.2, 18, 2.4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx - 3, my - 1.5, 5, 3);
     }
+
+    ctx.restore();
   });
 })(typeof window !== 'undefined' ? window : globalThis);

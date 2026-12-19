@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Duelo en el Oeste — Juego educativo Pixel Art 16-bit para 2 jugadores simultáneos conectado al Banco de Ejercicios Matemáticos." />
-  <title>Duelo en el Oeste — Pistoleros Matemáticos 16-Bit</title>
+  <title>Duelo en el Oeste — Película del Oeste · Pistoleros Matemáticos</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@600;800&family=Rye&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../banco_ejercicios/selector.css" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
@@ -21,7 +21,7 @@
       <div class="brand-emblem" aria-hidden="true">🤠</div>
       <div>
         <div class="brand-title font-pixel">DUELO EN EL OESTE</div>
-        <div id="brand-sub" class="brand-sub">2 Pistoleros 16-Bit · 1.º ESO · Enteros</div>
+        <div id="brand-sub" class="brand-sub">Película del Oeste · 2 Pistoleros · 1.º ESO · Enteros</div>
       </div>
     </div>
 
@@ -66,7 +66,7 @@
       <section class="setup-panel" aria-label="Selección de escenario del Oeste">
         <div class="panel-head">
           <h2 class="panel-title font-pixel">1. ELIGE EL ESCENARIO DEL VIEJO OESTE</h2>
-          <span class="panel-hint">5 fondos animados en Pixel Art 16-bit (cambiables en vivo)</span>
+          <span class="panel-hint">5 panoramas cinematográficos del Oeste (cambiables en vivo)</span>
         </div>
         <div id="backgrounds-grid" class="backgrounds-grid"></div>
       </section>
@@ -96,7 +96,7 @@
   </main>
 
   <!-- =====================================================================
-       PANTALLA 2: DUELO EN VIVO (ESCENARIO 16-BIT + 3 COLUMNAS SIMULTÁNEAS)
+       PANTALLA 2: DUELO EN VIVO (ESCENARIO CINEMATOGRÁFICO + 3 COLUMNAS)
        ===================================================================== -->
   <section id="play-screen" class="play-screen hidden" aria-label="Duelo en curso">
     <!-- Barra de vidas y marcador -->
@@ -124,9 +124,9 @@
       </div>
     </div>
 
-    <!-- Escenario Pixel Art 16-Bit del Duelo -->
+    <!-- Escenario Cinematográfico del Duelo -->
     <div class="stage-frame" id="stage-frame">
-      <canvas id="duel-canvas" class="pixel-canvas duel-canvas" width="460" height="148" aria-label="Escenario animado del duelo de pistoleros"></canvas>
+      <canvas id="duel-canvas" class="duel-canvas" width="920" height="296" aria-label="Escenario animado del duelo de pistoleros"></canvas>
       <div id="stage-banner" class="stage-banner hidden font-pixel" aria-live="polite"></div>
     </div>
 
