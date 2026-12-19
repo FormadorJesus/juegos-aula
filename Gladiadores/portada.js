@@ -1,166 +1,178 @@
 /**
  * Gladiadores/portada.js
- * Portada Pixel Art 16-bit animada para Coliseo Matemático (240x150).
+ * Portada Cinematográfica Roma Épica Arenosa (240x150) con sprites HD reales del Coliseo.
  */
 (function (root) {
   'use strict';
   if (!root.PortadasPixel) return;
 
-  function drawBrazier(B, x, y, t) {
-    // Soporte de hierro
-    B.rect(x - 3, y + 6, 7, 10, '#334155');
-    B.rect(x - 5, y + 4, 11, 4, '#475569');
-    B.hline(x - 5, y + 4, 11, '#94a3b8');
-    // Fuego pixel-art animado
-    const f1 = Math.round(Math.sin(t * 14 + x) * 1.5);
-    const f2 = Math.round(Math.cos(t * 18 + x) * 1.2);
-    B.circle(x, y + 1, 5, '#ea580c');
-    B.circle(x + f1 * 0.5, y - 2, 4, '#f97316');
-    B.rect(x - 2 + f2, y - 6, 4, 5, '#facc15');
-    B.rect(x - 1 + f1, y - 8, 2, 4, '#fef08a');
-    B.px(x + f2, y - 10 - (Math.floor(t * 12) % 3), '#fde047');
+  const imgs = {};
+  const SOURCES = {
+    bg: 'Gladiadores/assets/bg/colosseum.jpg',
+    a1: 'Gladiadores/assets/armors/bronze_p1.png',
+    h1: 'Gladiadores/assets/helmets/murmillo_p1.png',
+    w1: 'Gladiadores/assets/weapons/sword_p1.png',
+    a2: 'Gladiadores/assets/armors/segmentata_p2.png',
+    h2: 'Gladiadores/assets/helmets/thraex_p2.png',
+    w2: 'Gladiadores/assets/weapons/mace_p2.png',
+    brazier: 'Gladiadores/assets/props/brazier.png',
+    banner1: 'Gladiadores/assets/props/banner_p1.png',
+    banner2: 'Gladiadores/assets/props/banner_p2.png'
+  };
+
+  Object.entries(SOURCES).forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    imgs[k] = im;
+  });
+
+  function ready(k) {
+    const im = imgs[k];
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
   }
 
-  function drawGladiator(B, cx, groundY, facing, pal, weaponType, lunge, t) {
-    const x = cx + Math.round(lunge * facing);
-    const bob = Math.round(Math.sin(t * 5 + (facing > 0 ? 0 : 2)) * 0.8);
-    const y = groundY + bob;
+  function drawFighter(ctx, cx, groundY, facing, armorKey, helmKey, weapKey, weapDeg, lunge, t) {
+    const arm = ready(armorKey);
+    const helm = ready(helmKey);
+    const weap = ready(weapKey);
+    if (!arm) return;
 
-    // Sombra en la arena
-    B.ellipse(x, groundY + 3, 12, 3, '#78350f', 0.45);
+    const bob = Math.sin(t * 4.5 + (facing > 0 ? 0 : 1.7)) * 1.4;
+    const size = 78;
+    const x = cx + lunge * facing;
 
-    // Capa romana
-    const wave = Math.round(Math.sin(t * 6) * 1.4);
-    B.rect(x - facing * 9 + wave, y - 24, 7, 16, pal.dark);
-    B.rect(x - facing * 8 + wave, y - 23, 5, 14, pal.main);
+    // Sombra cálida sobre la arena
+    ctx.fillStyle = 'rgba(24, 12, 4, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(x, groundY + 1, 21, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Piernas y sandalias romanas
-    B.rect(x - 5, y - 11, 4, 11, '#d99a6c');
-    B.rect(x + 2, y - 11, 4, 11, '#c68652');
-    B.rect(x - 5, y - 5, 4, 5, '#78350f');
-    B.rect(x + 2, y - 5, 4, 5, '#78350f');
-    B.hline(x - 5, y - 4, 4, '#f59e0b');
-    B.hline(x + 2, y - 4, 4, '#f59e0b');
+    ctx.save();
+    ctx.translate(x, groundY - size * 0.92 + bob);
+    if (facing < 0) ctx.scale(-1, 1);
 
-    // Faldellín y coraza
-    B.rect(x - 7, y - 15, 15, 5, pal.main);
-    B.rect(x - 6, y - 26, 13, 12, pal.armor);
-    B.rect(x - 5, y - 25, 6, 9, pal.armorLight);
-    B.rect(x - 7, y - 16, 15, 2, '#f59e0b');
+    // Escala relativa a 256×256
+    const s = size / 256;
+    ctx.scale(s, s);
+    ctx.translate(-128, 0);
 
-    // Cabeza y casco romano 16-bit
-    B.rect(x - 5, y - 35, 11, 9, '#94a3b8');
-    B.rect(x - 4, y - 34, 9, 3, '#e2e8f0');
-    B.rect(x - 4, y - 31, 9, 4, '#1e293b');
-    B.px(x + facing * 2, y - 30, '#fde047');
-    // Cresta emplumada
-    B.rect(x - 3, y - 40, 7, 5, pal.main);
-    B.hline(x - 4, y - 41, 8, pal.light);
+    // 1. Cuerpo y armadura
+    ctx.drawImage(arm, 0, 0, 256, 256);
 
-    // Escudo en brazo trasero
-    const shX = x - facing * 10;
-    B.rect(shX - 3, y - 24, 7, 13, '#f59e0b');
-    B.rect(shX - 2, y - 23, 5, 11, pal.main);
-    B.px(shX, y - 18, '#fef08a');
+    // 2. Arma en puño derecho (70, 139)
+    if (weap) {
+      ctx.save();
+      ctx.translate(70 + lunge * 1.1, 139 - lunge * 0.4);
+      const deg = weapDeg + lunge * 2.2;
+      ctx.rotate((deg * Math.PI) / 180);
+      ctx.drawImage(weap, -110 * 0.22, -110 * 0.78, 110, 110);
+      ctx.restore();
+    }
 
-    // Arma hacia el centro
-    const armX = x + facing * 8;
-    const armY = y - 22;
-    if (weaponType === 'sword') {
-      B.line(armX, armY, armX + facing * 17, armY - 9, '#e2e8f0');
-      B.line(armX, armY + 1, armX + facing * 16, armY - 8, '#94a3b8');
-      B.rect(armX - 1, armY - 2, 3, 5, '#f59e0b');
+    // 3. Casco romano
+    if (helm) {
+      ctx.drawImage(helm, 86, 4, 80, 80);
+    }
+
+    ctx.restore();
+  }
+
+  root.PortadasPixel.register('Gladiadores', function (ctx, w, h, t) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+
+    // 1. Panorama real del Coliseo bañado por el sol
+    const bg = ready('bg');
+    if (bg) {
+      const scale = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+      const dw = bg.naturalWidth * scale;
+      const dh = bg.naturalHeight * scale;
+      ctx.drawImage(bg, (w - dw) / 2, (h - dh) / 2, dw, dh);
     } else {
-      // Maza de púas
-      B.line(armX, armY + 1, armX + facing * 15, armY - 8, '#78350f');
-      B.circle(armX + facing * 16, armY - 9, 4, '#64748b');
-      B.px(armX + facing * 16, armY - 13, '#f8fafc');
-      B.px(armX + facing * 20, armY - 9, '#f8fafc');
-      B.px(armX + facing * 16, armY - 5, '#f8fafc');
-    }
-  }
-
-  root.PortadasPixel.register('Gladiadores', function (ctx, w, h, t, B) {
-    const arenaTop = Math.round(h * 0.62);
-
-    // 1. Cielo atardecer imperial
-    B.sky('portada_gladiadores', arenaTop, [
-      '#1e3a8a', '#3b82f6', '#d97706', '#f59e0b', '#fde68a'
-    ]);
-
-    // Sol cálido
-    B.circle(w - 42, 24, 14, '#fef08a', 0.25);
-    B.circle(w - 42, 24, 8, '#fffbeb');
-
-    // 2. Arquitectura del Coliseo Romano con arcos en dos niveles
-    B.rect(0, 28, w, arenaTop - 28, '#cbb089');
-    B.hline(0, 28, w, '#f7ead4');
-    B.hline(0, 50, w, '#785a3d');
-    B.hline(0, 74, w, '#785a3d');
-    for (let ax = 8; ax < w - 8; ax += 22) {
-      // Arcos superiores
-      B.rect(ax, 34, 12, 15, '#291d14');
-      B.rect(ax + 2, 32, 8, 3, '#291d14');
-      // Gradas con público animado
-      B.rect(ax, 54, 14, 18, '#4a3828');
-      for (let px = 0; px < 12; px += 4) {
-        const hop = Math.sin(t * 7 + ax + px) > 0.35 ? -1 : 0;
-        const c = ['#ef4444', '#facc15', '#f8fafc', '#3b82f6'][(ax + px) % 4];
-        B.rect(ax + 1 + px, 60 + hop, 2, 3, c);
-        B.rect(ax + 2 + px, 66, 2, 3, '#e2e8f0');
-      }
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#451a03');
+      g.addColorStop(0.55, '#b45309');
+      g.addColorStop(1, '#d97706');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
     }
 
-    // Palco Imperial SPQR central
-    const px = Math.round(w / 2);
-    B.rect(px - 22, 26, 44, 34, '#7f1d1d');
-    B.hline(px - 23, 26, 46, '#eab308');
-    B.hline(px - 22, 59, 44, '#eab308');
-    B.rect(px - 16, 32, 32, 9, '#450a0a');
-    B.hline(px - 12, 36, 24, '#fde047');
+    // Haces de sol dorado oblicuos y viñeta cinematográfica
+    const sunGrad = ctx.createLinearGradient(w * 0.75, 0, w * 0.2, h);
+    sunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+    sunGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.06)');
+    sunGrad.addColorStop(1, 'rgba(20, 10, 4, 0.35)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, w, h);
 
-    // Muro podium + estandartes ondeantes
-    B.rect(0, arenaTop - 16, w, 16, '#785a3d');
-    B.hline(0, arenaTop - 16, w, '#edd9b9');
-    [34, 72, w - 76, w - 38].forEach((bx, i) => {
-      const wv = Math.round(Math.sin(t * 4 + i) * 1);
-      const col = i < 2 ? '#991b1b' : '#1e3a8a';
-      B.rect(bx + wv, arenaTop - 14, 12, 16, col);
-      B.hline(bx + wv, arenaTop - 14, 12, '#eab308');
-      B.rect(bx + 3 + wv, arenaTop + 2, 6, 3, col);
-    });
+    // 2. Estandartes SPQR ondeantes y braseros en los flancos
+    const b1 = ready('banner1');
+    const b2 = ready('banner2');
+    const br = ready('brazier');
+    const sway = Math.sin(t * 3.2) * 1.6;
+    if (b1) ctx.drawImage(b1, 7 + sway * 0.4, 48, 22, 34);
+    if (b2) ctx.drawImage(b2, w - 29 - sway * 0.4, 48, 22, 34);
 
-    // 3. Suelo de arena dorada
-    B.rect(0, arenaTop, w, h - arenaTop, '#e8b263');
-    B.rect(0, arenaTop + 16, w, h - arenaTop - 16, '#d99848');
-    B.ellipse(px, arenaTop + 26, 98, 16, '#b8732d', 0.35);
+    if (br) {
+      [18, w - 18].forEach((bx, idx) => {
+        const flick = 0.85 + 0.15 * Math.sin(t * 13 + idx * 2.1);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fg = ctx.createRadialGradient(bx, 104, 2, bx, 104, 18 * flick);
+        fg.addColorStop(0, 'rgba(255, 210, 100, 0.65)');
+        fg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(bx, 104, 18 * flick, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.drawImage(br, bx - 14, 92, 28, 36);
+      });
+    }
 
-    // Braseros con fuego pixel-art en los lados
-    drawBrazier(B, 22, arenaTop - 4, t);
-    drawBrazier(B, w - 22, arenaTop - 4, t + 1.3);
+    // 3. Duelo épico de gladiadores sobre la arena
+    const cycle = (t * 1.15) % 1;
+    const lunge = cycle < 0.26 ? Math.sin((cycle / 0.26) * Math.PI) * 16 : 0;
+    const groundY = h - 14;
 
-    // 4. Duelo animado de 2 gladiadores + chispas de choque
-    const cycle = (t * 1.45) % 1;
-    const lunge = cycle < 0.25 ? Math.sin((cycle / 0.25) * Math.PI) * 14 : 0;
+    drawFighter(ctx, w * 0.31, groundY, 1, 'a1', 'h1', 'w1', 22, lunge, t);
+    drawFighter(ctx, w * 0.69, groundY, -1, 'a2', 'h2', 'w2', 24, lunge, t);
 
-    drawGladiator(B, px - 36, arenaTop + 26, 1, {
-      main: '#dc2626', light: '#f87171', dark: '#7f1d1d', armor: '#d97706', armorLight: '#fbbf24'
-    }, 'sword', lunge, t);
+    // 4. Choque de acero y polvo dorado en el impacto
+    if (lunge > 9) {
+      const cx = w * 0.5;
+      const cy = groundY - 38;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const cg = ctx.createRadialGradient(cx, cy, 2, cx, cy, 24);
+      cg.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      cg.addColorStop(0.4, 'rgba(253, 224, 71, 0.7)');
+      cg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.fill();
 
-    drawGladiator(B, px + 36, arenaTop + 26, -1, {
-      main: '#2563eb', light: '#60a5fa', dark: '#1e3a8a', armor: '#94a3b8', armorLight: '#e2e8f0'
-    }, 'mace', lunge, t);
-
-    // Destello de choque de armas en el punto máximo
-    if (lunge > 8) {
-      const cy = arenaTop + 1;
-      B.circle(px, cy, 8, '#fde047', 0.45);
-      B.star(px, cy, '#ffffff', true);
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.6;
       for (let i = 0; i < 8; i++) {
-        const ang = (i / 8) * Math.PI * 2 + t * 5;
-        const r = 6 + (lunge - 8) * 2.2;
-        B.px(px + Math.cos(ang) * r, cy + Math.sin(ang) * r, i % 2 === 0 ? '#fef08a' : '#f97316');
+        const ang = (i / 8) * Math.PI * 2 + t * 6;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * 4, cy + Math.sin(ang) * 4);
+        ctx.lineTo(cx + Math.cos(ang) * (12 + (lunge - 9) * 2), cy + Math.sin(ang) * (12 + (lunge - 9) * 2));
+        ctx.stroke();
       }
+      ctx.restore();
     }
+
+    // Motas de polvo arenoso flotando al sol
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.45)';
+    for (let i = 0; i < 10; i++) {
+      const px = ((i * 37 + t * (10 + (i % 3) * 5)) % (w + 16)) - 8;
+      const py = 58 + ((i * 29 + Math.sin(t * 2 + i) * 8) % (h - 66));
+      ctx.fillRect(px, py, 1.8, 1.8);
+    }
+
+    ctx.restore();
   });
 })(typeof window !== 'undefined' ? window : globalThis);

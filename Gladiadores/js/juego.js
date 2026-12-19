@@ -98,7 +98,7 @@
 
         const brandSub = document.getElementById('brand-sub');
         if (brandSub) {
-            brandSub.textContent = `${resumen} • Duelo en la Arena 16-Bit`;
+            brandSub.textContent = `${resumen} • Coliseo Romano`;
         }
 
         const setupSummary = document.getElementById('setup-topic-summary');
@@ -155,37 +155,56 @@
     /* ==========================================================================
        2. BUCLE DE ANIMACIÓN PIXEL ART 16-BIT (GLADIADORES + ARENA)
        ========================================================================== */
-    function renderAllVisibleSprites() {
+    function renderAllVisibleSprites(timeMs) {
+        const epic = root.GladiatorEpic;
         const setupEl = document.getElementById('setup-screen');
         const isSetup = setupEl && !setupEl.classList.contains('hidden');
+        const now = timeMs || performance.now();
 
         if (isSetup) {
             [1, 2].forEach((id) => {
                 const canvas = document.getElementById(`preview-g${id}-canvas`);
                 if (!canvas) return;
-                const ctx = canvas.getContext('2d');
                 const g = gameState.gladiators[id];
-                const grid = PA.composeGladiatorPixelGrid(g, id, 'idle', g.animFrame, true);
-                grid.renderTo(ctx, 1);
+                if (epic) {
+                    epic.renderEpicGladiator(canvas, g, id, 'idle', g.animFrame, now);
+                } else {
+                    const ctx = canvas.getContext('2d');
+                    const grid = PA.composeGladiatorPixelGrid(g, id, 'idle', g.animFrame, true);
+                    grid.renderTo(ctx, 1);
+                }
             });
         } else {
             [1, 2].forEach((id) => {
                 const canvas = document.getElementById(`arena-g${id}-canvas`);
                 if (!canvas) return;
-                const ctx = canvas.getContext('2d');
                 const g = gameState.gladiators[id];
-                const grid = PA.composeGladiatorPixelGrid(g, id, g.animState, g.animFrame, true);
-                grid.renderTo(ctx, 1);
+                if (epic) {
+                    epic.renderEpicGladiator(canvas, g, id, g.animState, g.animFrame, now);
+                } else {
+                    const ctx = canvas.getContext('2d');
+                    const grid = PA.composeGladiatorPixelGrid(g, id, g.animState, g.animFrame, true);
+                    grid.renderTo(ctx, 1);
+                }
             });
 
-            // Elementos Pixel Art animados de la arena (braseros con fuego y estandartes)
-            PA.renderPixelTorch(document.getElementById('torch-left-canvas'), ambientFrame, 0);
-            PA.renderPixelTorch(document.getElementById('torch-right-canvas'), ambientFrame, 2);
-            PA.renderPixelBanner(document.getElementById('banner-left-canvas'), 1, ambientFrame);
-            PA.renderPixelBanner(document.getElementById('banner-right-canvas'), 2, (ambientFrame + 1) % 4);
-
-            if (gameState.clashActive) {
-                PA.renderPixelClash(gameState.clashFrame);
+            // Elementos animados de la arena (braseros con fuego y estandartes SPQR)
+            if (epic) {
+                epic.renderEpicBrazier(document.getElementById('torch-left-canvas'), ambientFrame, 0, now);
+                epic.renderEpicBrazier(document.getElementById('torch-right-canvas'), ambientFrame, 1.9, now);
+                epic.renderEpicBanner(document.getElementById('banner-left-canvas'), 1, ambientFrame, now);
+                epic.renderEpicBanner(document.getElementById('banner-right-canvas'), 2, (ambientFrame + 1) % 4, now);
+                if (gameState.clashActive) {
+                    epic.renderEpicClash(document.getElementById('clash-canvas'), gameState.clashFrame, now);
+                }
+            } else {
+                PA.renderPixelTorch(document.getElementById('torch-left-canvas'), ambientFrame, 0);
+                PA.renderPixelTorch(document.getElementById('torch-right-canvas'), ambientFrame, 2);
+                PA.renderPixelBanner(document.getElementById('banner-left-canvas'), 1, ambientFrame);
+                PA.renderPixelBanner(document.getElementById('banner-right-canvas'), 2, (ambientFrame + 1) % 4);
+                if (gameState.clashActive) {
+                    PA.renderPixelClash(gameState.clashFrame);
+                }
             }
         }
     }
@@ -200,7 +219,11 @@
             if (gameState.clashActive) {
                 gameState.clashFrame = (gameState.clashFrame + 1) % 4;
             }
-            renderAllVisibleSprites();
+        }
+        if (root.GladiatorEpic) {
+            renderAllVisibleSprites(timestamp);
+        } else if (timestamp === lastAnimTime) {
+            renderAllVisibleSprites(timestamp);
         }
         requestAnimationFrame(pixelAnimationLoop);
     }
@@ -208,7 +231,7 @@
     function setGladiatorAnim(playerId, newState) {
         gameState.gladiators[playerId].animState = newState;
         gameState.gladiators[playerId].animFrame = 0;
-        renderAllVisibleSprites();
+        renderAllVisibleSprites(performance.now());
     }
 
     /* ==========================================================================
@@ -564,7 +587,11 @@
             clash.classList.remove('hidden');
             gameState.clashActive = true;
             gameState.clashFrame = 0;
-            PA.renderPixelClash(0);
+            if (root.GladiatorEpic) {
+                root.GladiatorEpic.renderEpicClash(document.getElementById('clash-canvas'), 0, performance.now());
+            } else {
+                PA.renderPixelClash(0);
+            }
 
             setGladiatorAnim(defenderId, 'hit');
             arena.classList.add('arena-shake');

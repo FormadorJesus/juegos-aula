@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coliseo Matemático — Duelo de Gladiadores (16-Bit Pixel Art)</title>
+    <title>Coliseo Matemático — Duelo de Gladiadores (Roma Épica)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../banco_ejercicios/selector.css">
     <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -14,10 +17,10 @@
          ===================================================================== -->
     <header class="top-bar">
         <div class="brand">
-            <div class="brand-emblem font-roman">SPQR</div>
+            <div class="brand-emblem font-roman"><img src="assets/props/laurel_emblem.png" alt="SPQR" class="emblem-img"></div>
             <div>
                 <div class="brand-title font-roman">COLISEO MATEMÁTICO</div>
-                <div id="brand-sub" class="brand-sub">1.º ESO · Enteros • Duelo en la Arena 16-Bit</div>
+                <div id="brand-sub" class="brand-sub">1.º ESO · Enteros • Duelo en la Arena de Roma</div>
             </div>
         </div>
 
@@ -44,7 +47,7 @@
     <main id="setup-screen" class="setup-screen">
         <div class="setup-container">
             <div class="setup-header">
-                <span class="setup-badge">Ludus Gladiatorius — Preparación Pixel Art 16-Bit</span>
+                <span class="setup-badge">Ludus Gladiatorius — Preparación para la Arena</span>
                 <h1 class="font-roman">FORJA A TUS GLADIADORES</h1>
                 <p>Personaliza el equipamiento, elige los temas y el curso en el Banco de Ejercicios y salta a la arena.</p>
             </div>
@@ -54,10 +57,10 @@
                 <div class="setup-card p1-card">
                     <div class="preview-col">
                         <div class="preview-box">
-                            <span class="player-tag p1-tag">Gladiador 1 (Izq)</span>
-                            <span class="pixel-badge">16-BIT</span>
+                            <span class="player-tag p1-tag">Gladiador 1</span>
+                            <span class="pixel-badge">ROMA HD</span>
                             <div class="preview-avatar">
-                                <canvas id="preview-g1-canvas" class="pixel-canvas" width="56" height="64"></canvas>
+                                <canvas id="preview-g1-canvas" class="epic-canvas" width="256" height="256"></canvas>
                             </div>
                         </div>
                         <button type="button" id="btn-gif-1" class="btn-download-gif" title="Exportar sprite animado en GIF con fondo transparente">
@@ -116,10 +119,10 @@
                 <div class="setup-card p2-card">
                     <div class="preview-col">
                         <div class="preview-box">
-                            <span class="player-tag p2-tag">Gladiador 2 (Der)</span>
-                            <span class="pixel-badge">16-BIT</span>
+                            <span class="player-tag p2-tag">Gladiador 2</span>
+                            <span class="pixel-badge">ROMA HD</span>
                             <div class="preview-avatar">
-                                <canvas id="preview-g2-canvas" class="pixel-canvas" width="56" height="64"></canvas>
+                                <canvas id="preview-g2-canvas" class="epic-canvas" width="256" height="256"></canvas>
                             </div>
                         </div>
                         <button type="button" id="btn-gif-2" class="btn-download-gif" title="Exportar sprite animado en GIF con fondo transparente">
@@ -196,133 +199,19 @@
          PANTALLA 2: ARENA DEL COLISEO ROMANO
          ===================================================================== -->
     <section id="arena-screen" class="arena-screen hidden">
-        <!-- FONDO DEL COLISEO ROMANO EN SVG -->
+        <!-- FONDO DEL COLISEO ROMANO ÉPICO ARENOSO -->
         <div class="colosseum-backdrop">
-            <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice">
-                <defs>
-                    <linearGradient id="skySunset" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#1e3a8a"/>
-                        <stop offset="38%" stop-color="#3b82f6"/>
-                        <stop offset="72%" stop-color="#f59e0b"/>
-                        <stop offset="100%" stop-color="#fde68a"/>
-                    </linearGradient>
-                    <linearGradient id="travertine" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#edd9b9"/>
-                        <stop offset="55%" stop-color="#cbb089"/>
-                        <stop offset="100%" stop-color="#967a53"/>
-                    </linearGradient>
-                    <linearGradient id="travertineDark" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#8c704c"/>
-                        <stop offset="100%" stop-color="#59452d"/>
-                    </linearGradient>
-                    <linearGradient id="archVoid" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#1c140e"/>
-                        <stop offset="100%" stop-color="#453424"/>
-                    </linearGradient>
-                    <linearGradient id="arenaSand" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#e8b263"/>
-                        <stop offset="42%" stop-color="#f2c883"/>
-                        <stop offset="100%" stop-color="#b8732d"/>
-                    </linearGradient>
-                    <linearGradient id="velariumCloth" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#991b1b"/>
-                        <stop offset="100%" stop-color="#fef3c7"/>
-                    </linearGradient>
-                </defs>
-
-                <!-- Cielo y Sol -->
-                <rect width="1440" height="470" fill="url(#skySunset)"/>
-                <circle cx="1150" cy="120" r="55" fill="#fef9c3" opacity="0.9"/>
-                <circle cx="1150" cy="120" r="95" fill="#fde047" opacity="0.25"/>
-
-                <!-- Velarium -->
-                <path d="M 0 0 L 360 0 L 260 65 Q 130 85 0 60 Z" fill="url(#velariumCloth)" opacity="0.88"/>
-                <path d="M 1080 0 L 1440 0 L 1440 60 Q 1310 85 1180 65 Z" fill="url(#velariumCloth)" opacity="0.88"/>
-
-                <!-- Estructura Exterior del Coliseo -->
-                <path d="M -40 135 Q 720 65 1480 135 L 1480 465 L -40 465 Z" fill="url(#travertine)" stroke="#6e5638" stroke-width="4"/>
-                <path d="M -40 145 Q 720 75 1480 145" fill="none" stroke="#f7ead4" stroke-width="6"/>
-                <path d="M -40 245 Q 720 185 1480 245" fill="none" stroke="#6e5638" stroke-width="6"/>
-
-                <!-- Arcos Nivel Superior -->
-                <g fill="url(#archVoid)" stroke="#634c30" stroke-width="3">
-                    <path d="M 70 232 L 70 175 A 32 32 0 0 1 134 175 L 134 232 Z"/>
-                    <path d="M 190 224 L 190 167 A 32 32 0 0 1 254 167 L 254 224 Z"/>
-                    <path d="M 310 217 L 310 160 A 32 32 0 0 1 374 160 L 374 217 Z"/>
-                    <path d="M 430 211 L 430 154 A 32 32 0 0 1 494 154 L 494 211 Z"/>
-                    <path d="M 550 206 L 550 149 A 32 32 0 0 1 614 149 L 614 206 Z"/>
-                    <path d="M 826 206 L 826 149 A 32 32 0 0 1 890 149 L 890 206 Z"/>
-                    <path d="M 946 211 L 946 154 A 32 32 0 0 1 1010 154 L 1010 211 Z"/>
-                    <path d="M 1066 217 L 1066 160 A 32 32 0 0 1 1130 160 L 1130 217 Z"/>
-                    <path d="M 1186 224 L 1186 167 A 32 32 0 0 1 1250 167 L 1250 224 Z"/>
-                    <path d="M 1306 232 L 1306 175 A 32 32 0 0 1 1370 175 L 1370 232 Z"/>
-                </g>
-
-                <!-- Palco Imperial (Pulvinar) -->
-                <rect x="645" y="135" width="150" height="150" rx="6" fill="#7f1d1d" stroke="#eab308" stroke-width="5"/>
-                <path d="M 635 140 L 720 102 L 805 140 Z" fill="#eab308" stroke="#78350f" stroke-width="3"/>
-                <rect x="662" y="152" width="116" height="28" rx="4" fill="#450a0a"/>
-                <text x="720" y="172" text-anchor="middle" fill="#fde047" font-family="Georgia, serif" font-weight="900" font-size="18" letter-spacing="3">SPQR</text>
-
-                <!-- Graderío (Cavea) con Público -->
-                <path d="M 0 265 Q 720 220 1440 265 L 1440 395 L 0 395 Z" fill="#4a3828"/>
-                <g opacity="0.9">
-                    <circle cx="65" cy="295" r="8" fill="#f59e0b"/><circle cx="105" cy="292" r="8" fill="#dc2626"/><circle cx="145" cy="295" r="8" fill="#f3f4f6"/>
-                    <circle cx="185" cy="290" r="8" fill="#2563eb"/><circle cx="225" cy="294" r="8" fill="#eab308"/><circle cx="265" cy="290" r="8" fill="#ef4444"/>
-                    <circle cx="305" cy="293" r="8" fill="#e5e7eb"/><circle cx="345" cy="288" r="8" fill="#b91c1c"/><circle cx="385" cy="292" r="8" fill="#fbbf24"/>
-                    <circle cx="425" cy="288" r="8" fill="#3b82f6"/><circle cx="465" cy="292" r="8" fill="#f3f4f6"/><circle cx="505" cy="287" r="8" fill="#dc2626"/>
-                    <circle cx="545" cy="290" r="8" fill="#eab308"/><circle cx="585" cy="287" r="8" fill="#e5e7eb"/><circle cx="855" cy="287" r="8" fill="#dc2626"/>
-                    <circle cx="895" cy="290" r="8" fill="#f3f4f6"/><circle cx="935" cy="287" r="8" fill="#eab308"/><circle cx="975" cy="292" r="8" fill="#2563eb"/>
-                    <circle cx="1015" cy="288" r="8" fill="#ef4444"/><circle cx="1055" cy="292" r="8" fill="#f3f4f6"/><circle cx="1095" cy="288" r="8" fill="#f59e0b"/>
-                    <circle cx="1135" cy="293" r="8" fill="#dc2626"/><circle cx="1175" cy="290" r="8" fill="#e5e7eb"/><circle cx="1215" cy="294" r="8" fill="#eab308"/>
-                    <circle cx="1255" cy="290" r="8" fill="#3b82f6"/><circle cx="1295" cy="295" r="8" fill="#f3f4f6"/><circle cx="1335" cy="292" r="8" fill="#dc2626"/>
-                    <circle cx="1375" cy="295" r="8" fill="#eab308"/>
-
-                    <circle cx="85" cy="328" r="9" fill="#e5e7eb"/><circle cx="125" cy="324" r="9" fill="#eab308"/><circle cx="165" cy="328" r="9" fill="#dc2626"/>
-                    <circle cx="205" cy="324" r="9" fill="#f3f4f6"/><circle cx="245" cy="327" r="9" fill="#2563eb"/><circle cx="285" cy="322" r="9" fill="#f59e0b"/>
-                    <circle cx="325" cy="326" r="9" fill="#dc2626"/><circle cx="365" cy="322" r="9" fill="#e5e7eb"/><circle cx="405" cy="326" r="9" fill="#eab308"/>
-                    <circle cx="445" cy="321" r="9" fill="#ef4444"/><circle cx="485" cy="325" r="9" fill="#f3f4f6"/><circle cx="525" cy="321" r="9" fill="#3b82f6"/>
-                    <circle cx="565" cy="324" r="9" fill="#f59e0b"/><circle cx="875" cy="324" r="9" fill="#eab308"/><circle cx="915" cy="321" r="9" fill="#dc2626"/>
-                    <circle cx="955" cy="325" r="9" fill="#f3f4f6"/><circle cx="995" cy="321" r="9" fill="#f59e0b"/><circle cx="1035" cy="326" r="9" fill="#dc2626"/>
-                    <circle cx="1075" cy="322" r="9" fill="#e5e7eb"/><circle cx="1115" cy="326" r="9" fill="#2563eb"/><circle cx="1155" cy="322" r="9" fill="#eab308"/>
-                    <circle cx="1195" cy="327" r="9" fill="#dc2626"/><circle cx="1235" cy="324" r="9" fill="#f3f4f6"/><circle cx="1275" cy="328" r="9" fill="#f59e0b"/>
-                    <circle cx="1315" cy="324" r="9" fill="#dc2626"/><circle cx="1355" cy="328" r="9" fill="#e5e7eb"/>
-                </g>
-
-                <!-- Muro Podium y Estandartes Imperiales -->
-                <rect x="0" y="365" width="1440" height="72" fill="url(#travertineDark)" stroke="#3d2d1d" stroke-width="4"/>
-                <rect x="0" y="362" width="1440" height="10" fill="#e5d0b1"/>
-                <g>
-                    <path d="M 160 372 L 214 372 L 214 432 L 187 448 L 160 432 Z" fill="#991b1b" stroke="#eab308" stroke-width="3"/>
-                    <path d="M 440 372 L 494 372 L 494 432 L 467 448 L 440 432 Z" fill="#991b1b" stroke="#eab308" stroke-width="3"/>
-                    <path d="M 946 372 L 1000 372 L 1000 432 L 973 448 L 946 432 Z" fill="#1e3a8a" stroke="#eab308" stroke-width="3"/>
-                    <path d="M 1226 372 L 1280 372 L 1280 432 L 1253 448 L 1226 432 Z" fill="#1e3a8a" stroke="#eab308" stroke-width="3"/>
-                </g>
-
-                <!-- Columnas laterales -->
-                <g>
-                    <rect x="18" y="130" width="46" height="325" fill="url(#travertine)" stroke="#5c462c" stroke-width="3"/>
-                    <rect x="10" y="122" width="62" height="16" rx="3" fill="#e6d2b3" stroke="#5c462c" stroke-width="2"/>
-                    <rect x="10" y="445" width="62" height="18" rx="3" fill="#cbb089" stroke="#5c462c" stroke-width="2"/>
-
-                    <rect x="1376" y="130" width="46" height="325" fill="url(#travertine)" stroke="#5c462c" stroke-width="3"/>
-                    <rect x="1368" y="122" width="62" height="16" rx="3" fill="#e6d2b3" stroke="#5c462c" stroke-width="2"/>
-                    <rect x="1368" y="445" width="62" height="18" rx="3" fill="#cbb089" stroke="#5c462c" stroke-width="2"/>
-                </g>
-
-                <!-- Suelo de Arena de Combate -->
-                <rect x="0" y="437" width="1440" height="383" fill="url(#arenaSand)"/>
-                <ellipse cx="720" cy="645" rx="660" ry="135" fill="none" stroke="#a66424" stroke-width="4" opacity="0.4"/>
-                <ellipse cx="720" cy="645" rx="460" ry="88" fill="none" stroke="#a66424" stroke-width="2.5" opacity="0.28"/>
-            </svg>
+            <img src="assets/bg/colosseum.jpg" alt="Coliseo Romano" class="colosseum-bg-img">
+            <div class="colosseum-sunbeams"></div>
+            <div class="colosseum-vignette"></div>
         </div>
 
-        <!-- Elementos animados en Pixel Art 16-bit de la Arena (Braseros y Estandartes) -->
+        <!-- Elementos animados 32-bit HD de la Arena (Braseros y Estandartes SPQR) -->
         <div class="arena-props-layer" aria-hidden="true">
-            <canvas id="banner-left-canvas" class="pixel-canvas arena-banner-left" width="20" height="36"></canvas>
-            <canvas id="banner-right-canvas" class="pixel-canvas arena-banner-right" width="20" height="36"></canvas>
-            <canvas id="torch-left-canvas" class="pixel-canvas arena-torch-left" width="24" height="40"></canvas>
-            <canvas id="torch-right-canvas" class="pixel-canvas arena-torch-right" width="24" height="40"></canvas>
+            <canvas id="banner-left-canvas" class="epic-canvas arena-banner-left" width="128" height="192"></canvas>
+            <canvas id="banner-right-canvas" class="epic-canvas arena-banner-right" width="128" height="192"></canvas>
+            <canvas id="torch-left-canvas" class="epic-canvas arena-torch-left" width="160" height="192"></canvas>
+            <canvas id="torch-right-canvas" class="epic-canvas arena-torch-right" width="160" height="192"></canvas>
         </div>
 
         <!-- Partículas de polvo ambiental -->
@@ -396,14 +285,14 @@
 
                 <div id="gladiator-1-wrapper" class="fighter-rig">
                     <div id="gladiator-1-sprite" class="fighter-sprite">
-                        <canvas id="arena-g1-canvas" class="pixel-canvas" width="56" height="64"></canvas>
+                        <canvas id="arena-g1-canvas" class="epic-canvas" width="256" height="256"></canvas>
                     </div>
                 </div>
             </div>
 
-            <!-- Destello central de choque de armas en Pixel Art -->
+            <!-- Destello central de choque de armas -->
             <div id="clash-effect" class="clash-burst hidden">
-                <canvas id="clash-canvas" class="pixel-canvas" width="40" height="40"></canvas>
+                <canvas id="clash-canvas" class="epic-canvas" width="160" height="160"></canvas>
             </div>
 
             <!-- GLADIADOR 2 (DERECHA) -->
@@ -426,7 +315,7 @@
 
                 <div id="gladiator-2-wrapper" class="fighter-rig">
                     <div id="gladiator-2-sprite" class="fighter-sprite">
-                        <canvas id="arena-g2-canvas" class="pixel-canvas" width="56" height="64"></canvas>
+                        <canvas id="arena-g2-canvas" class="epic-canvas" width="256" height="256"></canvas>
                     </div>
                 </div>
             </div>
@@ -437,7 +326,9 @@
              ================================================================= -->
         <div id="victory-overlay" class="modal-backdrop hidden">
             <div class="modal-card">
-                <div class="victory-crown">🏆👑</div>
+                <div class="victory-crown">
+                    <img src="assets/props/laurel_emblem.png" alt="Laurel Imperial" class="victory-laurel-img">
+                </div>
                 <h2 id="winner-title" class="modal-title font-roman">¡VICTORIA PARA MÁXIMO!</h2>
                 <p id="winner-subtitle" class="modal-desc">El público del Coliseo aclama al campeón.</p>
 
@@ -489,6 +380,7 @@
     <!-- Módulos del juego Coliseo Matemático -->
     <script src="data/equipo.js"></script>
     <script src="js/pixel-art.js"></script>
+    <script src="js/epic-renderer.js"></script>
     <script src="js/gif-export.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/juego.js"></script>
