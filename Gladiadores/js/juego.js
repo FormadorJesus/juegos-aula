@@ -34,6 +34,7 @@
         gladiators: {
             1: {
                 name: 'Máximo',
+                gender: 'm',
                 helmet: 'murmillo',
                 armor: 'bronze',
                 weapon: 'sword',
@@ -45,7 +46,8 @@
                 animFrame: 0
             },
             2: {
-                name: 'Espartaco',
+                name: 'Aurelia',
+                gender: 'f',
                 helmet: 'thraex',
                 armor: 'segmentata',
                 weapon: 'mace',
@@ -250,7 +252,27 @@
             }
         });
 
-        renderAllVisibleSprites();
+        if (prop === 'gender') {
+            const isF = val === 'f';
+            const tag = document.getElementById(`tag-p${playerNum}`);
+            if (tag) tag.textContent = `${isF ? 'Gladiatrix' : 'Gladiador'} ${playerNum}`;
+
+            const bareBtn = document.querySelector(`.opt-choice[data-player="${playerNum}"][data-prop="armor"][data-val="bare"]`);
+            if (bareBtn) bareBtn.textContent = isF ? 'Túnica Ligera' : 'Sin Coraza';
+
+            const nameInput = document.getElementById(`input-name-${playerNum}`);
+            if (nameInput) {
+                const cur = nameInput.value.trim();
+                const defaults = playerNum === 1 ? ['Máximo', 'Máxima'] : ['Espartaco', 'Aurelia'];
+                if (!cur || defaults.includes(cur)) {
+                    const nextName = playerNum === 1 ? (isF ? 'Máxima' : 'Máximo') : (isF ? 'Aurelia' : 'Espartaco');
+                    nameInput.value = nextName;
+                    gameState.gladiators[playerNum].name = nextName;
+                }
+            }
+        }
+
+        renderAllVisibleSprites(performance.now());
     }
 
     function createArenaDust() {

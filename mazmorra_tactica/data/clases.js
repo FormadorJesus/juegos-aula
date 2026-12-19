@@ -13,6 +13,7 @@
   D.registrarClase({
     id: 'guerrero',
     nombre: 'Guerrero',
+    nombreF: 'Guerrera',
     rol: 'Vanguardia y control',
     icono: '⚔️',
     spriteId: 'guerrero',
@@ -48,6 +49,7 @@
   D.registrarClase({
     id: 'picaro',
     nombre: 'Pícaro',
+    nombreF: 'Pícara',
     rol: 'Daño preciso y exploración',
     icono: '🗡️',
     spriteId: 'picaro',
@@ -81,6 +83,7 @@
   D.registrarClase({
     id: 'mago',
     nombre: 'Mago',
+    nombreF: 'Maga',
     rol: 'Daño en área y control',
     icono: '🔮',
     spriteId: 'mago',
@@ -116,6 +119,7 @@
   D.registrarClase({
     id: 'clerigo',
     nombre: 'Clérigo',
+    nombreF: 'Clériga',
     rol: 'Curación, soporte y anti-no muertos',
     icono: '☀️',
     spriteId: 'clerigo',
@@ -145,4 +149,10 @@
       { nivel: 5, id: 'destruir_no_muertos', nombre: 'Destruir No Muertos', tipo: 'pasiva', desc: 'Desbloquea Nivel 3; Esqueletos/Zombis que fallen Expulsar son destruidos al instante.' }
     ]
   });
+
+  D.getNombreClase = function (claseId, genero) {
+    const cls = D.getClase(claseId);
+    if (!cls) return claseId || 'Héroe';
+    return genero === 'f' && cls.nombreF ? cls.nombreF : cls.nombre;
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

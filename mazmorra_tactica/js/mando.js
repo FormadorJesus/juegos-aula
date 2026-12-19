@@ -91,10 +91,12 @@
     const cfg = vista.config || {};
     const clases = D.listarClases();
     const curCls = D.getClase(cfg.claseId) || clases[0];
+    const curGen = cfg.genero === 'f' ? 'f' : 'm';
+    const curClsNom = D.getNombreClase ? D.getNombreClase(curCls.id, curGen) : curCls.nombre;
     const colores = D.getReglas().coloresHeroe;
 
-    $('hdr-name').textContent = `${cfg.nombre || 'Héroe'} · ${curCls.nombre}`;
-    PA.drawPortrait($('hdr-portrait'), { claseId: curCls.id, colorHex: cfg.colorHex, colorOscuro: cfg.colorOscuro }, 0);
+    $('hdr-name').textContent = `${cfg.nombre || 'Héroe'} · ${curClsNom}`;
+    PA.drawPortrait($('hdr-portrait'), { claseId: curCls.id, genero: curGen, colorHex: cfg.colorHex, colorOscuro: cfg.colorOscuro }, 0);
 
     root.innerHTML = `
       <section class="m-card my-turn">
@@ -102,19 +104,30 @@
           <span>🏰 ${esc(vista.aventuraTitulo || 'Aventura')}</span>
           <span style="color:#86efac;">LISTO EN LOBBY</span>
         </div>
-        <p style="font-size:0.8rem;color:#94a3b8;">Elige tu clase y color antes de que el docente inicie la aventura en la pizarra.</p>
+        <p style="font-size:0.8rem;color:#94a3b8;">Elige género, clase y color antes de que el docente inicie la aventura en la pizarra.</p>
+      </section>
+
+      <section class="m-card">
+        <div class="sec-title"><span>👤 GÉNERO DEL PERSONAJE</span></div>
+        <div class="btn-grid-2">
+          <button type="button" class="btn-secondary ${curGen === 'm' ? 'gold' : ''}" data-pick-gender="m">♂ Hombre</button>
+          <button type="button" class="btn-secondary ${curGen === 'f' ? 'gold' : ''}" data-pick-gender="f">♀ Mujer</button>
+        </div>
       </section>
 
       <section class="m-card">
         <div class="sec-title"><span>⚔️ ELIGE TU CLASE</span></div>
         <div class="class-grid">
-          ${clases.map((c) => `
+          ${clases.map((c) => {
+            const cNom = D.getNombreClase ? D.getNombreClase(c.id, curGen) : c.nombre;
+            return `
             <div class="class-card ${c.id === curCls.id ? 'selected' : ''}" data-pick-class="${esc(c.id)}">
               <canvas data-cls-preview="${esc(c.id)}" width="104" height="104"></canvas>
-              <div class="cn">${esc(c.nombre)}</div>
+              <div class="cn">${esc(cNom)}</div>
               <div class="cr">${esc(c.rol)}</div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       </section>
 
@@ -138,7 +151,7 @@
           </div>
         ` : ''}
 
-        <div class="sec-title" style="margin-top:12px;"><span>📊 ATRIBUTOS INICIALES (${esc(curCls.nombre)})</span></div>
+        <div class="sec-title" style="margin-top:12px;"><span>📊 ATRIBUTOS INICIALES (${esc(curClsNom)})</span></div>
         <div class="attrs-grid">
           ${D.getReglas().atributos.map((a) => `
             <div class="attr-box">
@@ -151,7 +164,13 @@
     `;
 
     root.querySelectorAll('canvas[data-cls-preview]').forEach((cv) => {
-      PA.drawPortrait(cv, { claseId: cv.dataset.clsPreview, colorHex: cfg.colorHex, colorOscuro: cfg.colorOscuro }, 0);
+      PA.drawPortrait(cv, { claseId: cv.dataset.clsPreview, genero: curGen, colorHex: cfg.colorHex, colorOscuro: cfg.colorOscuro }, 0);
+    });
+
+    root.querySelectorAll('[data-pick-gender]').forEach((el) => {
+      el.addEventListener('click', () => {
+        sendCmd({ cmd: 'lobby_config', config: { genero: el.dataset.pickGender === 'f' ? 'f' : 'm' } });
+      });
     });
 
     root.querySelectorAll('[data-pick-class]').forEach((el) => {
@@ -191,8 +210,9 @@
     const h = st.hero;
     const stats = st.stats;
     const cls = D.getClase(h.claseId);
+    const clsNom = D.getNombreClase ? D.getNombreClase(h.claseId, h.genero) : cls.nombre;
 
-    $('hdr-name').textContent = `${h.nombre} · ${cls.nombre} Nv.${h.nivel}`;
+    $('hdr-name').textContent = `${h.nombre} · ${clsNom} Nv.${h.nivel}`;
     PA.drawPortrait($('hdr-portrait'), h, 0);
 
     const turnTxt = st.fase === 'victoria'

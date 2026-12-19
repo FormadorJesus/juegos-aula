@@ -134,12 +134,16 @@
     }
   };
 
+  const COMMANDER_ART_READY = false;
+
   const HOUSES = [
     {
       id: 0,
       key: 'atreides',
       name: 'Casa Atreides',
       shortName: 'Atreides',
+      leaderTitleM: 'Duque',
+      leaderTitleF: 'Duquesa',
       emblem: '🦅',
       color: '#10b981',
       dark: '#047857',
@@ -151,6 +155,8 @@
       key: 'harkonnen',
       name: 'Casa Harkonnen',
       shortName: 'Harkonnen',
+      leaderTitleM: 'Barón',
+      leaderTitleF: 'Baronesa',
       emblem: '🦂',
       color: '#ef4444',
       dark: '#991b1b',
@@ -162,6 +168,8 @@
       key: 'fremen',
       name: 'Fremen de Sietch',
       shortName: 'Fremen',
+      leaderTitleM: 'Naib',
+      leaderTitleF: 'Sayyadina',
       emblem: '🌊',
       color: '#0ea5e9',
       dark: '#0369a1',
@@ -173,6 +181,8 @@
       key: 'corrino',
       name: 'Casa Corrino',
       shortName: 'Corrino',
+      leaderTitleM: 'Emperador',
+      leaderTitleF: 'Emperatriz',
       emblem: '🦁',
       color: '#f59e0b',
       dark: '#b45309',
@@ -180,6 +190,23 @@
       bgSoft: 'rgba(245, 158, 11, 0.16)'
     }
   ];
+
+  function getHouseByKey(key) {
+    return HOUSES.find((h) => h.key === key) || HOUSES[0];
+  }
+
+  function getLeaderTitle(houseKey, gender) {
+    const h = getHouseByKey(houseKey);
+    return gender === 'f' ? h.leaderTitleF : h.leaderTitleM;
+  }
+
+  function getHousePortrait(houseKey, gender) {
+    const k = houseKey || 'atreides';
+    if (COMMANDER_ART_READY) {
+      return `./assets/commanders/${k}_${gender === 'f' ? 'f' : 'm'}.jpg`;
+    }
+    return `./assets/houses/${k}.jpg`;
+  }
 
   const COSTS = {
     route: { agua: 1, plastiacero: 1 },
@@ -297,6 +324,9 @@
     RESOURCE_IDS,
     TERRAINS,
     HOUSES,
+    COMMANDER_ART_READY,
+    getLeaderTitle,
+    getHousePortrait,
     COSTS,
     LIMITS,
     NUMBER_TOKENS,

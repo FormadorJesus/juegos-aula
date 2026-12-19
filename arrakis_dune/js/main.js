@@ -106,6 +106,44 @@
     sala.onAccion((jugador, accion) => manejarAccionMovil(jugador, accion));
   }
 
+  // Género de los comandantes de cada Casa (alternando Hombre/Mujer por defecto)
+  const houseGenders = ['m', 'f', 'm', 'f'];
+  const mobileGenders = new Map();
+
+  function renderCommandersGrid() {
+    const grid = document.getElementById('duneCommandersGrid');
+    if (!grid) return;
+    grid.innerHTML = C.HOUSES.map((h, idx) => {
+      const gen = houseGenders[idx] === 'f' ? 'f' : 'm';
+      const title = C.getLeaderTitle ? C.getLeaderTitle(h.key, gen) : '';
+      const imgUrl = C.getHousePortrait ? C.getHousePortrait(h.key, gen) : `./assets/houses/${h.key}.jpg`;
+      return `
+        <div class="dc-card" style="--house-color:${h.color}">
+          <div class="dc-portrait-wrap">
+            <img src="${imgUrl}" alt="${esc(h.shortName)}" class="dc-portrait" />
+            <span class="dc-gen-badge ${gen}">${gen === 'f' ? '♀' : '♂'}</span>
+          </div>
+          <div class="dc-meta">
+            <div class="dc-house">${esc(h.shortName)}</div>
+            <div class="dc-role">${esc(title)}</div>
+            <div class="dc-btns">
+              <button type="button" class="dc-btn ${gen === 'm' ? 'active' : ''}" data-dc-idx="${idx}" data-dc-gen="m">♂ Hombre</button>
+              <button type="button" class="dc-btn ${gen === 'f' ? 'active' : ''}" data-dc-idx="${idx}" data-dc-gen="f">♀ Mujer</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('button[data-dc-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.dcIdx);
+        houseGenders[i] = btn.dataset.dcGen === 'f' ? 'f' : 'm';
+        renderCommandersGrid();
+      });
+    });
+  }
+
   function empezarPartidaDesdeLobby(jugadoresConectados) {
     const targetVP = Number(document.getElementById('selTargetVP').value) || 10;
     const fillTarget = Number(document.getElementById('selFillAI').value) || 0;
@@ -116,7 +154,8 @@
       isAI: false,
       mobileId: j.id,
       playerName: j.nombre,
-      avatar: j.avatar
+      avatar: j.avatar,
+      gender: mobileGenders.get(j.id) || houseGenders[idx] || 'm'
     }));
 
     if (fillTarget > playersCfg.length) {
@@ -124,7 +163,8 @@
         const idx = playersCfg.length;
         playersCfg.push({
           houseIdx: idx,
-          isAI: true
+          isAI: true,
+          gender: houseGenders[idx] || 'm'
         });
       }
     }
@@ -297,6 +337,8 @@
         name: pl.houseName || pl.name,
         shortName: pl.houseShort || pl.shortName,
         playerName: pl.playerName || pl.shortName,
+        gender: pl.gender || 'm',
+        leaderTitle: pl.leaderTitle || '',
         emblem: pl.emblem,
         color: pl.color
       },
@@ -339,7 +381,13 @@
 
   // ==================== ACCIONES RECIBIDAS DESDE LOS MÓVILES ====================
   function manejarAccionMovil(jugador, accion) {
-    if (!gameStarted || !accion || !engine.board) return;
+    if (!accion) return;
+    if (accion.act === 'set_gender' && jugador && jugador.id) {
+      const g = accion.gender === 'f' ? 'f' : 'm';
+      mobileGenders.set(jugador.id, g);
+      return;
+    }
+    if (!gameStarted || !engine.board) return;
     const pl = findEnginePlayerByMobileId(jugador.id);
     if (!pl) return;
     const pid = pl.id;
@@ -597,13 +645,17 @@
       const trophies = [];
       if (engine.longestRoadOwner === pl.id) trophies.push('<span title="Ruta Imperial más Larga (+2 PV)">🛤️</span>');
       if (engine.largestArmyOwner === pl.id) trophies.push('<span title="Ejército Fedaykin (+2 PV)">⚔️</span>');
-      const crestUrl = `./assets/houses/${pl.houseKey || 'atreides'}.jpg`;
+      const crestUrl = C.getHousePortrait
+        ? C.getHousePortrait(pl.houseKey || 'atreides', pl.gender)
+        : `./assets/houses/${pl.houseKey || 'atreides'}.jpg`;
+      const genSym = pl.gender === 'f' ? '♀' : '♂';
       return `
         <div class="house-pill ${active ? 'active' : ''}" style="--house-color:${pl.color}">
           <div class="hp-emblem"><img src="${crestUrl}" alt="${esc(pl.shortName)}" class="house-crest-img" /></div>
           <div class="hp-info">
             <div class="hp-name">
               ${esc(pl.shortName)}
+              ${pl.leaderTitle ? `<span class="hp-role-tag">${genSym} ${esc(pl.leaderTitle)}</span>` : ''}
               ${pl.isAI ? '<span class="hp-ai-tag">IA</span>' : ''}
             </div>
             <div class="hp-stats">
@@ -658,11 +710,15 @@
 
     // 3. Tarjeta de Casa Activa, Callout Móvil y Dados 2d6
     const emblemEl = document.getElementById('activeEmblem');
-    emblemEl.innerHTML = `<img src="./assets/houses/${p.houseKey || 'atreides'}.jpg" alt="${esc(p.shortName)}" class="house-crest-img" />`;
+    const activePortrait = C.getHousePortrait
+      ? C.getHousePortrait(p.houseKey || 'atreides', p.gender)
+      : `./assets/houses/${p.houseKey || 'atreides'}.jpg`;
+    const activeSym = p.gender === 'f' ? '♀' : '♂';
+    emblemEl.innerHTML = `<img src="${activePortrait}" alt="${esc(p.shortName)}" class="house-crest-img" />`;
     emblemEl.style.background = '#140c07';
     emblemEl.style.borderColor = p.color;
     document.getElementById('activeHouseName').textContent = p.name + (p.isAI ? ' (IA)' : '');
-    document.getElementById('activePhaseTag').textContent = getShortPhaseName();
+    document.getElementById('activePhaseTag').textContent = `${p.leaderTitle ? `${activeSym} ${p.leaderTitle} · ` : ''}${getShortPhaseName()}`;
 
     const d1El = document.getElementById('die1');
     const d2El = document.getElementById('die2');
@@ -1125,6 +1181,7 @@
   }
 
   async function init() {
+    renderCommandersGrid();
     await root.AulaMovil.listo();
     requestAnimationFrame(loop);
     await crearSala();

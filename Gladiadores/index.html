@@ -57,7 +57,7 @@
                 <div class="setup-card p1-card">
                     <div class="preview-col">
                         <div class="preview-box">
-                            <span class="player-tag p1-tag">Gladiador 1</span>
+                            <span id="tag-p1" class="player-tag p1-tag">Gladiador 1</span>
                             <span class="pixel-badge">ROMA HD</span>
                             <div class="preview-avatar">
                                 <canvas id="preview-g1-canvas" class="epic-canvas" width="256" height="256"></canvas>
@@ -71,8 +71,16 @@
 
                     <div class="config-fields">
                         <div class="field-group">
-                            <label for="input-name-1">Nombre del Gladiador 1</label>
+                            <label for="input-name-1">Nombre del Luchador 1</label>
                             <input id="input-name-1" class="name-input" type="text" maxlength="16" value="Máximo">
+                        </div>
+
+                        <div class="field-group">
+                            <label>Género</label>
+                            <div class="opts-grid-2" id="gender-opts-1">
+                                <button type="button" class="opt-choice active" data-player="1" data-prop="gender" data-val="m">♂ Hombre</button>
+                                <button type="button" class="opt-choice" data-player="1" data-prop="gender" data-val="f">♀ Mujer</button>
+                            </div>
                         </div>
 
                         <div class="field-group">
@@ -88,7 +96,7 @@
                         <div class="field-group">
                             <label>Armadura Corporal</label>
                             <div class="opts-grid-2" id="armor-opts-1">
-                                <button type="button" class="opt-choice" data-player="1" data-prop="armor" data-val="bare">Torso Desnudo</button>
+                                <button type="button" class="opt-choice" data-player="1" data-prop="armor" data-val="bare">Sin Coraza</button>
                                 <button type="button" class="opt-choice" data-player="1" data-prop="armor" data-val="hamata">Lorica Hamata</button>
                                 <button type="button" class="opt-choice active" data-player="1" data-prop="armor" data-val="bronze">Coraza Bronce</button>
                                 <button type="button" class="opt-choice" data-player="1" data-prop="armor" data-val="segmentata">Lorica Segmentata</button>
@@ -119,7 +127,7 @@
                 <div class="setup-card p2-card">
                     <div class="preview-col">
                         <div class="preview-box">
-                            <span class="player-tag p2-tag">Gladiador 2</span>
+                            <span id="tag-p2" class="player-tag p2-tag">Gladiatrix 2</span>
                             <span class="pixel-badge">ROMA HD</span>
                             <div class="preview-avatar">
                                 <canvas id="preview-g2-canvas" class="epic-canvas" width="256" height="256"></canvas>
@@ -133,8 +141,16 @@
 
                     <div class="config-fields">
                         <div class="field-group">
-                            <label for="input-name-2">Nombre del Gladiador 2</label>
-                            <input id="input-name-2" class="name-input" type="text" maxlength="16" value="Espartaco">
+                            <label for="input-name-2">Nombre del Luchador 2</label>
+                            <input id="input-name-2" class="name-input" type="text" maxlength="16" value="Aurelia">
+                        </div>
+
+                        <div class="field-group">
+                            <label>Género</label>
+                            <div class="opts-grid-2" id="gender-opts-2">
+                                <button type="button" class="opt-choice" data-player="2" data-prop="gender" data-val="m">♂ Hombre</button>
+                                <button type="button" class="opt-choice active" data-player="2" data-prop="gender" data-val="f">♀ Mujer</button>
+                            </div>
                         </div>
 
                         <div class="field-group">
@@ -150,7 +166,7 @@
                         <div class="field-group">
                             <label>Armadura Corporal</label>
                             <div class="opts-grid-2" id="armor-opts-2">
-                                <button type="button" class="opt-choice" data-player="2" data-prop="armor" data-val="bare">Torso Desnudo</button>
+                                <button type="button" class="opt-choice" data-player="2" data-prop="armor" data-val="bare">Túnica Ligera</button>
                                 <button type="button" class="opt-choice" data-player="2" data-prop="armor" data-val="hamata">Lorica Hamata</button>
                                 <button type="button" class="opt-choice" data-player="2" data-prop="armor" data-val="bronze">Coraza Bronce</button>
                                 <button type="button" class="opt-choice active" data-player="2" data-prop="armor" data-val="segmentata">Lorica Segmentata</button>

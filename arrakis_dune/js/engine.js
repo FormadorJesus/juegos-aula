@@ -53,6 +53,8 @@
       this.players = playersCfg.map((pc, idx) => {
         const house = C.HOUSES[pc.houseIdx !== undefined ? pc.houseIdx : idx];
         const customName = pc.playerName ? `${house.shortName} · ${pc.playerName}` : (pc.name || house.name);
+        const gender = pc.gender === 'f' ? 'f' : 'm';
+        const leaderTitle = C.getLeaderTitle ? C.getLeaderTitle(house.key, gender) : '';
         return {
           id: idx,
           mobileId: pc.mobileId || null,
@@ -62,6 +64,8 @@
           houseName: house.name,
           houseShort: house.shortName,
           houseKey: house.key,
+          gender,
+          leaderTitle,
           emblem: house.emblem,
           avatar: pc.avatar || house.emblem,
           color: house.color,

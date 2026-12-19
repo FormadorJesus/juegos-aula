@@ -23,7 +23,7 @@
     };
 
     const ARMOR_LABELS = {
-        bare: 'Torso Desnudo',
+        bare: 'Túnica Ligera',
         hamata: 'Lorica Hamata',
         bronze: 'Coraza Bronce',
         segmentata: 'Lorica Segmentata'

@@ -209,6 +209,7 @@
           mobileCharConfigs.set(j.id, {
             nombre: j.nombre,
             claseId: defCls.id,
+            genero: idx % 2 === 1 ? 'f' : 'm',
             estiloCombate: defCls.id === 'guerrero' ? 'defensa' : null,
             atributos: { ...defCls.repartoSugerido },
             colorHex: col.hex,
@@ -220,6 +221,48 @@
     });
 
     sala.onAccion((jugador, accion) => manejarAccionMovil(jugador, accion));
+  }
+
+  // Configuración de género por defecto para el grupo en pizarra (alternando Hombre/Mujer)
+  const PARTY_DEFAULTS = [
+    { claseId: 'guerrero', genero: 'm', nombreM: 'Aldric', nombreF: 'Aldra' },
+    { claseId: 'picaro',   genero: 'f', nombreM: 'Luka',   nombreF: 'Lyra' },
+    { claseId: 'mago',     genero: 'm', nombreM: 'Thalen', nombreF: 'Thalia' },
+    { claseId: 'clerigo',  genero: 'f', nombreM: 'Marcus', nombreF: 'Sera' }
+  ];
+
+  function renderPartyGenderBar() {
+    const box = $('partyGenderBar');
+    if (!box) return;
+    box.innerHTML = PARTY_DEFAULTS.map((slot, idx) => {
+      const clsNom = D.getNombreClase ? D.getNombreClase(slot.claseId, slot.genero) : slot.claseId;
+      const heroNom = slot.genero === 'f' ? slot.nombreF : slot.nombreM;
+      return `
+        <div class="pg-slot">
+          <canvas data-pg-portrait="${idx}" width="52" height="52"></canvas>
+          <div class="pg-meta">
+            <div class="pg-name">${esc(heroNom)} · <span>${esc(clsNom)}</span></div>
+            <div class="pg-btns">
+              <button type="button" class="pg-btn ${slot.genero === 'm' ? 'active' : ''}" data-pg-idx="${idx}" data-pg-gen="m">♂ Hombre</button>
+              <button type="button" class="pg-btn ${slot.genero === 'f' ? 'active' : ''}" data-pg-idx="${idx}" data-pg-gen="f">♀ Mujer</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    box.querySelectorAll('canvas[data-pg-portrait]').forEach((cv) => {
+      const slot = PARTY_DEFAULTS[Number(cv.dataset.pgPortrait)];
+      if (slot) PA.drawPortrait(cv, { claseId: slot.claseId, genero: slot.genero });
+    });
+
+    box.querySelectorAll('button[data-pg-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.pgIdx);
+        PARTY_DEFAULTS[i].genero = btn.dataset.pgGen === 'f' ? 'f' : 'm';
+        renderPartyGenderBar();
+      });
+    });
   }
 
   function enviarVistaLobbyAMovil(playerId) {
@@ -247,24 +290,27 @@
     $('modalEnd').classList.add('hidden');
     $('modalShop').classList.add('hidden');
     renderAdventureSelector();
+    renderPartyGenderBar();
     renderSavesList();
   }
 
   function empezarDesdeLobby(jugadoresConectados) {
     const fillTarget = Number($('selPartySize').value) || 0;
     const defaultClasses = ['guerrero', 'picaro', 'mago', 'clerigo'];
-    const defaultNames = ['Aldric', 'Lyra', 'Thalen', 'Sera'];
     const colores = D.getReglas().coloresHeroe;
 
     const heroesCfg = (jugadoresConectados || []).slice(0, 4).map((j, idx) => {
       const mCfg = mobileCharConfigs.get(j.id) || {};
-      const clsId = mCfg.claseId || defaultClasses[idx % defaultClasses.length];
+      const slot = PARTY_DEFAULTS[idx % PARTY_DEFAULTS.length];
+      const clsId = mCfg.claseId || slot.claseId;
+      const gen = mCfg.genero === 'f' || mCfg.genero === 'm' ? mCfg.genero : slot.genero;
       const col = colores[idx % colores.length];
       return {
         id: `h_${idx + 1}`,
         mobileId: j.id,
-        nombre: mCfg.nombre || j.nombre || defaultNames[idx],
+        nombre: mCfg.nombre || j.nombre || (gen === 'f' ? slot.nombreF : slot.nombreM),
         claseId: clsId,
+        genero: gen,
         estiloCombate: mCfg.estiloCombate || (clsId === 'guerrero' ? 'defensa' : null),
         atributos: mCfg.atributos || undefined,
         colorHex: mCfg.colorHex || col.hex,
@@ -272,18 +318,21 @@
       };
     });
 
-    // Rellenar hasta fillTarget con clases variadas
+    // Rellenar hasta fillTarget con clases variadas y el género configurado en el lobby
     const usedClasses = new Set(heroesCfg.map((h) => h.claseId));
     while (heroesCfg.length < Math.min(4, fillTarget)) {
       const idx = heroesCfg.length;
       const nextCls = defaultClasses.find((c) => !usedClasses.has(c)) || defaultClasses[idx % 4];
       usedClasses.add(nextCls);
+      const slot = PARTY_DEFAULTS.find((s) => s.claseId === nextCls) || PARTY_DEFAULTS[idx % 4];
+      const gen = slot.genero;
       const col = colores[idx % colores.length];
       heroesCfg.push({
         id: `h_${idx + 1}`,
         mobileId: null,
-        nombre: defaultNames[idx] || `Héroe ${idx + 1}`,
+        nombre: gen === 'f' ? slot.nombreF : slot.nombreM,
         claseId: nextCls,
+        genero: gen,
         colorHex: col.hex,
         colorOscuro: col.oscuro
       });
@@ -427,7 +476,8 @@
     const st = engine.getHeroStats(ent);
     const ctx = engine.getAccionesContextuales(ent.id);
 
-    $('activeSub').textContent = `${cls.nombre} Nv.${ent.nivel} · CA ${st.ca} · BC +${st.bc} · ${ent.po} PO`;
+    const clsNom = D.getNombreClase ? D.getNombreClase(ent.claseId, ent.genero) : cls.nombre;
+    $('activeSub').textContent = `${clsNom} Nv.${ent.nivel} · CA ${st.ca} · BC +${st.bc} · ${ent.po} PO`;
     resBox.innerHTML = `
       <span class="res-pill ${ent.movRestante > 0 ? 'ok' : 'used'}">👣 Mov: ${ent.movRestante}/${st.velocidad}</span>
       <span class="res-pill ${ent.accionesRestantes > 0 ? 'ok' : 'used'}">⚔️ Acción: ${ent.accionesRestantes}</span>
@@ -750,6 +800,7 @@
         id: hero.id,
         nombre: hero.nombre,
         claseId: hero.claseId,
+        genero: hero.genero === 'f' ? 'f' : 'm',
         colorHex: hero.colorHex,
         colorOscuro: hero.colorOscuro,
         nivel: hero.nivel,
@@ -1089,6 +1140,7 @@
 
   // Arranque inicial: si estamos en localhost/file, usamos modo 'local' para pruebas rápidas si se pide, o el transporte por defecto de Sala Móvil
   renderAdventureSelector();
+  renderPartyGenderBar();
   renderSavesList();
   crearSala();
 })(typeof window !== 'undefined' ? window : globalThis);

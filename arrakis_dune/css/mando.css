@@ -817,3 +817,28 @@ body {
 .res-card.empty .rc-art {
   filter: grayscale(0.75) brightness(0.55);
 }
+
+
+.gender-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gender-opt {
+  padding: 10px 8px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(217, 155, 58, 0.35);
+  background: rgba(24, 15, 8, 0.88);
+  color: #e5d2b5;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.gender-opt.selected {
+  background: linear-gradient(180deg, #b45309, #78350f);
+  border-color: #fde047;
+  color: #fffbeb;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+}

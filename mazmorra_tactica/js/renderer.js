@@ -626,7 +626,7 @@
       const invisible = (hero.estados || []).some((e) => e.id === 'invisible');
       if (invisible) ctx.globalAlpha = 0.42;
 
-      const img = PA.getImage(`hero:${hero.claseId}`);
+      const img = PA.getHeroSprite ? PA.getHeroSprite(hero) : PA.getImage(`hero:${hero.claseId}`);
       if (img) {
         const sw = T * 1.24;
         const sh = T * (1.24 + breath);

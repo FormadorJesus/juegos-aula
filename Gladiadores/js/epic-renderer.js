@@ -15,8 +15,10 @@
     const MANIFEST = {};
 
     ['bare', 'hamata', 'bronze', 'segmentata'].forEach((a) => {
-        MANIFEST[`armor:${a}:1`] = `./assets/armors/${a}_p1.png`;
-        MANIFEST[`armor:${a}:2`] = `./assets/armors/${a}_p2.png`;
+        MANIFEST[`armor:${a}:m:1`] = `./assets/armors/${a}_p1.png`;
+        MANIFEST[`armor:${a}:m:2`] = `./assets/armors/${a}_p2.png`;
+        MANIFEST[`armor:${a}:f:1`] = `./assets/armors/${a}_f_p1.png`;
+        MANIFEST[`armor:${a}:f:2`] = `./assets/armors/${a}_f_p2.png`;
     });
     ['murmillo', 'thraex', 'centurion'].forEach((h) => {
         MANIFEST[`helmet:${h}:1`] = `./assets/helmets/${h}_p1.png`;
@@ -139,8 +141,10 @@
         ctx.rotate(bodyTilt);
         ctx.translate(-128, -236);
 
-        // 1. Cuerpo y Armadura + Escudo Scutum
-        const bodyImg = getImg(`armor:${config.armor || 'bronze'}:${pKey}`);
+        // 1. Cuerpo y Armadura + Escudo Scutum (Hombre o Mujer / Gladiatrix)
+        const gKey = config.gender === 'f' ? 'f' : 'm';
+        const bodyImg = getImg(`armor:${config.armor || 'bronze'}:${gKey}:${pKey}`) ||
+            getImg(`armor:${config.armor || 'bronze'}:m:${pKey}`);
         if (bodyImg) {
             ctx.drawImage(bodyImg, 0, 0, 256, 256);
         }
@@ -170,7 +174,8 @@
             const hCfg = HELMET_POS[hId];
             const hImg = getImg(`helmet:${hId}:${pKey}`);
             if (hImg) {
-                ctx.drawImage(hImg, hCfg.x, hCfg.y, hCfg.sz, hCfg.sz);
+                const hy = hCfg.y + (gKey === 'f' ? 4 : 0);
+                ctx.drawImage(hImg, hCfg.x, hy, hCfg.sz, hCfg.sz);
             }
         }
 

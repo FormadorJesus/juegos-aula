@@ -12,7 +12,7 @@
     a1: 'Gladiadores/assets/armors/bronze_p1.png',
     h1: 'Gladiadores/assets/helmets/murmillo_p1.png',
     w1: 'Gladiadores/assets/weapons/sword_p1.png',
-    a2: 'Gladiadores/assets/armors/segmentata_p2.png',
+    a2: 'Gladiadores/assets/armors/segmentata_f_p2.png',
     h2: 'Gladiadores/assets/helmets/thraex_p2.png',
     w2: 'Gladiadores/assets/weapons/mace_p2.png',
     brazier: 'Gladiadores/assets/props/brazier.png',

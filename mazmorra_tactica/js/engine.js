@@ -118,6 +118,7 @@
         mobileId: cfg.mobileId || null,
         nombre: cfg.nombre || `${cls.nombre} ${idx + 1}`,
         claseId: cls.id,
+        genero: cfg.genero === 'f' ? 'f' : 'm',
         colorHex: cfg.colorHex || colObj.hex,
         colorOscuro: cfg.colorOscuro || colObj.oscuro,
         nivel,

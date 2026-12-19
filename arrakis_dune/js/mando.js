@@ -14,9 +14,11 @@
   const AVATARES = ['🦅', '🦂', '🌊', '🦁', '🏜️', '⚔️', '🪐', '🦊', '🦉', '🐉', '🛡️', '🎯'];
   const NAME_KEY = 'arrakis_movil_nombre';
   const AVATAR_KEY = 'arrakis_movil_avatar';
+  const GENDER_KEY = 'arrakis_movil_genero';
 
   let mando = null;
   let avatarElegido = AVATARES[0];
+  let generoElegido = 'm';
   let privacidadActiva = false;
   let lastState = null;
 
@@ -112,13 +114,17 @@
 
     lastState = vista;
 
-    // Actualizar cabecera con color y escudo metálico Dune 2000 de la Casa asignada
+    // Actualizar cabecera con color, retrato/escudo Dune 2000 y título de Comandante de la Casa
     if (vista.house) {
-      const crest = `./assets/houses/${vista.house.key || 'atreides'}.jpg`;
+      const crest = C.getHousePortrait
+        ? C.getHousePortrait(vista.house.key || 'atreides', vista.house.gender)
+        : `./assets/houses/${vista.house.key || 'atreides'}.jpg`;
+      const genSym = vista.house.gender === 'f' ? '♀' : '♂';
+      const roleTxt = vista.house.leaderTitle ? `${genSym} ${vista.house.leaderTitle} ` : '';
       $('hdr-avatar').innerHTML = `<img src="${crest}" alt="${esc(vista.house.shortName)}" class="m-crest-img" />`;
       $('hdr-avatar').style.borderColor = vista.house.color;
       $('hdr-avatar').style.background = '#120a05';
-      $('hdr-name').textContent = `${vista.house.shortName} · ${vista.house.playerName || ''}`;
+      $('hdr-name').textContent = `${roleTxt}${vista.house.shortName} · ${vista.house.playerName || ''}`;
     }
 
     // Limpiar selecciones obsoletas si ya no estamos en MAIN / DISCARD
@@ -732,6 +738,7 @@
     try {
       localStorage.setItem(NAME_KEY, nombre);
       localStorage.setItem(AVATAR_KEY, avatarElegido);
+      localStorage.setItem(GENDER_KEY, generoElegido);
     } catch (_) {}
 
     try {
@@ -750,6 +757,7 @@
         $('hdr-name').textContent = jugador.nombre;
         $('hdr-room').textContent = `SALA ${sala.codigoSala}`;
         actualizarHeaderConn('conectado');
+        mando.enviarAccion({ act: 'set_gender', gender: generoElegido }).catch(() => {});
       });
 
       mando.onVista((vista) => renderVista(vista));
@@ -800,7 +808,23 @@
       if (savedName) $('inp-name').value = savedName;
       const savedAv = localStorage.getItem(AVATAR_KEY);
       if (savedAv && AVATARES.includes(savedAv)) avatarElegido = savedAv;
+      const savedGen = localStorage.getItem(GENDER_KEY);
+      if (savedGen === 'f' || savedGen === 'm') generoElegido = savedGen;
     } catch (_) {}
+
+    const gPicker = $('gender-picker');
+    if (gPicker) {
+      gPicker.querySelectorAll('[data-gender]').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.gender === generoElegido);
+      });
+      gPicker.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-gender]');
+        if (!btn) return;
+        generoElegido = btn.dataset.gender === 'f' ? 'f' : 'm';
+        gPicker.querySelectorAll('[data-gender]').forEach((b) => b.classList.toggle('selected', b === btn));
+        vibrar(10);
+      });
+    }
 
     const picker = $('avatar-picker');
     picker.innerHTML = AVATARES.map((av) => `

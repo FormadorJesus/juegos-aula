@@ -41,6 +41,7 @@
       mobileId: h.mobileId || null,
       nombre: h.nombre,
       claseId: h.claseId,
+      genero: h.genero === 'f' ? 'f' : 'm',
       colorHex: h.colorHex,
       colorOscuro: h.colorOscuro,
       nivel: h.nivel,
