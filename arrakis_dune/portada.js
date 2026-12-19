@@ -1,157 +1,122 @@
 /**
  * arrakis_dune/portada.js
- * Portada Pixel Art 16-bit animada para Arrakis: Colonos de Dune (240x150).
+ * Portada cinematográfica estilo Dune 2000 usando los biomas, Shai-Hulud,
+ * Ciudadela y Ornitóptero reales (240×150).
  */
 (function (root) {
   'use strict';
   if (!root.PortadasPixel) return;
 
-  function drawHex(ctx, cx, cy, r, fill, border, highlight) {
+  const imgs = {};
+  const manifest = {
+    sea: './arrakis_dune/assets/biomes/sea_sand.jpg',
+    especia: './arrakis_dune/assets/biomes/especia.jpg',
+    agua: './arrakis_dune/assets/biomes/agua.jpg',
+    plastiacero: './arrakis_dune/assets/biomes/plastiacero.jpg',
+    cristal: './arrakis_dune/assets/biomes/cristal.jpg',
+    destiltraje: './arrakis_dune/assets/biomes/destiltraje.jpg',
+    desierto: './arrakis_dune/assets/biomes/desierto.jpg',
+    worm: './arrakis_dune/assets/sprites/shai_hulud.png',
+    sietch: './arrakis_dune/assets/sprites/sietch.png',
+    ciudadela: './arrakis_dune/assets/sprites/ciudadela.png',
+    orni: './arrakis_dune/assets/sprites/ornitoptero.png'
+  };
+  Object.entries(manifest).forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    imgs[k] = im;
+  });
+
+  function ok(k) {
+    return imgs[k] && imgs[k].complete && imgs[k].naturalWidth > 0;
+  }
+
+  function hexClip(ctx, cx, cy, r) {
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
       const a = (Math.PI / 3) * i - Math.PI / 6;
-      const x = Math.round(cx + Math.cos(a) * r);
-      const y = Math.round(cy + Math.sin(a) * r * 0.62);
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r * 0.72;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    if (highlight) {
-      ctx.fillStyle = highlight;
-      ctx.fillRect(Math.round(cx - r * 0.4), Math.round(cy - r * 0.25), Math.round(r * 0.8), 2);
-    }
   }
 
   root.PortadasPixel.register('arrakis_dune', function (ctx, w, h, t, B) {
-    // 1. Cielo crepuscular de Arrakis con dos soles
-    B.sky('portada_arrakis_sky', 72, [
-      '#1e1120', '#581c28', '#9a3412', '#d97706', '#f59e0b'
-    ]);
-
-    // Estrellas tenues en el cenit
-    for (let i = 0; i < 18; i++) {
-      const sx = Math.round(B.hash(i * 19 + 3) * w);
-      const sy = Math.round(B.hash(i * 41 + 7) * 28);
-      const a = 0.25 + 0.5 * Math.abs(Math.sin(t * 2 + i));
-      B.px(sx, sy, '#fef3c7', a);
+    // 1. Mar de arena crepuscular de Arrakis
+    if (ok('sea')) {
+      ctx.drawImage(imgs.sea, 0, 0, w, h);
+      ctx.fillStyle = 'rgba(20, 10, 4, 0.42)';
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      B.sky('portada_arrakis_sky', h, ['#1a0d06', '#581c0c', '#9a3412', '#d97706']);
     }
 
-    // Sol grande (Canopus) y luna secundaria
-    B.circle(54, 34, 15, '#fde047', 0.28);
-    B.circle(54, 34, 11, '#f59e0b');
-    B.circle(54, 34, 8, '#fef08a');
-    B.circle(86, 22, 5, '#fed7aa', 0.85);
-    B.circle(87, 21, 3, '#fffbeb');
+    // Resplandor solar de Canopus arriba a la izquierda
+    const sun = ctx.createRadialGradient(34, 24, 4, 34, 24, 95);
+    sun.addColorStop(0, 'rgba(255, 224, 130, 0.42)');
+    sun.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
 
-    // Cordilleras de basalto del Muro Escudo
-    B.ridge(74, 24, 0.042, 1.3, '#5c2c16');
-    B.ridge(78, 16, 0.068, 3.1, '#7c3a1a');
-
-    // 2. Mar de Arena Profundo en perspectiva
-    B.rect(0, 74, w, h - 74, '#92400e');
-    for (let y = 76; y < h; y += 6) {
-      B.hline(0, y, w, '#b45309', 0.45);
-    }
-
-    // 3. Tablero hexagonal estilo Catán en perspectiva sobre Arrakis
+    // 2. Mosaico hexagonal cinematográfico de Arrakis
     const hexes = [
-      { cx: 92,  cy: 95,  fill: '#d97706', hl: '#fbbf24' }, // Especia
-      { cx: 120, cy: 95,  fill: '#0284c7', hl: '#38bdf8' }, // Agua
-      { cx: 148, cy: 95,  fill: '#b45309', hl: '#ea580c' }, // Plastiacero
-      { cx: 78,  cy: 112, fill: '#475569', hl: '#94a3b8' }, // Cristal
-      { cx: 106, cy: 112, fill: '#e5b869', hl: '#fef3c7' }, // Desierto (Gusano)
-      { cx: 134, cy: 112, fill: '#d97706', hl: '#fde047' }, // Especia
-      { cx: 162, cy: 112, fill: '#4d7c0f', hl: '#84cc16' }, // Sietch
-      { cx: 92,  cy: 129, fill: '#b45309', hl: '#f97316' }, // Plastiacero
-      { cx: 120, cy: 129, fill: '#d97706', hl: '#fbbf24' }, // Especia
-      { cx: 148, cy: 129, fill: '#475569', hl: '#cbd5e1' }  // Cristal
+      { cx: 82,  cy: 64,  k: 'especia' },
+      { cx: 122, cy: 64,  k: 'agua' },
+      { cx: 162, cy: 64,  k: 'plastiacero' },
+      { cx: 62,  cy: 89,  k: 'cristal' },
+      { cx: 102, cy: 89,  k: 'desierto' },
+      { cx: 142, cy: 89,  k: 'especia' },
+      { cx: 182, cy: 89,  k: 'destiltraje' },
+      { cx: 82,  cy: 114, k: 'plastiacero' },
+      { cx: 122, cy: 114, k: 'especia' },
+      { cx: 162, cy: 114, k: 'cristal' }
     ];
 
     hexes.forEach((hx) => {
-      drawHex(ctx, hx.cx, hx.cy, 16, hx.fill, '#451a03', hx.hl);
+      ctx.save();
+      hexClip(ctx, hx.cx, hx.cy, 22);
+      ctx.clip();
+      if (ok(hx.k)) ctx.drawImage(imgs[hx.k], hx.cx - 24, hx.cy - 20, 48, 40);
+      else { ctx.fillStyle = '#b45309'; ctx.fillRect(hx.cx - 24, hx.cy - 20, 48, 40); }
+      ctx.restore();
+
+      hexClip(ctx, hx.cx, hx.cy, 22);
+      ctx.strokeStyle = '#241208';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
     });
 
-    // Fichas numéricas miniatura en algunos hexágonos
-    [hexes[0], hexes[1], hexes[5], hexes[8]].forEach((hx, idx) => {
-      B.circle(hx.cx, hx.cy, 4, '#fef3c7');
-      B.px(hx.cx, hx.cy, idx % 2 === 0 ? '#dc2626' : '#1e293b');
-    });
+    // 3. Sietch y Ciudadela reales en perspectiva
+    if (ok('sietch')) ctx.drawImage(imgs.sietch, 58, 72, 26, 26);
+    if (ok('ciudadela')) ctx.drawImage(imgs.ciudadela, 146, 70, 36, 36);
 
-    // Rutas comerciales y Sietches en los vértices
-    B.line(92, 105, 106, 102, '#10b981');
-    B.line(92, 106, 106, 103, '#10b981');
-    B.line(134, 102, 148, 105, '#ef4444');
-    B.line(134, 103, 148, 106, '#ef4444');
-
-    // Sietch Atreides (verde)
-    B.rect(89, 100, 7, 6, '#047857');
-    B.rect(90, 98, 5, 3, '#10b981');
-    B.px(92, 96, '#fde047');
-
-    // Ciudadela Harkonnen (roja)
-    B.rect(144, 98, 9, 8, '#7f1d1d');
-    B.rect(145, 95, 4, 4, '#ef4444');
-    B.rect(149, 97, 3, 2, '#f87171');
-    B.px(146, 94, '#fde047');
-
-    // 4. Shai-Hulud emergiendo en el centro del desierto (animado)
-    const rise = Math.round(Math.sin(t * 2.8) * 3);
-    const wx = 106;
-    const wy = 112 + rise;
-    // Anillos del cuerpo del gusano
-    B.ellipse(wx + 12, wy + 5, 7, 4, '#78350f');
-    B.ellipse(wx + 6, wy + 2, 8, 5, '#92400e');
-    B.ellipse(wx, wy - 3, 9, 7, '#a16207');
-    B.ellipse(wx, wy - 4, 7, 5, '#ca8a04');
-    // Boca con dientes cristalinos
-    B.circle(wx - 2, wy - 5, 4, '#290d07');
-    B.px(wx - 4, wy - 7, '#fef3c7');
-    B.px(wx, wy - 7, '#fef3c7');
-    B.px(wx - 4, wy - 3, '#fef3c7');
-    B.px(wx, wy - 3, '#fef3c7');
-    B.px(wx - 2, wy - 5, '#f97316');
-
-    // 5. Ornitóptero cruzando el cielo con alas batiendo
-    const ox = ((t * 26) % (w + 48)) - 24;
-    const oy = 42 + Math.round(Math.sin(t * 3.5) * 3);
-    const flap = Math.floor(t * 14) % 2;
-    B.rect(ox, oy, 12, 4, '#334155');
-    B.rect(ox + 8, oy + 1, 4, 2, '#38bdf8');
-    B.rect(ox - 4, oy + 1, 5, 2, '#475569');
-    // Alas batientes
-    B.line(ox + 5, oy, ox + 1, oy + (flap ? -6 : -2), '#cbd5e1');
-    B.line(ox + 6, oy, ox + 10, oy + (flap ? -5 : -1), '#e2e8f0');
-
-    // 6. Tormenta de partículas brillantes de Especia Melange
-    for (let i = 0; i < 22; i++) {
-      const spx = ((t * (18 + (i % 4) * 6) + B.hash(i * 37) * w) % w);
-      const spy = 68 + Math.round(B.hash(i * 53) * (h - 74) + Math.sin(t * 3 + i) * 2);
-      const bright = (Math.floor(t * 6) + i) % 3 === 0;
-      B.px(spx, spy, bright ? '#fde047' : '#fb923c', bright ? 0.95 : 0.65);
+    // 4. Shai-Hulud colosal emergiendo del centro
+    const rise = Math.sin(t * 2.6) * 2.2;
+    if (ok('worm')) {
+      ctx.drawImage(imgs.worm, 78, 46 + rise, 56, 56);
     }
 
-    // 7. Dos dados 16-bit flotando en esquina superior derecha
-    const bob = Math.round(Math.sin(t * 3.2) * 2);
-    // Dado 1
-    B.rect(194, 16 + bob, 14, 14, '#451a03');
-    B.rect(195, 17 + bob, 12, 12, '#fef3c7');
-    B.rect(197, 19 + bob, 2, 2, '#b45309');
-    B.rect(203, 19 + bob, 2, 2, '#b45309');
-    B.rect(200, 22 + bob, 2, 2, '#b45309');
-    B.rect(197, 25 + bob, 2, 2, '#b45309');
-    B.rect(203, 25 + bob, 2, 2, '#b45309');
-    // Dado 2
-    B.rect(211, 22 - bob, 14, 14, '#451a03');
-    B.rect(212, 23 - bob, 12, 12, '#fde68a');
-    B.rect(214, 25 - bob, 2, 2, '#dc2626');
-    B.rect(220, 25 - bob, 2, 2, '#dc2626');
-    B.rect(214, 31 - bob, 2, 2, '#dc2626');
-    B.rect(220, 31 - bob, 2, 2, '#dc2626');
+    // 5. Ornitóptero cruzando el cielo
+    const ox = ((t * 28) % (w + 64)) - 32;
+    const oy = 22 + Math.sin(t * 3) * 4;
+    if (ok('orni')) {
+      ctx.drawImage(imgs.orni, ox, oy, 30, 30);
+    }
+
+    // 6. Polvo brillante de Especia Melange + viñeta
+    for (let i = 0; i < 20; i++) {
+      const spx = ((t * (18 + (i % 4) * 5) + B.hash(i * 37) * w) % w);
+      const spy = 18 + B.hash(i * 53) * (h - 24);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.65)' : 'rgba(249, 115, 22, 0.5)';
+      ctx.fillRect(Math.round(spx), Math.round(spy), 2, 2);
+    }
+
+    const vig = ctx.createRadialGradient(w / 2, h / 2, 42, w / 2, h / 2, 148);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(10, 4, 2, 0.62)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
   });
 })(typeof window !== 'undefined' ? window : globalThis);

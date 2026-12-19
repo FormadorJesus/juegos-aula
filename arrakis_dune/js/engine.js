@@ -61,6 +61,7 @@
           shortName: pc.playerName ? pc.playerName : house.shortName,
           houseName: house.name,
           houseShort: house.shortName,
+          houseKey: house.key,
           emblem: house.emblem,
           avatar: pc.avatar || house.emblem,
           color: house.color,

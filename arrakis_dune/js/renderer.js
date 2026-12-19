@@ -1,14 +1,59 @@
 /**
  * arrakis_dune/js/renderer.js
- * Renderizador 16-bit en Canvas HTML5 para Arrakis: Colonos de Dune.
- * Dibuja los 19 hexágonos con biomas pixelados temáticos de Dune, 9 puertos de la Cofradía,
- * fichas de probabilidad 2d6 con pips, Shai-Hulud animado, Rutas, Sietches, Ciudadelas,
- * objetivos táctiles pulsantes y partículas flotantes de recolección.
+ * ============================================================================
+ * RENDERIZADOR CINEMATOGRÁFICO ESTILO DUNE 2000 (CANVAS HTML5 HD)
+ * ============================================================================
+ * Dibuja el tablero hexagonal de Arrakis usando assets pre-renderizados estilo
+ * Westwood Studios Dune 2000:
+ *  - Mar de arena infinito texturizado + viñeta solar y tormentas de especia
+ *  - 6 biomas cinematográficos de Arrakis con biselado 3D y reflejos animados
+ *  - 9 Espaciopuertos de la Cofradía con balizas ámbar y mini-iconos de recurso
+ *  - Rutas blindadas, Sietches y Ciudadelas de Arrakeen con peanas de Casa
+ *  - Shai-Hulud colosal emergiendo con halo incandescente y arena en remolino
+ *  - Ornitóptero patrullando el cielo con sombra proyectada sobre las dunas
  */
 (function (root) {
   'use strict';
 
   const C = root.DuneConst;
+
+  // Cargador global de assets cinematográficos de Dune 2000
+  const ASSETS = {};
+  const ASSET_MANIFEST = {
+    'biome:especia':      './assets/biomes/especia.jpg',
+    'biome:agua':         './assets/biomes/agua.jpg',
+    'biome:plastiacero':  './assets/biomes/plastiacero.jpg',
+    'biome:cristal':      './assets/biomes/cristal.jpg',
+    'biome:destiltraje':  './assets/biomes/destiltraje.jpg',
+    'biome:desierto':     './assets/biomes/desierto.jpg',
+    'biome:sea_sand':     './assets/biomes/sea_sand.jpg',
+    'biome:starport':     './assets/biomes/starport.jpg',
+    'sprite:shai_hulud':  './assets/sprites/shai_hulud.png',
+    'sprite:sietch':      './assets/sprites/sietch.png',
+    'sprite:ciudadela':   './assets/sprites/ciudadela.png',
+    'sprite:ornitoptero': './assets/sprites/ornitoptero.png',
+    'house:atreides':     './assets/houses/atreides.jpg',
+    'house:harkonnen':    './assets/houses/harkonnen.jpg',
+    'house:fremen':       './assets/houses/fremen.jpg',
+    'house:corrino':      './assets/houses/corrino.jpg',
+    'card:especia':       './assets/cards/especia.jpg',
+    'card:agua':          './assets/cards/agua.jpg',
+    'card:plastiacero':   './assets/cards/plastiacero.jpg',
+    'card:cristal':       './assets/cards/cristal.jpg',
+    'card:destiltraje':   './assets/cards/destiltraje.jpg',
+    'card:intriga':       './assets/cards/intriga.jpg'
+  };
+
+  Object.entries(ASSET_MANIFEST).forEach(([key, src]) => {
+    const img = new Image();
+    img.src = src;
+    ASSETS[key] = img;
+  });
+
+  function getImg(key) {
+    const img = ASSETS[key];
+    return (img && img.complete && img.naturalWidth > 0) ? img : null;
+  }
 
   class DuneRenderer {
     constructor(canvas) {
@@ -20,18 +65,20 @@
       this.scale = 1;
       this.offsetX = 400;
       this.offsetY = 340;
-      this.hoverTarget = null; // { kind: 'vertex'|'edge'|'hex', id }
-      this.floatingTexts = []; // { x, y, text, color, born, dur }
+      this.hoverTarget = null;
+      this.floatingTexts = [];
       this.highlightNumber = null;
       this.highlightUntil = 0;
+      this.seaPattern = null;
+
       this.dustParticles = [];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 56; i++) {
         this.dustParticles.push({
           x: Math.random(),
           y: Math.random(),
-          speed: 0.012 + Math.random() * 0.025,
-          size: Math.random() < 0.35 ? 3 : 2,
-          bright: Math.random() < 0.4
+          speed: 0.015 + Math.random() * 0.03,
+          size: Math.random() < 0.3 ? 3 : 2,
+          bright: Math.random() < 0.45
         });
       }
       this.resize();
@@ -49,9 +96,8 @@
       this.canvas.style.width = `${this.width}px`;
       this.canvas.style.height = `${this.height}px`;
 
-      // Margen amplio para que los 19 hexágonos y los 9 puertos exteriores respiren sin recortes
-      const boardSpanX = 1040;
-      const boardSpanY = 990;
+      const boardSpanX = 1060;
+      const boardSpanY = 1045;
       this.scale = Math.min(this.width / boardSpanX, this.height / boardSpanY);
       this.offsetX = this.width / 2;
       this.offsetY = this.height / 2;
@@ -74,7 +120,7 @@
     triggerProductionPopups(board, events, rolledNumber) {
       const now = performance.now();
       this.highlightNumber = rolledNumber || null;
-      this.highlightUntil = now + 1800;
+      this.highlightUntil = now + 2000;
       if (!events || events.length === 0) return;
 
       const countByVertex = new Map();
@@ -85,68 +131,53 @@
         const slot = countByVertex.get(ev.vertexId) || 0;
         countByVertex.set(ev.vertexId, slot + 1);
         const dx = (slot === 0 ? 0 : (slot % 2 === 1 ? -28 : 28));
-        const dy = -20 - slot * 20;
+        const dy = -26 - slot * 22;
         this.floatingTexts.push({
           x: v.x + dx,
           y: v.y + dy,
-          text: `+${ev.amount} ${res.emoji}`,
+          text: `+${ev.amount} ${res.short}`,
           color: res.border,
           born: now + idx * 80,
-          dur: 1500
+          dur: 1650
         });
       });
     }
 
-    /**
-     * Comprueba qué elemento interactivo (vértice, arista o hexágono) está bajo (clientX, clientY).
-     */
     hitTest(clientX, clientY, board, interactive) {
       const rect = this.canvas.getBoundingClientRect();
       const sx = clientX - rect.left;
       const sy = clientY - rect.top;
       const w = this.screenToWorld(sx, sy);
 
-      // 1. Vértices interactivos (Sietch o Ciudadela)
       if (interactive && interactive.vertices && interactive.vertices.length > 0) {
         let bestId = null;
-        let bestD = 34; // Radio generoso táctil
+        let bestD = 36;
         interactive.vertices.forEach((vid) => {
           const v = board.vertices[vid];
           const d = Math.hypot(w.x - v.x, w.y - v.y);
-          if (d < bestD) {
-            bestD = d;
-            bestId = vid;
-          }
+          if (d < bestD) { bestD = d; bestId = vid; }
         });
         if (bestId !== null) return { kind: 'vertex', id: bestId };
       }
 
-      // 2. Aristas interactivas (Rutas)
       if (interactive && interactive.edges && interactive.edges.length > 0) {
         let bestId = null;
-        let bestD = 30;
+        let bestD = 32;
         interactive.edges.forEach((eid) => {
           const e = board.edges[eid];
           const d = Math.hypot(w.x - e.mx, w.y - e.my);
-          if (d < bestD) {
-            bestD = d;
-            bestId = eid;
-          }
+          if (d < bestD) { bestD = d; bestId = eid; }
         });
         if (bestId !== null) return { kind: 'edge', id: bestId };
       }
 
-      // 3. Hexágonos interactivos (Shai-Hulud)
       if (interactive && interactive.hexes && interactive.hexes.length > 0) {
         let bestId = null;
         let bestD = 88;
         interactive.hexes.forEach((hid) => {
           const h = board.hexes[hid];
           const d = Math.hypot(w.x - h.x, w.y - h.y);
-          if (d < bestD) {
-            bestD = d;
-            bestId = hid;
-          }
+          if (d < bestD) { bestD = d; bestId = hid; }
         });
         if (bestId !== null) return { kind: 'hex', id: bestId };
       }
@@ -162,22 +193,22 @@
 
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
+      ctx.imageSmoothingEnabled = true;
 
-      // 1. Fondo: Mar de Arena Profundo de Arrakis
+      // 1. Mar de Arena Profundo cinematográfico de Arrakis
       this._drawDesertSeaBackground(ctx, t);
 
-      // Transformación al espacio del tablero
       ctx.save();
       ctx.translate(this.offsetX, this.offsetY);
       ctx.scale(this.scale, this.scale);
 
-      // 2. Borde exterior oscuro bajo la isla (sombra dramática)
+      // 2. Sombra monumental bajo la meseta de Arrakis
       this._drawIslandHalo(ctx, board);
 
-      // 3. Puertos de la Cofradía (muelles + medallones 2:1 / 3:1)
+      // 3. Espaciopuertos de la Cofradía
       board.ports.forEach((port) => this._drawPort(ctx, board, port, t));
 
-      // 4. Los 19 Hexágonos de terreno con pixel-art procedural
+      // 4. Los 19 Hexágonos cinematográficos de Dune 2000
       const pulseActive = nowMs < this.highlightUntil;
       board.hexes.forEach((hex) => {
         const isHit = pulseActive && hex.number === this.highlightNumber && hex.id !== board.wormHexId;
@@ -185,25 +216,29 @@
         this._drawHex(ctx, hex, t, isHit, isWormTarget);
       });
 
-      // 5. Aristas (Rutas construidas y objetivos válidos)
+      // 5. Rutas comerciales blindadas
       this._drawEdges(ctx, engine, interactive, t);
 
-      // 6. Vértices (Sietches, Ciudadelas y emplazamientos válidos)
+      // 6. Sietches y Ciudadelas (ordenados por Y para profundidad 3/4)
       this._drawVertices(ctx, engine, interactive, t);
 
-      // 7. Shai-Hulud sobre su hexágono actual
+      // 7. Shai-Hulud colosal sobre su hexágono actual
       const wormHex = board.hexes[board.wormHexId];
       if (wormHex) {
         this._drawSandworm(ctx, wormHex.x, wormHex.y, t);
       }
 
-      // 8. Textos flotantes de producción (+1 🟠, +2 💧)
+      // 8. Ornitóptero patrullando el cielo con sombra proyectada sobre las dunas
+      this._drawAmbientOrnithopter(ctx, t);
+
+      // 9. Popups flotantes de recolección
       this._drawFloatingTexts(ctx, nowMs);
 
       ctx.restore();
 
-      // 9. Partículas de especia arrastradas por el viento sobre el lienzo
+      // 10. Partículas de especia arrastradas por el viento + viñeta solar
       this._drawSpiceDust(ctx, t);
+      this._drawSunVignette(ctx);
 
       ctx.restore();
     }
@@ -211,33 +246,76 @@
     _drawDesertSeaBackground(ctx, t) {
       const w = this.width;
       const h = this.height;
-      const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-      grad.addColorStop(0, '#3a2210');
-      grad.addColorStop(0.55, '#24140a');
-      grad.addColorStop(1, '#120a05');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      const sandImg = getImg('biome:sea_sand');
+      if (sandImg) {
+        if (!this.seaPattern) {
+          this.seaPattern = ctx.createPattern(sandImg, 'repeat');
+        }
+        if (this.seaPattern) {
+          ctx.save();
+          ctx.fillStyle = this.seaPattern;
+          ctx.fillRect(0, 0, w, h);
+          // Oscurecer ligeramente el mar exterior para dar máximo protagonismo a los 19 hexágonos
+          ctx.fillStyle = 'rgba(18, 9, 4, 0.62)';
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+      } else {
+        const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+        grad.addColorStop(0, '#3a2210');
+        grad.addColorStop(0.55, '#201208');
+        grad.addColorStop(1, '#0d0704');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
 
-      // Ondas de arena horizontales suaves en el mar del desierto
-      ctx.strokeStyle = 'rgba(217, 119, 6, 0.08)';
-      ctx.lineWidth = 2;
-      for (let row = 0; row < 12; row++) {
-        const baseY = (row + 0.5) * (h / 12);
+      // Brisa de polvo solar cruzando el desierto profundo
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 178, 86, 0.06)';
+      ctx.lineWidth = 3;
+      for (let row = 0; row < 10; row++) {
+        const baseY = (row + 0.5) * (h / 10);
         ctx.beginPath();
-        for (let x = 0; x <= w; x += 28) {
-          const wy = baseY + Math.sin(x * 0.014 + row * 1.1 + t * 0.4) * 5;
+        for (let x = 0; x <= w; x += 36) {
+          const wy = baseY + Math.sin(x * 0.01 + row * 1.4 + t * 0.35) * 6;
           if (x === 0) ctx.moveTo(x, wy);
           else ctx.lineTo(x, wy);
         }
         ctx.stroke();
       }
+      ctx.restore();
+    }
+
+    _drawSunVignette(ctx) {
+      const w = this.width;
+      const h = this.height;
+      // Calidez solar de Canopus arriba a la izquierda
+      const sun = ctx.createRadialGradient(w * 0.14, h * 0.1, 10, w * 0.14, h * 0.1, Math.max(w, h) * 0.65);
+      sun.addColorStop(0, 'rgba(255, 188, 86, 0.10)');
+      sun.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, w, h);
+
+      // Viñeta cinematográfica en los bordes
+      const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.36, w / 2, h / 2, Math.max(w, h) * 0.74);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(9, 4, 2, 0.64)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
     }
 
     _drawIslandHalo(ctx, board) {
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      // Base de piedra arenisca oscura elevada 3D bajo toda la isla
+      ctx.fillStyle = 'rgba(8, 3, 1, 0.68)';
       board.hexes.forEach((h) => {
-        this._hexPath(ctx, h.x + 6, h.y + 12, board.unit + 4);
+        this._hexPath(ctx, h.x + 8, h.y + 15, board.unit + 6);
+        ctx.fill();
+      });
+      // Ribete exterior metálico bronce
+      ctx.fillStyle = '#3b2413';
+      board.hexes.forEach((h) => {
+        this._hexPath(ctx, h.x, h.y + 4, board.unit + 4);
         ctx.fill();
       });
       ctx.restore();
@@ -261,209 +339,148 @@
 
       ctx.save();
       this._hexPath(ctx, hex.x, hex.y, r);
-      ctx.fillStyle = ter.base;
+      ctx.fillStyle = ter.dark;
       ctx.fill();
       ctx.clip();
 
-      // Ilustración 16-bit específica de cada bioma de Dune
-      this._drawBiomeArt(ctx, hex, ter, t);
+      // Textura cinematográfica Dune 2000 del bioma
+      const bImg = getImg(`biome:${hex.terrain}`);
+      if (bImg) {
+        // Espejado sutil por hex.id para evitar repetición visual
+        ctx.save();
+        ctx.translate(hex.x, hex.y);
+        if (hex.id % 2 === 1) ctx.scale(-1, 1);
+        ctx.drawImage(bImg, -104, -104, 208, 208);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = ter.base;
+        ctx.fillRect(hex.x - 102, hex.y - 102, 204, 204);
+      }
 
-      // Resplandor dorado si acaba de producir
+      // Brillos animados de especia Melange o reflejos en el agua
+      if (hex.terrain === 'especia') {
+        for (let i = 0; i < 10; i++) {
+          const ang = hex.id * 1.9 + i * 2.2;
+          const px = hex.x + Math.cos(ang) * (26 + (i % 4) * 14);
+          const py = hex.y + Math.sin(ang) * (22 + (i % 3) * 18);
+          const tw = 0.25 + 0.65 * Math.abs(Math.sin(t * 3.2 + i + hex.id));
+          ctx.fillStyle = `rgba(255, 226, 130, ${tw})`;
+          ctx.fillRect(px, py, 3.5, 3.5);
+        }
+      } else if (hex.terrain === 'agua') {
+        const gl = 0.14 + 0.12 * Math.sin(t * 2.6 + hex.id);
+        const g = ctx.createRadialGradient(hex.x, hex.y + 8, 4, hex.x, hex.y + 8, 56);
+        g.addColorStop(0, `rgba(56, 189, 248, ${gl})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(hex.x - 100, hex.y - 100, 200, 200);
+      }
+
+      // Sombreado interior sutil de biselado para relieve del hexágono
+      const bevel = ctx.createLinearGradient(hex.x - 85, hex.y - 85, hex.x + 85, hex.y + 85);
+      bevel.addColorStop(0, 'rgba(255, 224, 166, 0.12)');
+      bevel.addColorStop(0.5, 'rgba(0, 0, 0, 0)');
+      bevel.addColorStop(1, 'rgba(10, 4, 2, 0.34)');
+      ctx.fillStyle = bevel;
+      ctx.fillRect(hex.x - 102, hex.y - 102, 204, 204);
+
+      // Resplandor dorado si acaba de producir con el 2d6
       if (isHit) {
-        const alpha = 0.22 + 0.16 * Math.sin(t * 14);
+        const alpha = 0.22 + 0.18 * Math.sin(t * 14);
         ctx.fillStyle = `rgba(253, 224, 71, ${alpha})`;
         ctx.fillRect(hex.x - 105, hex.y - 105, 210, 210);
       }
 
-      // Resplandor rojo-naranja si toca mover a Shai-Hulud aquí
+      // Objetivo interactivo de Shai-Hulud
       if (isWormTarget) {
         const isHovered = this.hoverTarget && this.hoverTarget.kind === 'hex' && this.hoverTarget.id === hex.id;
-        const alpha = isHovered ? 0.36 : 0.12 + 0.08 * Math.sin(t * 6);
-        ctx.fillStyle = `rgba(249, 115, 22, ${alpha})`;
+        const alpha = isHovered ? 0.40 : 0.14 + 0.10 * Math.sin(t * 6);
+        ctx.fillStyle = `rgba(234, 88, 12, ${alpha})`;
         ctx.fillRect(hex.x - 105, hex.y - 105, 210, 210);
       }
 
       ctx.restore();
 
-      // Marco de borde del hexágono
+      // Marco biselado bronce oscuro
       this._hexPath(ctx, hex.x, hex.y, r);
-      ctx.strokeStyle = isHit ? '#fde047' : '#2d1608';
+      ctx.strokeStyle = isHit ? '#fde047' : '#24140a';
       ctx.lineWidth = isHit ? 5 : 4;
       ctx.stroke();
 
-      // Etiqueta sutil del bioma arriba del hexágono
+      this._hexPath(ctx, hex.x, hex.y, r - 2.5);
+      ctx.strokeStyle = isHit ? 'rgba(254, 240, 138, 0.85)' : 'rgba(214, 162, 82, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Placa táctica superior del bioma
       ctx.save();
-      ctx.font = '700 11px "Chakra Petch", sans-serif';
+      ctx.font = '700 10.5px "Cinzel", serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(15, 10, 5, 0.72)';
-      ctx.fillRect(hex.x - 42, hex.y - 68, 84, 16);
+      const lbl = ter.label.toUpperCase();
+      const lw = Math.max(82, ctx.measureText(lbl).width + 14);
+      ctx.fillStyle = 'rgba(14, 8, 4, 0.82)';
+      ctx.fillRect(hex.x - lw / 2, hex.y - 67, lw, 16);
+      ctx.strokeStyle = 'rgba(212, 162, 76, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(hex.x - lw / 2 + 0.5, hex.y - 66.5, lw - 1, 15);
       ctx.fillStyle = ter.accent;
-      ctx.fillText(ter.label.toUpperCase(), hex.x, hex.y - 56);
+      ctx.fillText(lbl, hex.x, hex.y - 55.5);
       ctx.restore();
 
-      // Ficha numérica con pips de probabilidad 2d6
       if (hex.number !== null) {
         this._drawNumberToken(ctx, hex, isHit);
       }
     }
 
-    _drawBiomeArt(ctx, hex, ter, t) {
-      const cx = hex.x;
-      const cy = hex.y;
-
-      // Degradado base del terreno
-      const g = ctx.createLinearGradient(cx, cy - 95, cx, cy + 95);
-      g.addColorStop(0, ter.light);
-      g.addColorStop(0.55, ter.base);
-      g.addColorStop(1, ter.dark);
-      ctx.fillStyle = g;
-      ctx.fillRect(cx - 100, cy - 100, 200, 200);
-
-      if (hex.terrain === 'especia') {
-        // Dunas onduladas doradas + brillos animados de Melange
-        ctx.fillStyle = '#b45309';
-        for (let row = -3; row <= 3; row++) {
-          const y = cy + row * 24;
-          ctx.fillRect(cx - 88, y, 176, 6);
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(cx - 84, y - 4, 168, 4);
-          ctx.fillStyle = '#b45309';
-        }
-        // Chispas brillantes de especia Melange
-        for (let i = 0; i < 14; i++) {
-          const ang = hex.id * 1.7 + i * 2.1;
-          const px = cx + Math.cos(ang) * (28 + (i % 4) * 14);
-          const py = cy + Math.sin(ang) * (24 + (i % 3) * 18);
-          const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 3.5 + i + hex.id));
-          ctx.fillStyle = `rgba(254, 240, 138, ${tw})`;
-          ctx.fillRect(Math.round(px), Math.round(py), 4, 4);
-        }
-      } else if (hex.terrain === 'agua') {
-        // Pozo turquesa y torres trampa de viento
-        ctx.fillStyle = '#0369a1';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + 32, 54, 24, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + 30, 42, 16, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Reflejos de agua animados
-        const shift = Math.sin(t * 2.5 + hex.id) * 6;
-        ctx.fillStyle = '#e0f2fe';
-        ctx.fillRect(cx - 22 + shift, cy + 26, 18, 3);
-        ctx.fillRect(cx + 4 - shift, cy + 34, 14, 3);
-        // Dos trampas de viento pixeladas
-        [-46, 38].forEach((ox) => {
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(cx + ox, cy - 30, 12, 34);
-          ctx.fillStyle = '#64748b';
-          ctx.fillRect(cx + ox + 2, cy - 28, 8, 30);
-          ctx.fillStyle = '#7dd3fc';
-          ctx.fillRect(cx + ox + 3, cy - 24, 6, 5);
-          ctx.fillRect(cx + ox + 3, cy - 14, 6, 5);
-        });
-      } else if (hex.terrain === 'plastiacero') {
-        // Mesetas escalonadas del Muro Escudo (canteras de basalto/arcilla roja)
-        const steps = [
-          { x: -64, y: -38, w: 48, h: 28 },
-          { x: 18,  y: -32, w: 46, h: 26 },
-          { x: -58, y: 24,  w: 118, h: 32 }
-        ];
-        steps.forEach((s) => {
-          ctx.fillStyle = '#7c2d12';
-          ctx.fillRect(cx + s.x, cy + s.y, s.w, s.h);
-          ctx.fillStyle = '#c2410c';
-          ctx.fillRect(cx + s.x + 3, cy + s.y + 3, s.w - 6, s.h - 10);
-          ctx.fillStyle = '#fb923c';
-          ctx.fillRect(cx + s.x + 3, cy + s.y + 3, s.w - 6, 4);
-        });
-      } else if (hex.terrain === 'cristal') {
-        // Picos rocosos y vetas de cristal brillante
-        const peaks = [
-          { x: -42, y: 12, w: 44, h: 52 },
-          { x: 24,  y: 16, w: 48, h: 56 },
-          { x: -10, y: 42, w: 54, h: 42 }
-        ];
-        peaks.forEach((pk) => {
-          ctx.fillStyle = '#1e293b';
-          ctx.beginPath();
-          ctx.moveTo(cx + pk.x - pk.w / 2, cy + pk.y);
-          ctx.lineTo(cx + pk.x, cy + pk.y - pk.h);
-          ctx.lineTo(cx + pk.x + pk.w / 2, cy + pk.y);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#64748b';
-          ctx.beginPath();
-          ctx.moveTo(cx + pk.x - pk.w / 2 + 4, cy + pk.y);
-          ctx.lineTo(cx + pk.x, cy + pk.y - pk.h + 4);
-          ctx.lineTo(cx + pk.x + 3, cy + pk.y);
-          ctx.closePath();
-          ctx.fill();
-          // Veta cristalina
-          ctx.fillStyle = '#e0f2fe';
-          ctx.fillRect(cx + pk.x - 4, cy + pk.y - pk.h * 0.55, 5, 10);
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(cx + pk.x + 2, cy + pk.y - pk.h * 0.4, 4, 8);
-        });
-      } else if (hex.terrain === 'destiltraje') {
-        // Oasis Fremen: matorrales del desierto y abrigos de roca
-        ctx.fillStyle = '#365314';
-        for (let i = 0; i < 8; i++) {
-          const px = cx - 58 + (i % 4) * 36 + (i > 3 ? 10 : 0);
-          const py = cy + (i < 4 ? -28 : 34) + (i % 2) * 8;
-          ctx.fillRect(px, py, 16, 10);
-          ctx.fillStyle = '#84cc16';
-          ctx.fillRect(px + 2, py - 4, 12, 8);
-          ctx.fillStyle = '#bef264';
-          ctx.fillRect(px + 4, py - 5, 6, 3);
-          ctx.fillStyle = '#365314';
-        }
-      } else {
-        // Desierto profundo
-        ctx.fillStyle = '#a8844c';
-        for (let row = -3; row <= 3; row++) {
-          ctx.fillRect(cx - 80, cy + row * 22, 160, 4);
-        }
-      }
-    }
-
     _drawNumberToken(ctx, hex, isHit) {
       const cx = hex.x;
-      const cy = hex.y + 4;
+      const cy = hex.y + 8;
       const isHot = hex.number === 6 || hex.number === 8;
 
       ctx.save();
-      // Sombra
+      // Sombra proyectada
       ctx.beginPath();
-      ctx.arc(cx, cy + 3, 27, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.arc(cx, cy + 4, 28, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
       ctx.fill();
 
-      // Medallón de marfil y bronce
+      // Aro exterior de latón bruñido
+      const rim = ctx.createLinearGradient(cx - 26, cy - 26, cx + 26, cy + 26);
+      rim.addColorStop(0, isHit ? '#fef08a' : '#d6a44e');
+      rim.addColorStop(1, '#573311');
       ctx.beginPath();
-      ctx.arc(cx, cy, 26, 0, Math.PI * 2);
-      ctx.fillStyle = isHit ? '#fef08a' : '#fef3c7';
+      ctx.arc(cx, cy, 27, 0, Math.PI * 2);
+      ctx.fillStyle = rim;
       ctx.fill();
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = isHot ? '#dc2626' : '#92400e';
+
+      // Disco interior de pergamino oscuro / marfil envejecido
+      const disc = ctx.createRadialGradient(cx - 5, cy - 6, 2, cx, cy, 24);
+      disc.addColorStop(0, isHit ? '#fff9db' : '#f7e5c3');
+      disc.addColorStop(1, isHit ? '#fde047' : '#d2b27c');
+      ctx.beginPath();
+      ctx.arc(cx, cy, 23, 0, Math.PI * 2);
+      ctx.fillStyle = disc;
+      ctx.fill();
+
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = isHot ? '#991b1b' : '#573311';
       ctx.stroke();
 
       // Número 2d6
-      ctx.font = '900 22px "Chakra Petch", sans-serif';
+      ctx.font = '900 22px "Cinzel", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = isHot ? '#dc2626' : '#1c1917';
-      ctx.fillText(String(hex.number), cx, cy - 4);
+      ctx.fillStyle = isHot ? '#b91c1c' : '#1f130a';
+      ctx.fillText(String(hex.number), cx, cy - 3);
 
-      // Pips de probabilidad (1 a 5 puntos sobre 36)
+      // Pips de probabilidad (1 a 5)
       const pips = hex.pips;
-      const spacing = 6.5;
+      const spacing = 6.2;
       const startX = cx - ((pips - 1) * spacing) / 2;
-      ctx.fillStyle = isHot ? '#dc2626' : '#78350f';
+      ctx.fillStyle = isHot ? '#b91c1c' : '#5c3412';
       for (let i = 0; i < pips; i++) {
         ctx.beginPath();
-        ctx.arc(startX + i * spacing, cy + 13, 2.3, 0, Math.PI * 2);
+        ctx.arc(startX + i * spacing, cy + 12.5, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -474,43 +491,67 @@
       const v2 = board.vertices[port.v2];
 
       ctx.save();
-      // Pasarelas de embarque de la Cofradía hacia los 2 vértices costeros
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 5;
+      // Pasarelas blindadas de la Cofradía Espacial
+      ctx.strokeStyle = '#1c1008';
+      ctx.lineWidth = 8;
       ctx.beginPath();
-      ctx.moveTo(port.x, port.y);
-      ctx.lineTo(v1.x, v1.y);
-      ctx.moveTo(port.x, port.y);
-      ctx.lineTo(v2.x, v2.y);
+      ctx.moveTo(port.x, port.y); ctx.lineTo(v1.x, v1.y);
+      ctx.moveTo(port.x, port.y); ctx.lineTo(v2.x, v2.y);
       ctx.stroke();
 
-      ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#b4782e';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 5]);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Plataforma circular del puerto
-      const bob = Math.sin(t * 2.2 + port.id) * 1.5;
-      const py = port.y + bob;
+      // Plataforma circular del Espaciopuerto
+      const py = port.y + Math.sin(t * 2 + port.id) * 1.4;
       ctx.beginPath();
-      ctx.arc(port.x, py, 24, 0, Math.PI * 2);
-      ctx.fillStyle = '#1c140e';
+      ctx.arc(port.x, py + 4, 28, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(port.x, py, 26, 0, Math.PI * 2);
+      ctx.clip();
+      const padImg = getImg(port.resource ? `card:${port.resource}` : 'biome:starport');
+      if (padImg) {
+        ctx.drawImage(padImg, port.x - 28, py - 28, 56, 56);
+        ctx.fillStyle = 'rgba(12, 7, 4, 0.45)';
+        ctx.fillRect(port.x - 28, py - 28, 56, 56);
+      } else {
+        ctx.fillStyle = '#1c120c';
+        ctx.fillRect(port.x - 28, py - 28, 56, 56);
+      }
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(port.x, py, 26, 0, Math.PI * 2);
       ctx.lineWidth = 3;
-      ctx.strokeStyle = port.resource ? C.RESOURCES[port.resource].border : '#f59e0b';
+      ctx.strokeStyle = port.resource ? C.RESOURCES[port.resource].border : '#d4a24c';
       ctx.stroke();
 
-      // Texto de ratio e icono
+      // Ratio 2:1 / 3:1 legible
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.font = '800 13px "Chakra Petch", sans-serif';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#0c0603';
+      ctx.strokeText(port.label, port.x, py - 5);
       ctx.fillStyle = '#fef3c7';
-      ctx.fillText(port.label, port.x, py - 6);
+      ctx.fillText(port.label, port.x, py - 5);
 
-      ctx.font = '13px sans-serif';
-      const icon = port.resource ? C.RESOURCES[port.resource].emoji : '🚀';
-      ctx.fillText(icon, port.x, py + 9);
+      const sub = port.resource ? C.RESOURCES[port.resource].short : 'COFR.';
+      ctx.font = '700 9px "Chakra Petch", sans-serif';
+      ctx.strokeText(sub, port.x, py + 9);
+      ctx.fillStyle = port.resource ? C.RESOURCES[port.resource].border : '#fde047';
+      ctx.fillText(sub, port.x, py + 9);
       ctx.restore();
     }
 
@@ -518,7 +559,6 @@
       const board = engine.board;
       const validEdges = (interactive && interactive.edges) || [];
 
-      // Primero objetivos válidos de Ruta
       validEdges.forEach((eid) => {
         const e = board.edges[eid];
         const v1 = board.vertices[e.v1];
@@ -531,22 +571,19 @@
         ctx.lineWidth = isHovered ? 13 : 10;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(v1.x, v1.y);
-        ctx.lineTo(v2.x, v2.y);
+        ctx.moveTo(v1.x, v1.y); ctx.lineTo(v2.x, v2.y);
         ctx.stroke();
 
-        // Punto central táctil
         ctx.beginPath();
         ctx.arc(e.mx, e.my, isHovered ? 12 : 9, 0, Math.PI * 2);
-        ctx.fillStyle = isHovered ? '#fde047' : 'rgba(251, 191, 36, 0.85)';
+        ctx.fillStyle = isHovered ? '#fde047' : 'rgba(245, 158, 11, 0.9)';
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = '#1c140e';
+        ctx.strokeStyle = '#1c1008';
         ctx.stroke();
         ctx.restore();
       });
 
-      // Rutas ya construidas
       board.edges.forEach((e) => {
         if (e.owner === null) return;
         const p = engine.players[e.owner];
@@ -555,29 +592,23 @@
 
         ctx.save();
         ctx.lineCap = 'round';
-        // Borde oscuro
-        ctx.strokeStyle = '#0f0a06';
-        ctx.lineWidth = 14;
+        ctx.strokeStyle = 'rgba(8, 4, 2, 0.85)';
+        ctx.lineWidth = 15;
         ctx.beginPath();
-        ctx.moveTo(v1.x, v1.y);
-        ctx.lineTo(v2.x, v2.y);
+        ctx.moveTo(v1.x, v1.y); ctx.lineTo(v2.x, v2.y);
         ctx.stroke();
 
-        // Color de la Casa
+        ctx.strokeStyle = p.dark;
+        ctx.lineWidth = 11;
+        ctx.stroke();
+
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 9;
-        ctx.beginPath();
-        ctx.moveTo(v1.x, v1.y);
-        ctx.lineTo(v2.x, v2.y);
+        ctx.lineWidth = 7;
         ctx.stroke();
 
-        // Línea central brillante
         ctx.strokeStyle = p.light;
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([7, 7]);
-        ctx.beginPath();
-        ctx.moveTo(v1.x, v1.y);
-        ctx.lineTo(v2.x, v2.y);
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 6]);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
@@ -588,9 +619,9 @@
       const board = engine.board;
       const validVerts = (interactive && interactive.vertices) || [];
 
-      // 1. Edificios existentes (Sietches y Ciudadelas)
-      board.vertices.forEach((v) => {
-        if (!v.building) return;
+      // Ordenar edificios por coordenada Y para correcta superposición 3/4
+      const built = board.vertices.filter((v) => v.building).sort((a, b) => a.y - b.y);
+      built.forEach((v) => {
         const p = engine.players[v.building.owner];
         if (v.building.type === 'ciudadela') {
           this._drawCiudadela(ctx, v.x, v.y, p);
@@ -599,28 +630,26 @@
         }
       });
 
-      // 2. Indicadores pulsantes de vértices válidos (para Sietch o mejora a Ciudadela)
       validVerts.forEach((vid) => {
         const v = board.vertices[vid];
         const isHovered = this.hoverTarget && this.hoverTarget.kind === 'vertex' && this.hoverTarget.id === vid;
-        const r = (isHovered ? 19 : 15) + Math.sin(t * 7) * 2.2;
+        const r = (isHovered ? 20 : 16) + Math.sin(t * 7) * 2.2;
 
         ctx.save();
         ctx.beginPath();
         ctx.arc(v.x, v.y, r + 4, 0, Math.PI * 2);
-        ctx.fillStyle = isHovered ? 'rgba(253, 224, 71, 0.35)' : 'rgba(251, 191, 36, 0.22)';
+        ctx.fillStyle = isHovered ? 'rgba(253, 224, 71, 0.38)' : 'rgba(245, 158, 11, 0.24)';
         ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(v.x, v.y, isHovered ? 14 : 11, 0, Math.PI * 2);
+        ctx.arc(v.x, v.y, isHovered ? 15 : 11.5, 0, Math.PI * 2);
         ctx.fillStyle = isHovered ? '#fde047' : '#f59e0b';
         ctx.fill();
         ctx.lineWidth = 3;
-        ctx.strokeStyle = '#1c140e';
+        ctx.strokeStyle = '#1c1008';
         ctx.stroke();
 
-        // Icono + en el centro
-        ctx.fillStyle = '#1c140e';
+        ctx.fillStyle = '#1c1008';
         ctx.fillRect(v.x - 5, v.y - 1.5, 10, 3);
         ctx.fillRect(v.x - 1.5, v.y - 5, 3, 10);
         ctx.restore();
@@ -629,123 +658,140 @@
 
     _drawSietch(ctx, x, y, player) {
       ctx.save();
-      // Sombra
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      // Peana táctica con el color de la Casa para lectura inmediata
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
       ctx.beginPath();
-      ctx.ellipse(x, y + 12, 16, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 8, 25, 14, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Base de cúpula pixelada (Sietch del desierto)
-      ctx.fillStyle = '#0f0a06';
-      ctx.fillRect(x - 15, y - 6, 30, 19);
-      ctx.fillRect(x - 11, y - 13, 22, 8);
-
+      ctx.beginPath();
+      ctx.ellipse(x, y + 5, 23, 12, 0, 0, Math.PI * 2);
       ctx.fillStyle = player.dark;
-      ctx.fillRect(x - 13, y - 4, 26, 15);
-      ctx.fillStyle = player.color;
-      ctx.fillRect(x - 9, y - 11, 18, 9);
-      ctx.fillStyle = player.light;
-      ctx.fillRect(x - 6, y - 10, 12, 3);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = player.color;
+      ctx.stroke();
 
-      // Puerta iluminada del Sietch
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(x - 3, y + 2, 6, 8);
+      const img = getImg('sprite:sietch');
+      if (img) {
+        ctx.drawImage(img, x - 26, y - 34, 52, 52);
+      }
+
+      // Estandarte de color de la Casa ondeando sobre el Sietch
+      ctx.fillStyle = '#18100a';
+      ctx.fillRect(x + 14, y - 34, 2.5, 24);
+      ctx.fillStyle = player.color;
+      ctx.beginPath();
+      ctx.moveTo(x + 16, y - 34);
+      ctx.lineTo(x + 30, y - 29);
+      ctx.lineTo(x + 16, y - 23);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = player.light;
+      ctx.lineWidth = 1;
+      ctx.stroke();
       ctx.restore();
     }
 
     _drawCiudadela(ctx, x, y, player) {
       ctx.save();
-      // Sombra amplia
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+      // Peana monumental doble de Ciudadela (×2 producción)
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
       ctx.beginPath();
-      ctx.ellipse(x, y + 15, 22, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 11, 33, 18, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Fortaleza de 3 torres estilo Arrakeen
-      ctx.fillStyle = '#0f0a06';
-      ctx.fillRect(x - 20, y - 8, 40, 23);
-      ctx.fillRect(x - 18, y - 16, 12, 10);
-      ctx.fillRect(x + 6, y - 16, 12, 10);
-      ctx.fillRect(x - 7, y - 24, 14, 18);
-
-      // Muros principales
+      ctx.beginPath();
+      ctx.ellipse(x, y + 7, 30, 16, 0, 0, Math.PI * 2);
       ctx.fillStyle = player.dark;
-      ctx.fillRect(x - 18, y - 6, 36, 19);
-      ctx.fillStyle = player.color;
-      ctx.fillRect(x - 16, y - 14, 8, 12);
-      ctx.fillRect(x + 8, y - 14, 8, 12);
-      ctx.fillRect(x - 5, y - 22, 10, 20);
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = player.color;
+      ctx.stroke();
 
-      // Corona dorada de Ciudadela (×2 producción)
+      ctx.beginPath();
+      ctx.ellipse(x, y + 7, 25, 13, 0, 0, Math.PI * 2);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#fde047';
+      ctx.stroke();
+
+      const img = getImg('sprite:ciudadela');
+      if (img) {
+        ctx.drawImage(img, x - 35, y - 50, 70, 70);
+      }
+
+      // Escudo heráldico brillante con el color de la Casa y ×2
+      ctx.fillStyle = '#140c07';
+      ctx.fillRect(x - 14, y + 11, 28, 13);
+      ctx.strokeStyle = player.color;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - 14, y + 11, 28, 13);
+      ctx.font = '800 9.5px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#fde047';
-      ctx.fillRect(x - 6, y - 24, 12, 4);
-      ctx.fillRect(x - 2, y - 28, 4, 4);
-
-      // Ventanas luminosas
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(x - 14, y - 10, 4, 4);
-      ctx.fillRect(x + 10, y - 10, 4, 4);
-      ctx.fillRect(x - 3, y + 2, 6, 10);
+      ctx.fillText('×2', x, y + 20.5);
       ctx.restore();
     }
 
     _drawSandworm(ctx, x, y, t) {
-      const bob = Math.sin(t * 3.4) * 3.5;
-      const wy = y + 6 + bob;
+      const bob = Math.sin(t * 3.2) * 3.2;
+      const tremor = Math.sin(t * 17) * 0.9;
+      const wy = y + 4 + bob;
 
       ctx.save();
-      // Remolino de arena alrededor de Shai-Hulud
+      // Halo de arena agitada y energía naranja alrededor de Shai-Hulud
+      const g = ctx.createRadialGradient(x, y + 8, 8, x, y + 8, 66);
+      g.addColorStop(0, 'rgba(249, 115, 22, 0.42)');
+      g.addColorStop(0.55, 'rgba(180, 83, 9, 0.22)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.ellipse(x, y + 18, 42 + Math.sin(t * 4) * 3, 18, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(217, 119, 6, 0.42)';
-      ctx.fill();
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Segmentos anillados del gusano de arena
-      const segs = [
-        { ox: 18, oy: 12, rx: 14, ry: 9, col: '#5c2d10' },
-        { ox: 10, oy: 6,  rx: 17, ry: 12, col: '#78350f' },
-        { ox: 0,  oy: -4, rx: 22, ry: 17, col: '#92400e' },
-        { ox: -4, oy: -8, rx: 19, ry: 15, col: '#b45309' }
-      ];
-      segs.forEach((s) => {
-        ctx.beginPath();
-        ctx.ellipse(x + s.ox, wy + s.oy, s.rx, s.ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = s.col;
-        ctx.fill();
-        ctx.strokeStyle = '#290d07';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-      });
-
-      // Boca abisal de Shai-Hulud con dientes cristalinos
-      ctx.beginPath();
-      ctx.arc(x - 6, wy - 10, 11, 0, Math.PI * 2);
-      ctx.fillStyle = '#1c0704';
-      ctx.fill();
-      ctx.fillStyle = '#f97316';
-      ctx.beginPath();
-      ctx.arc(x - 6, wy - 10, 5 + Math.sin(t * 7) * 1.2, 0, Math.PI * 2);
+      ctx.arc(x, y + 8, 66, 0, Math.PI * 2);
       ctx.fill();
 
-      // Dientes blancos alrededor de la boca
-      ctx.fillStyle = '#fef3c7';
-      for (let i = 0; i < 8; i++) {
-        const a = (Math.PI * 2 * i) / 8 + t * 0.4;
-        const dx = x - 6 + Math.cos(a) * 9.5;
-        const dy = wy - 10 + Math.sin(a) * 9.5;
-        ctx.fillRect(dx - 1.5, dy - 1.5, 3, 3);
+      const img = getImg('sprite:shai_hulud');
+      if (img) {
+        ctx.drawImage(img, x - 58 + tremor, wy - 64, 116, 116);
       }
 
-      // Etiqueta
-      ctx.font = '800 10px "Chakra Petch", sans-serif';
+      // Placa cinematográfica SHAI-HULUD
+      ctx.font = '800 10px "Cinzel", serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#1c0704';
-      ctx.fillRect(x - 36, wy + 22, 72, 15);
+      ctx.fillStyle = 'rgba(16, 6, 3, 0.88)';
+      ctx.fillRect(x - 42, y + 42, 84, 16);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x - 42, y + 42, 84, 16);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('SHAI-HULUD', x, wy + 33);
+      ctx.fillText('SHAI-HULUD', x, y + 53.5);
+      ctx.restore();
+    }
+
+    _drawAmbientOrnithopter(ctx, t) {
+      const img = getImg('sprite:ornitoptero');
+      if (!img) return;
+      // Recorrido lento diagonal cada 24 segundos cruzando el cielo de Arrakis
+      const cycle = (t % 24) / 24;
+      if (cycle > 0.72) return;
+      const p = cycle / 0.72;
+      const x = -560 + p * 1120;
+      const y = -280 + Math.sin(p * Math.PI * 1.4) * 140 + p * 220;
+
+      ctx.save();
+      // Sombra proyectada abajo en las dunas
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = '#090402';
+      ctx.beginPath();
+      ctx.ellipse(x + 28, y + 48, 22, 10, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ornitóptero con ligero balanceo de alas
+      ctx.globalAlpha = 0.92;
+      ctx.translate(x, y);
+      ctx.rotate(0.25 + Math.sin(t * 2) * 0.04);
+      const wingBuzz = 1 + Math.sin(t * 42) * 0.03;
+      ctx.scale(wingBuzz, 1);
+      ctx.drawImage(img, -34, -34, 68, 68);
       ctx.restore();
     }
 
@@ -755,14 +801,14 @@
         if (nowMs < ft.born) return;
         const p = (nowMs - ft.born) / ft.dur;
         const alpha = 1 - Math.pow(p, 1.8);
-        const y = ft.y - p * 46;
+        const y = ft.y - p * 48;
 
         ctx.save();
         ctx.globalAlpha = Math.max(0, alpha);
-        ctx.font = '800 19px "Chakra Petch", sans-serif';
+        ctx.font = '800 18px "Cinzel", serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 4;
-        ctx.strokeStyle = '#0f0a06';
+        ctx.strokeStyle = '#0f0804';
         ctx.strokeText(ft.text, ft.x, y);
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, y);
@@ -774,13 +820,14 @@
       ctx.save();
       this.dustParticles.forEach((pt, idx) => {
         const x = ((pt.x + t * pt.speed) % 1) * this.width;
-        const y = (pt.y * this.height + Math.sin(t * 1.4 + idx) * 8 + this.height) % this.height;
-        ctx.fillStyle = pt.bright ? 'rgba(253, 224, 71, 0.35)' : 'rgba(249, 115, 22, 0.25)';
+        const y = (pt.y * this.height + Math.sin(t * 1.3 + idx) * 9 + this.height) % this.height;
+        ctx.fillStyle = pt.bright ? 'rgba(253, 224, 71, 0.38)' : 'rgba(249, 115, 22, 0.28)';
         ctx.fillRect(Math.round(x), Math.round(y), pt.size, pt.size);
       });
       ctx.restore();
     }
   }
 
+  root.DuneAssets = ASSETS;
   root.DuneRenderer = DuneRenderer;
 })(typeof window !== 'undefined' ? window : globalThis);

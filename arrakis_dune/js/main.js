@@ -293,6 +293,7 @@
       tipo: 'dune_state',
       myPlayerId: pid,
       house: {
+        key: pl.houseKey || 'atreides',
         name: pl.houseName || pl.name,
         shortName: pl.houseShort || pl.shortName,
         playerName: pl.playerName || pl.shortName,
@@ -596,9 +597,10 @@
       const trophies = [];
       if (engine.longestRoadOwner === pl.id) trophies.push('<span title="Ruta Imperial más Larga (+2 PV)">🛤️</span>');
       if (engine.largestArmyOwner === pl.id) trophies.push('<span title="Ejército Fedaykin (+2 PV)">⚔️</span>');
+      const crestUrl = `./assets/houses/${pl.houseKey || 'atreides'}.jpg`;
       return `
         <div class="house-pill ${active ? 'active' : ''}" style="--house-color:${pl.color}">
-          <div class="hp-emblem">${pl.emblem}</div>
+          <div class="hp-emblem"><img src="${crestUrl}" alt="${esc(pl.shortName)}" class="house-crest-img" /></div>
           <div class="hp-info">
             <div class="hp-name">
               ${esc(pl.shortName)}
@@ -656,8 +658,9 @@
 
     // 3. Tarjeta de Casa Activa, Callout Móvil y Dados 2d6
     const emblemEl = document.getElementById('activeEmblem');
-    emblemEl.textContent = p.emblem;
-    emblemEl.style.background = p.color;
+    emblemEl.innerHTML = `<img src="./assets/houses/${p.houseKey || 'atreides'}.jpg" alt="${esc(p.shortName)}" class="house-crest-img" />`;
+    emblemEl.style.background = '#140c07';
+    emblemEl.style.borderColor = p.color;
     document.getElementById('activeHouseName').textContent = p.name + (p.isAI ? ' (IA)' : '');
     document.getElementById('activePhaseTag').textContent = getShortPhaseName();
 
@@ -714,7 +717,7 @@
       return `
         <div class="pub-house-row ${active ? 'active' : ''}" style="--hcol:${pl.color}">
           <div class="pub-house-top">
-            <div class="pub-house-name">${pl.emblem} ${esc(pl.name)}</div>
+            <div class="pub-house-name"><img src="./assets/houses/${pl.houseKey || 'atreides'}.jpg" alt="" class="pub-crest-mini" /> ${esc(pl.name)}</div>
             <div class="pub-counts">
               <span class="cnt-chip" title="Total de cartas de recurso">🃏 ${resCount}</span>
               <span class="cnt-chip dev" title="Cartas de desarrollo ocultas">📜 ${devHidden} oculta${devHidden === 1 ? '' : 's'}</span>

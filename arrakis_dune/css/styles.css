@@ -1706,3 +1706,94 @@ html, body {
   }
 }
 
+
+
+/* ============================================================================
+ * DUNE 2000 CINEMATOGRÁFICO · ESCUDOS METÁLICOS Y MARCOS RTS DE BRONCE
+ * ============================================================================ */
+.top-hud {
+  background: linear-gradient(180deg, #27190f 0%, #120b06 100%);
+  border-bottom: 2px solid rgba(212, 162, 76, 0.58);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(254, 240, 138, 0.14);
+}
+
+.hp-emblem,
+.house-emblem {
+  overflow: hidden;
+  padding: 0 !important;
+  border: 1.5px solid var(--house-color, rgba(212, 162, 76, 0.65));
+  background: #120a05 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+
+.hp-emblem {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+}
+
+.house-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  border-width: 2px;
+}
+
+.house-crest-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pub-house-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pub-crest-mini {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  border: 1px solid rgba(212, 162, 76, 0.55);
+  flex-shrink: 0;
+}
+
+.panel-card {
+  background: linear-gradient(180deg, #23160d 0%, #140c07 100%);
+  border: 1.5px solid rgba(212, 162, 76, 0.32);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(254, 240, 138, 0.08);
+}
+
+.phase-bar {
+  background: linear-gradient(180deg, #22150c 0%, #140b06 100%);
+  border-bottom: 1.5px solid rgba(212, 162, 76, 0.42);
+}
+
+.die-face {
+  background: radial-gradient(circle at 35% 30%, #3a2312, #140b05);
+  border: 1.5px solid rgba(212, 162, 76, 0.58);
+  color: #fef3c7;
+}
+
+.houses-scoreboard {
+  scrollbar-width: none;
+  gap: 6px;
+}
+.houses-scoreboard::-webkit-scrollbar {
+  display: none;
+}
+.house-pill {
+  min-width: 110px;
+  padding: 4px 8px;
+  gap: 6px;
+}
+.hp-emblem {
+  width: 28px;
+  height: 28px;
+}
+.hp-stats {
+  white-space: nowrap;
+}

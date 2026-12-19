@@ -112,11 +112,12 @@
 
     lastState = vista;
 
-    // Actualizar cabecera con color y emblema de la Casa asignada
+    // Actualizar cabecera con color y escudo metálico Dune 2000 de la Casa asignada
     if (vista.house) {
-      $('hdr-avatar').textContent = vista.house.emblem;
+      const crest = `./assets/houses/${vista.house.key || 'atreides'}.jpg`;
+      $('hdr-avatar').innerHTML = `<img src="${crest}" alt="${esc(vista.house.shortName)}" class="m-crest-img" />`;
       $('hdr-avatar').style.borderColor = vista.house.color;
-      $('hdr-avatar').style.background = vista.house.color;
+      $('hdr-avatar').style.background = '#120a05';
       $('hdr-name').textContent = `${vista.house.shortName} · ${vista.house.playerName || ''}`;
     }
 
@@ -222,7 +223,7 @@
       <section class="m-card ${st.isMyTurn ? 'highlight' : ''}">
         <div class="turn-strip">
           <div class="house-tag">
-            <div class="house-dot" style="background:${esc(st.house.color)}">${esc(st.house.emblem)}</div>
+            <div class="house-dot" style="border:2px solid ${esc(st.house.color)};background:#120a05;"><img src="./assets/houses/${esc(st.house.key || 'atreides')}.jpg" alt="" class="m-crest-img" /></div>
             <div>
               <div class="house-title">${esc(st.house.name)}</div>
               <div class="house-vp">${st.myTotalVP} PV${secretTxt} · Meta ${st.targetVP} PV</div>
@@ -377,7 +378,7 @@
             const ratio = (st.myTradeRatios && st.myTradeRatios[rid]) || 4;
             return `
               <div class="res-card ${qty === 0 ? 'empty' : ''}" style="--res-bg:${r.bg};--res-border:${r.border};--res-text:${r.text}">
-                <span class="rc-emoji">${r.emoji}</span>
+                <img src="./assets/cards/${rid}.jpg" alt="${esc(r.name)}" class="rc-art" />
                 <span class="rc-qty">${qty}</span>
                 <span class="rc-name">${r.short}</span>
                 <span class="rc-ratio">${ratio}:1</span>

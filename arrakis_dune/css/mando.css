@@ -777,3 +777,43 @@ body {
 .privacy-shield .shield-icon { font-size: 3.8rem; }
 .privacy-shield h2 { font-size: 1.35rem; color: var(--spice-bright); }
 .privacy-shield p { color: var(--text-soft); max-width: 300px; font-size: 0.9rem; }
+
+
+/* ============================================================================
+ * DUNE 2000 CINEMATOGRÁFICO · ESCUDOS Y CARTAS ILUSTRADAS EN EL MÓVIL
+ * ============================================================================ */
+.player-avatar,
+.house-dot {
+  overflow: hidden;
+  padding: 0 !important;
+  border-radius: 7px !important;
+}
+
+.m-crest-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.res-card {
+  position: relative;
+  overflow: hidden;
+  padding: 4px 3px 5px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.rc-art {
+  width: 100%;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 5px;
+  display: block;
+  margin-bottom: 3px;
+  border: 1px solid rgba(212, 162, 76, 0.42);
+}
+
+.res-card.empty .rc-art {
+  filter: grayscale(0.75) brightness(0.55);
+}
