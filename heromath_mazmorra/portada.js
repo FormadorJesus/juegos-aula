@@ -1,128 +1,153 @@
 /**
  * heromath_mazmorra/portada.js
- * Portada Pixel Art 16-bit animada para HeroMath: La Mazmorra Matemática (240x150).
+ * Portada ilustrada animada estilo Ni no Kuni / Studio Ghibli para HeroMath (240x150):
+ * Santuario soleado con el Mago y el Guerrero enfrentados al Goblin y custodiando el Gran Cofre Real,
+ * bañados en rayos de sol dorados y luciérnagas mágicas.
  */
 (function (root) {
   'use strict';
   if (!root.PortadasPixel) return;
 
-  function drawWallTorch(B, x, y, t) {
-    const fl = Math.sin(t * 14 + x) * 1.5;
-    B.circle(x, y - 4, 22 + Math.round(fl), '#f59e0b', 0.14);
-    B.circle(x, y - 4, 12, '#fb923c', 0.2);
-    B.rect(x - 1, y, 3, 9, '#78350f');
-    B.rect(x - 2, y - 1, 5, 2, '#94a3b8');
-    B.circle(x, y - 4, 3, '#ea580c');
-    B.rect(x - 1 + Math.round(fl * 0.4), y - 8, 3, 4, '#facc15');
-    B.px(x + Math.round(fl * 0.5), y - 9, '#ffffff');
+  const imgs = {};
+  const SOURCES = {
+    bg: 'heromath_mazmorra/assets/bg/duel_arena.jpg',
+    mago: 'heromath_mazmorra/assets/heroes/mago.png',
+    guerrero: 'heromath_mazmorra/assets/heroes/guerrero.png',
+    goblin: 'heromath_mazmorra/assets/enemies/goblin.png',
+    chest: 'heromath_mazmorra/assets/props/grand_chest.png'
+  };
+
+  Object.entries(SOURCES).forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    imgs[k] = im;
+  });
+
+  function ready(k) {
+    const im = imgs[k];
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
   }
 
-  root.PortadasPixel.register('heromath_mazmorra', function (ctx, w, h, t, B) {
-    const floorY = Math.round(h * 0.62);
+  function drawStar(ctx, x, y, r, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#fff9c4';
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.35;
+      const a = (i * Math.PI) / 4;
+      const px = x + Math.cos(a) * rad;
+      const py = y + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
-    // 1. Muro de piedra de mazmorra con sillares 16-bit
-    B.rect(0, 0, w, floorY, '#1c1917');
-    for (let row = 0; row < floorY; row += 12) {
-      const shift = (row / 12) % 2 === 0 ? 0 : 12;
-      for (let col = -12; col < w; col += 24) {
-        const bx = col + shift;
-        const shade = ((row + col) % 36 === 0) ? '#332d29' : '#292524';
-        B.rect(bx + 1, row + 1, 22, 10, shade);
-        B.hline(bx + 1, row + 1, 22, '#44403c');
-      }
+  root.PortadasPixel.register('heromath_mazmorra', function (ctx, w, h, t) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+
+    // 1. Fondo Santuario soleado estilo Ni no Kuni
+    const bg = ready('bg');
+    if (bg) {
+      const sc = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+      const dw = bg.naturalWidth * sc;
+      const dh = bg.naturalHeight * sc;
+      ctx.drawImage(bg, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#6cb4e8');
+      g.addColorStop(0.55, '#e8d8b0');
+      g.addColorStop(1, '#a98a5e');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
     }
 
-    // Gran arco de mazmorra central con reja de hierro
-    const cx = Math.round(w * 0.5);
-    B.rect(cx - 28, 20, 56, floorY - 20, '#09090b');
-    B.circle(cx, 32, 28, '#09090b');
-    B.rect(cx - 32, 20, 5, floorY - 20, '#57534e');
-    B.rect(cx + 27, 20, 5, floorY - 20, '#57534e');
-    // Barrotes de hierro
-    for (let gx = cx - 22; gx <= cx + 22; gx += 9) {
-      B.vline(gx, 14, floorY - 14, '#3f3f46');
+    // 2. Rayos cálidos de sol Ghibli desde lo alto
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const rayAlpha = 0.14 + 0.05 * Math.sin(t * 1.4);
+    const rg = ctx.createLinearGradient(w * 0.35, 0, w * 0.58, h * 0.85);
+    rg.addColorStop(0, `rgba(255, 246, 194, ${rayAlpha * 1.8})`);
+    rg.addColorStop(1, 'rgba(255, 232, 150, 0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.28, 0);
+    ctx.lineTo(w * 0.58, 0);
+    ctx.lineTo(w * 0.78, h);
+    ctx.lineTo(w * 0.36, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Gran Cofre Real resplandeciente al fondo centro
+    const chest = ready('chest');
+    const chPulse = 0.85 + 0.15 * Math.sin(t * 3.2);
+    ctx.save();
+    const cg = ctx.createRadialGradient(w * 0.5, h * 0.67, 4, w * 0.5, h * 0.67, 36 * chPulse);
+    cg.addColorStop(0, 'rgba(255, 245, 180, 0.65)');
+    cg.addColorStop(1, 'rgba(255, 200, 70, 0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.67, 36 * chPulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (chest) {
+      const chY = h * 0.50 + Math.sin(t * 2.5) * 1.2;
+      ctx.drawImage(chest, w * 0.5 - 23, chY, 46, 46);
     }
 
-    // Antorchas en las paredes con luz pulsante
-    drawWallTorch(B, 34, 42, t);
-    drawWallTorch(B, w - 34, 42, t + 1.6);
+    // Sombras de apoyo cálidas
+    ctx.fillStyle = 'rgba(54, 34, 18, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(42, h * 0.88, 22, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(82, h * 0.90, 22, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(w - 48, h * 0.88, 24, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    // 2. Tablero estilo HeroQuest en perspectiva
-    B.rect(0, floorY, w, h - floorY, '#262220');
-    const tileRows = 5;
-    for (let r = 0; r < tileRows; r++) {
-      const y0 = floorY + Math.round((r / tileRows) * (h - floorY));
-      const y1 = floorY + Math.round(((r + 1) / tileRows) * (h - floorY));
-      const cols = 8;
-      for (let c = 0; c < cols; c++) {
-        const x0 = Math.round((c / cols) * w);
-        const x1 = Math.round(((c + 1) / cols) * w);
-        const isLight = (r + c) % 2 === 0;
-        B.rect(x0, y0, x1 - x0, y1 - y0, isLight ? '#44403c' : '#292524');
-        B.hline(x0, y0, x1 - x0, '#57534e', 0.45);
-      }
+    // 4. Héroes Ni no Kuni (Mago y Guerrero a la izquierda)
+    const bob1 = Math.sin(t * 2.8) * 1.6;
+    const bob2 = Math.sin(t * 2.8 + 1.4) * 1.6;
+    const mago = ready('mago');
+    if (mago) {
+      ctx.drawImage(mago, 6, h * 0.36 + bob1, 74, 74);
+    }
+    const guerrero = ready('guerrero');
+    if (guerrero) {
+      ctx.drawImage(guerrero, 44, h * 0.37 + bob2, 76, 76);
     }
 
-    // 3. Cofre del tesoro dorado con destellos en el centro-fondo
-    const chX = cx;
-    const chY = floorY + 2;
-    B.ellipse(chX, chY + 9, 13, 3, '#000000', 0.5);
-    B.rect(chX - 11, chY - 5, 22, 13, '#78350f');
-    B.rect(chX - 11, chY - 7, 22, 4, '#b45309');
-    B.rect(chX - 11, chY - 2, 22, 2, '#f59e0b');
-    B.vline(chX - 8, chY - 7, 15, '#f59e0b');
-    B.vline(chX + 7, chY - 7, 15, '#f59e0b');
-    B.rect(chX - 2, chY - 3, 4, 5, '#fde047');
-    // Chispas doradas sobre el cofre
-    for (let i = 0; i < 4; i++) {
-      const sy = chY - 12 - ((Math.floor(t * 14) + i * 5) % 14);
-      const sx = chX - 8 + i * 5;
-      B.star(sx, sy, '#fde047', i % 2 === 0, 0.85);
+    // 5. Enemigo Goblin Saqueador a la derecha
+    const goblin = ready('goblin');
+    if (goblin) {
+      const bobE = Math.sin(t * 3.3 + 0.7) * 1.8;
+      ctx.drawImage(goblin, w - 88, h * 0.37 + bobE, 76, 76);
     }
 
-    // 4. Héroe Caballero (izquierda) avanzando con espada rúnica
-    const hx = 62;
-    const hy = floorY + 28 + Math.round(Math.sin(t * 4.5) * 1.2);
-    B.ellipse(hx, floorY + 32, 11, 3, '#000000', 0.45);
-    // Capa azul real
-    B.rect(hx - 10, hy - 22, 7, 16, '#1e3a8a');
-    B.rect(hx - 9, hy - 21, 5, 14, '#2563eb');
-    // Piernas y armadura
-    B.rect(hx - 4, hy - 9, 3, 9, '#64748b');
-    B.rect(hx + 2, hy - 9, 3, 9, '#64748b');
-    B.rect(hx - 6, hy - 22, 13, 14, '#94a3b8');
-    B.rect(hx - 5, hy - 21, 6, 10, '#e2e8f0');
-    B.rect(hx - 2, hy - 21, 5, 12, '#2563eb');
-    // Yelmo con penacho dorado
-    B.rect(hx - 5, hy - 32, 11, 10, '#cbd5e1');
-    B.hline(hx - 3, hy - 27, 7, '#0f172a');
-    B.rect(hx - 2, hy - 36, 5, 4, '#f59e0b');
-    // Espada brillante
-    B.rect(hx + 8, hy - 27, 3, 14, '#e2e8f0');
-    B.px(hx + 9, hy - 28, '#38bdf8');
-    B.rect(hx + 6, hy - 14, 7, 2, '#f59e0b');
+    // 6. Luciérnagas doradas y destellos de cuento flotando
+    for (let i = 0; i < 8; i++) {
+      const p = ((t * 0.25 + i * 0.17) % 1 + 1) % 1;
+      const fx = 18 + ((i * 33 + Math.sin(t * 1.3 + i * 2) * 14) % (w - 36));
+      const fy = h * 0.85 - p * h * 0.72;
+      const a = Math.sin(p * Math.PI) * 0.9;
+      drawStar(ctx, fx, fy, i % 2 === 0 ? 4.2 : 2.8, a);
+    }
 
-    // 5. Monstruo Guardián de la Mazmorra (derecha) con ojos brillantes
-    const mx = w - 62;
-    const my = floorY + 26 + Math.round(Math.sin(t * 5.2 + 1) * 1.6);
-    B.ellipse(mx, floorY + 31, 12, 3, '#000000', 0.45);
-    // Cuerpo de Orco/Goblin acorazado
-    B.rect(mx - 5, my - 9, 4, 9, '#14532d');
-    B.rect(mx + 2, my - 9, 4, 9, '#14532d');
-    B.rect(mx - 8, my - 23, 17, 15, '#7f1d1d');
-    B.rect(mx - 6, my - 21, 13, 10, '#991b1b');
-    // Cabeza verde con cuernos y ojos rojos
-    B.rect(mx - 6, my - 33, 13, 10, '#16a34a');
-    B.rect(mx - 5, my - 32, 11, 4, '#22c55e');
-    B.rect(mx - 9, my - 35, 3, 4, '#f1f5f9');
-    B.rect(mx + 7, my - 35, 3, 4, '#f1f5f9');
-    B.rect(mx - 4, my - 29, 3, 2, '#fde047');
-    B.rect(mx + 2, my - 29, 3, 2, '#fde047');
-    B.px(mx - 3, my - 29, '#ef4444');
-    B.px(mx + 3, my - 29, '#ef4444');
-    // Hacha pixel-art
-    B.vline(mx - 12, my - 31, 20, '#78350f');
-    B.rect(mx - 17, my - 30, 6, 8, '#cbd5e1');
-    B.vline(mx - 17, my - 29, 6, '#f8fafc');
+    // 7. Marco dorado sutil estilo libro ilustrado (Vademécum del Mago)
+    const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.34, w * 0.5, h * 0.5, w * 0.74);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(54, 34, 16, 0.32)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(245, 210, 120, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(3, 3, w - 6, h - 6);
+
+    ctx.restore();
   });
 })(typeof window !== 'undefined' ? window : globalThis);

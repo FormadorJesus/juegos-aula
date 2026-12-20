@@ -63,9 +63,9 @@ window.HeroMath = window.HeroMath || {};
     const sub = $('setup-subtitle');
     if (!sub) return;
     if (bancoSelector) {
-      sub.textContent = `Aventura RPG 16-bit estilo HeroQuest · Activo: ${bancoSelector.getResumenDetallado()}`;
+      sub.textContent = `Aventura RPG ilustrada estilo Ni no Kuni · Activo: ${bancoSelector.getResumenDetallado()}`;
     } else {
-      sub.textContent = 'Aventura RPG 16-bit estilo HeroQuest · 1.º ESO – 2.º Bachillerato · Pizarra digital';
+      sub.textContent = 'Aventura RPG ilustrada estilo Ni no Kuni · 1.º ESO – 2.º Bachillerato · Pizarra digital';
     }
   }
 
@@ -448,7 +448,7 @@ window.HeroMath = window.HeroMath || {};
 
         if (cell.type === 'room' && !cell.revealed) {
           el.classList.add('cell-fog');
-          el.innerHTML = '<span class="fog-icon">?</span>';
+          el.innerHTML = '<span class="fog-icon">✦</span>';
           boardEl.appendChild(el);
           continue;
         }
