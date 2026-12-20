@@ -22,6 +22,7 @@
     'engine/generators/fracciones.js',
     'engine/generators/potencias.js',
     'engine/generators/ecuaciones.js',
+    'engine/generators/funciones.js',
     'api.js'
   ];
 

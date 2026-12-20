@@ -12,8 +12,8 @@
   const op = {
     '1eso': [
       () => {
-        const d1 = U.pick([2, 3, 4, 5, 6]);
-        const d2 = U.pick([2, 3, 4, 5, 6]);
+        const pair = U.pick([[2, 4], [2, 6], [3, 6], [2, 3], [3, 4], [2, 5], [4, 8]]);
+        const [d1, d2] = Math.random() < 0.5 ? pair : [pair[1], pair[0]];
         const f1 = { n: U.randInt(1, d1 - 1), d: d1 };
         const f2 = { n: U.randInt(1, d2 - 1), d: d2 };
         const isSum = Math.random() < 0.6;
@@ -24,13 +24,13 @@
         return {
           enunciado: `Calcula y simplifica: ${U.fmtFrac(f1)} ${isSum ? '+' : '−'} ${U.fmtFrac(f2)}`,
           ...U.buildFractionChoices(res, [wrong1, wrong2, wrong3]),
-          explicacion: `Reducimos a denominador común ${U.lcm(f1.d, f2.d)} y operamos numeradores para obtener la fracción irreducible ${U.fmtFrac(res)}.`,
+          explicacion: `Reducimos a denominador común ${U.lcm(f1.d, f2.d)} y operamos numeradores: ${U.fmtFrac(res)}.`,
           etiquetas: ['suma-resta-fracciones']
         };
       },
       () => {
-        const f1 = { n: U.randInt(1, 5), d: U.pick([2, 3, 4, 5, 6]) };
-        const f2 = { n: U.randInt(1, 5), d: U.pick([2, 3, 4, 5, 6]) };
+        const f1 = { n: U.randInt(1, 4), d: U.pick([2, 3, 4, 5]) };
+        const f2 = { n: U.randInt(1, 4), d: U.pick([2, 3, 4, 5]) };
         const isMul = Math.random() < 0.5;
         const res = isMul ? U.mulFrac(f1, f2) : U.divFrac(f1, f2);
         const wrong1 = isMul ? U.divFrac(f1, f2) : U.mulFrac(f1, f2);
@@ -49,9 +49,15 @@
 
     '2eso': [
       () => {
-        const f1 = { n: U.nonZero(-4, 5), d: U.pick([2, 3, 4]) };
-        const f2 = { n: U.nonZero(-3, 4), d: U.pick([2, 3, 5]) };
-        const f3 = { n: U.randInt(1, 4), d: U.pick([2, 3, 4]) };
+        const presets = [
+          { f1: { n: 1, d: 2 }, f2: { n: 2, d: 3 }, f3: { n: 3, d: 4 } },
+          { f1: { n: 1, d: 3 }, f2: { n: 3, d: 4 }, f3: { n: 2, d: 3 } },
+          { f1: { n: 3, d: 4 }, f2: { n: -1, d: 2 }, f3: { n: 1, d: 2 } },
+          { f1: { n: 2, d: 3 }, f2: { n: 1, d: 2 }, f3: { n: 2, d: 3 } },
+          { f1: { n: 5, d: 6 }, f2: { n: -2, d: 3 }, f3: { n: 1, d: 2 } },
+          { f1: { n: 1, d: 4 }, f2: { n: 3, d: 2 }, f3: { n: 1, d: 2 } }
+        ];
+        const { f1, f2, f3 } = U.pick(presets);
         const prod = U.mulFrac(f2, f3);
         const res = U.addFrac(f1, prod);
         const wrong1 = U.mulFrac(U.addFrac(f1, f2), f3);
@@ -60,7 +66,7 @@
         return {
           enunciado: `Resuelve la operación combinada: ${U.fmtFrac(f1)} + ${U.fmtFracParen(f2)} · ${U.fmtFrac(f3)}`,
           ...U.buildFractionChoices(res, [wrong1, wrong2, wrong3]),
-          explicacion: `Primero el producto: ${U.fmtFracParen(f2)} · ${U.fmtFrac(f3)} = ${U.fmtFrac(prod)}. Luego sumamos ${U.fmtFrac(f1)} y obtenemos ${U.fmtFrac(res)}.`,
+          explicacion: `Primero el producto: ${U.fmtFracParen(f2)} · ${U.fmtFrac(f3)} = ${U.fmtFrac(prod)}. Luego sumamos ${U.fmtFrac(f1)} y resulta ${U.fmtFrac(res)}.`,
           etiquetas: ['combinadas-fracciones', 'jerarquia']
         };
       },
@@ -68,9 +74,9 @@
         const p = U.pick([1, 2, 4, 5, 7, 8]);
         const res = U.simplifyFraction(p, 9);
         return {
-          enunciado: `¿Cuál es la fracción generatriz irreducible del número decimal periódico puro 0,${p}${p}${p}… (0,${p}̂)?`,
+          enunciado: `¿Cuál es la fracción generatriz irreducible del decimal periódico puro 0,${p}${p}${p}… (0,${p}̂)?`,
           ...U.buildFractionChoices(res, [{ n: p, d: 10 }, { n: p, d: 99 }, { n: p + 1, d: 9 }]),
-          explicacion: `Para un decimal periódico puro de una cifra 0,${p}̂, dividimos el período entre 9: ${p}/9 = ${U.fmtFrac(res)}.`,
+          explicacion: `Para 0,${p}̂ dividimos el período entre 9: ${p}/9 = ${U.fmtFrac(res)}.`,
           etiquetas: ['fraccion-generatriz']
         };
       }
@@ -78,12 +84,10 @@
 
     '3eso': [
       () => {
-        const da = U.pick([2, 3, 4]);
-        const db = U.pick([2, 3, 5]);
-        const dc = U.pick([2, 3, 4]);
-        const a = { n: U.randInt(1, da - 1), d: da };
-        const b = { n: U.randInt(1, db - 1), d: db };
-        const c = { n: U.randInt(1, dc - 1), d: dc };
+        const pair = U.pick([[2, 4], [2, 3], [3, 6], [2, 6]]);
+        const a = { n: U.randInt(1, pair[0] - 1), d: pair[0] };
+        const b = { n: U.randInt(1, pair[1] - 1), d: pair[1] };
+        const c = U.pick([{ n: 1, d: 2 }, { n: 1, d: 3 }, { n: 2, d: 3 }, { n: 1, d: 4 }]);
         const num = U.addFrac(a, b);
         const res = U.divFrac(num, c);
         const wrong1 = U.mulFrac(num, c);
@@ -97,19 +101,24 @@
         };
       },
       () => {
-        const entero = U.randInt(1, 3);
-        const ante = U.randInt(1, 5);
-        const per = U.pick([2, 3, 4, 6, 7]);
-        const num = entero * 100 + ante * 10 + per - (entero * 10 + ante);
-        const res = U.simplifyFraction(num, 90);
+        const cases = [
+          { txt: '0,16̂ (0,1666…)', num: 15, res: { n: 1, d: 6 }, exp: '(16 − 1)/90 = 15/90 = 1/6' },
+          { txt: '0,13̂ (0,1333…)', num: 12, res: { n: 2, d: 15 }, exp: '(13 − 1)/90 = 12/90 = 2/15' },
+          { txt: '0,23̂ (0,2333…)', num: 21, res: { n: 7, d: 30 }, exp: '(23 − 2)/90 = 21/90 = 7/30' },
+          { txt: '0,26̂ (0,2666…)', num: 24, res: { n: 4, d: 15 }, exp: '(26 − 2)/90 = 24/90 = 4/15' },
+          { txt: '0,36̂ (0,3666…)', num: 33, res: { n: 11, d: 30 }, exp: '(36 − 3)/90 = 33/90 = 11/30' },
+          { txt: '0,46̂ (0,4666…)', num: 42, res: { n: 7, d: 15 }, exp: '(46 − 4)/90 = 42/90 = 7/15' },
+          { txt: '0,12̂ (0,1222…)', num: 11, res: { n: 11, d: 90 }, exp: '(12 − 1)/90 = 11/90' }
+        ];
+        const c = U.pick(cases);
         return {
-          enunciado: `Halla la fracción generatriz irreducible del decimal periódico mixto ${entero},${ante}${per}̂ (${entero},${ante}${per}${per}${per}…).`,
-          ...U.buildFractionChoices(res, [
-            U.simplifyFraction(entero * 100 + ante * 10 + per, 100),
-            U.simplifyFraction(num, 99),
-            U.simplifyFraction(num + 9, 90)
+          enunciado: `Halla la fracción generatriz irreducible del periódico mixto ${c.txt}.`,
+          ...U.buildFractionChoices(c.res, [
+            U.simplifyFraction(c.num + 1, 100),
+            U.simplifyFraction(c.num, 99),
+            U.simplifyFraction(c.num + 3, 90)
           ]),
-          explicacion: `Restamos la parte no periódica (${entero}${ante}) al número completo (${entero}${ante}${per}) y dividimos entre 90: ${num}/90 = ${U.fmtFrac(res)}.`,
+          explicacion: `${c.exp}.`,
           etiquetas: ['periodico-mixto', 'fraccion-generatriz']
         };
       }
@@ -118,12 +127,12 @@
     '4eso': [
       () => {
         const a = U.randInt(2, 6);
-        const xVal = U.randInt(a + 1, a + 6);
+        const xVal = U.randInt(a + 1, a + 5);
         const ans = xVal + a;
         return {
-          enunciado: `Simplifica la fracción algebraica (x² − ${a * a}) / (x − ${a}) y evalúa el resultado para x = ${xVal}.`,
+          enunciado: `Simplifica (x² − ${a * a}) / (x − ${a}) y evalúa el resultado para x = ${xVal}.`,
           ...U.buildNumericChoices(ans, [xVal - a, xVal * xVal - a * a, xVal + a * a, ans + 2]),
-          explicacion: `Factorizamos la diferencia de cuadrados: (x − ${a})(x + ${a}) / (x − ${a}) = x + ${a}. Para x = ${xVal}: ${xVal} + ${a} = ${ans}.`,
+          explicacion: `Factorizamos: (x − ${a})(x + ${a}) / (x − ${a}) = x + ${a}. Para x = ${xVal}: ${xVal} + ${a} = ${ans}.`,
           etiquetas: ['fracciones-algebraicas', 'identidades-notables']
         };
       },
@@ -143,26 +152,23 @@
 
     '1bach': [
       () => {
-        const a1 = U.randInt(2, 8);
-        const d = U.pick([2, 3, 4, 5]);
-        // S = a1 / (1 - 1/d) = a1 * d / (d - 1)
+        const a1 = U.randInt(2, 6);
+        const d = U.pick([2, 3, 4]);
         const res = U.simplifyFraction(a1 * d, d - 1);
         return {
-          enunciado: `Calcula la suma de todos los términos de la progresión geométrica infinita con a₁ = ${a1} y razón r = 1/${d}.`,
+          enunciado: `Calcula la suma de la progresión geométrica infinita con a₁ = ${a1} y razón r = 1/${d}.`,
           ...U.buildFractionChoices(res, [
             U.simplifyFraction(a1, d - 1),
             U.simplifyFraction(a1 * d, d + 1),
             U.simplifyFraction(a1 * (d - 1), d)
           ]),
-          explicacion: `Como |r| < 1, S∞ = a₁ / (1 − r) = ${a1} / (1 − 1/${d}) = ${a1} / (${d - 1}/${d}) = ${U.fmtFrac(res)}.`,
+          explicacion: `Como |r| < 1, S∞ = a₁ / (1 − r) = ${a1} / (${d - 1}/${d}) = ${U.fmtFrac(res)}.`,
           etiquetas: ['serie-geometrica', 'fracciones']
         };
       },
       () => {
         const a = U.randInt(1, 5);
         const b = U.randInt(1, 5);
-        const res = U.simplifyFraction(a, a + b);
-        const den = a + b;
         return {
           enunciado: `Al descomponer (${a}x + ${a * b}) / [x(x + ${b})] en fracciones simples A/x + B/(x + ${b}), ¿cuál es el valor de A?`,
           ...U.buildNumericChoices(a, [b, a + b, -a, a * b]),
@@ -186,14 +192,13 @@
             U.simplifyFraction(a + b, c + d || 1),
             { n: 0, d: 1 }
           ]),
-          explicacion: `Al tener el mismo grado en numerador y denominador (grado 2), el límite es el cociente de coeficientes líderes: ${U.fmtFrac(res)}.`,
+          explicacion: `Mismo grado (2) ⇒ cociente de coeficientes líderes: ${U.fmtFrac(res)}.`,
           etiquetas: ['limites-racionales', 'calculo']
         };
       },
       () => {
-        const a = U.randInt(1, 4);
         const n = U.pick([2, 3]);
-        // Integral de 0 a a de x^n dx = a^(n+1) / (n+1)
+        const a = n === 3 ? U.pick([1, 2]) : U.pick([1, 2, 3]);
         const res = U.simplifyFraction(Math.pow(a, n + 1), n + 1);
         return {
           enunciado: `Calcula como fracción irreducible la integral definida: ∫₀${U.sup(a)} x${U.sup(n)} dx`,
@@ -202,7 +207,7 @@
             U.simplifyFraction(Math.pow(a, n + 1), n),
             U.simplifyFraction(n * Math.pow(a, n - 1), 1)
           ]),
-          explicacion: `Primitiva: x${U.sup(n + 1)}/${n + 1}. Evaluando entre 0 y ${a}: ${a}${U.sup(n + 1)}/${n + 1} = ${U.fmtFrac(res)}.`,
+          explicacion: `Primitiva: x${U.sup(n + 1)}/${n + 1}. Entre 0 y ${a}: ${a}${U.sup(n + 1)}/${n + 1} = ${U.fmtFrac(res)}.`,
           etiquetas: ['integrales-definidas', 'fracciones']
         };
       }
@@ -212,29 +217,29 @@
   const prob = {
     '1eso': [
       () => {
-        const d1 = U.pick([3, 4, 5, 6]);
-        const d2 = U.pick([4, 5, 6, 8]);
+        const pair = U.pick([[3, 6], [4, 8], [2, 4], [2, 6], [3, 4], [2, 3]]);
+        const [d1, d2] = pair;
         const f1 = { n: 1, d: d1 };
         const f2 = { n: 1, d: d2 };
         const gastado = U.addFrac(f1, f2);
         const queda = U.subFrac({ n: 1, d: 1 }, gastado);
         return {
-          enunciado: `De un depósito de agua lleno, se consume ${U.fmtFrac(f1)} por la mañana y ${U.fmtFrac(f2)} por la tarde. ¿Qué fracción del depósito queda llena?`,
+          enunciado: `De un depósito lleno se consume ${U.fmtFrac(f1)} por la mañana y ${U.fmtFrac(f2)} por la tarde. ¿Qué fracción queda llena?`,
           ...U.buildFractionChoices(queda, [gastado, U.subFrac(f1, f2), { n: 1, d: d1 + d2 }]),
           explicacion: `Se consume ${U.fmtFrac(f1)} + ${U.fmtFrac(f2)} = ${U.fmtFrac(gastado)}. Queda 1 − ${U.fmtFrac(gastado)} = ${U.fmtFrac(queda)}.`,
           etiquetas: ['problema-deposito', 'fracciones']
         };
       },
       () => {
-        const pair = U.pick([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [3, 8], [5, 8]]);
+        const pair = U.pick([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [3, 8]]);
         const [num, den] = pair;
-        const mult = U.randInt(5, 14);
+        const mult = U.randInt(2, 8);
         const total = den * mult;
         const ans = num * mult;
         return {
           enunciado: `Un libro tiene ${total} páginas. Si Marta ya ha leído ${num}/${den} del libro, ¿cuántas páginas lleva leídas?`,
           ...U.buildNumericChoices(ans, [total - ans, Math.round(total / den), ans + mult, ans - mult], 'páginas'),
-          explicacion: `Calculamos (${num}/${den}) de ${total} = (${total} : ${den}) · ${num} = ${mult} · ${num} = ${ans} páginas.`,
+          explicacion: `(${num}/${den}) de ${total} = (${total} : ${den}) · ${num} = ${mult} · ${num} = ${ans} páginas.`,
           etiquetas: ['fraccion-de-cantidad']
         };
       }
@@ -248,13 +253,13 @@
         const gasto2 = U.mulFrac({ n: 1, d: d2 }, resto1);
         const queda = U.subFrac(resto1, gasto2);
         return {
-          enunciado: `Un excursionista recorre 1/${d1} de una ruta el primer día y 1/${d2} de lo que le quedaba el segundo día. ¿Qué fracción de la ruta le falta por recorrer?`,
+          enunciado: `Un excursionista recorre 1/${d1} de una ruta el primer día y 1/${d2} de lo que le quedaba el segundo día. ¿Qué fracción le falta por recorrer?`,
           ...U.buildFractionChoices(queda, [
             U.subFrac({ n: 1, d: 1 }, U.addFrac({ n: 1, d: d1 }, { n: 1, d: d2 })),
             gasto2,
             resto1
           ]),
-          explicacion: `Tras el primer día queda ${U.fmtFrac(resto1)}. El segundo día recorre (1/${d2})·(${U.fmtFrac(resto1)}) = ${U.fmtFrac(gasto2)}. Falta ${U.fmtFrac(resto1)} − ${U.fmtFrac(gasto2)} = ${U.fmtFrac(queda)}.`,
+          explicacion: `Tras el primer día queda ${U.fmtFrac(resto1)}. El segundo recorre (1/${d2})·(${U.fmtFrac(resto1)}) = ${U.fmtFrac(gasto2)}. Falta ${U.fmtFrac(queda)}.`,
           etiquetas: ['fraccion-del-resto']
         };
       }
@@ -267,13 +272,13 @@
         const tasa = U.addFrac({ n: 1, d: a }, { n: 1, d: b });
         const tiempo = U.simplifyFraction(tasa.d, tasa.n);
         return {
-          enunciado: `Un grifo llena un tanque en ${a} horas y otro grifo lo llena en ${b} horas. ¿Cuánto tiempo tardarán en llenarlo abriendo los dos a la vez?`,
+          enunciado: `Un grifo llena un tanque en ${a} horas y otro en ${b} horas. ¿Cuánto tardarán abriendo los dos a la vez?`,
           ...U.buildFractionChoices(tiempo, [
             { n: a + b, d: 2 },
             { n: a + b, d: 1 },
             tasa
           ], 'h'),
-          explicacion: `En 1 hora llenan 1/${a} + 1/${b} = ${U.fmtFrac(tasa)} del tanque. Por tanto, tardan la inversa: ${U.fmtFrac(tiempo)} h.`,
+          explicacion: `En 1 hora llenan 1/${a} + 1/${b} = ${U.fmtFrac(tasa)}. Tardan la inversa: ${U.fmtFrac(tiempo)} h.`,
           etiquetas: ['problema-grifos', 'trabajo-conjunto']
         };
       }
@@ -285,13 +290,13 @@
         const [v1, v2] = U.pick(pairs);
         const media = U.simplifyFraction(2 * v1 * v2, v1 + v2);
         return {
-          enunciado: `Un coche recorre un trayecto de ida a ${v1} km/h y vuelve por la misma carretera a ${v2} km/h. ¿Cuál es su velocidad media en el recorrido total?`,
+          enunciado: `Un coche recorre la ida a ${v1} km/h y vuelve por la misma carretera a ${v2} km/h. ¿Cuál es su velocidad media total?`,
           ...U.buildFractionChoices(media, [
             U.simplifyFraction(v1 + v2, 2),
             U.simplifyFraction(v1 * v2, v1 + v2),
             U.simplifyFraction(v1 + v2, 1)
           ], 'km/h'),
-          explicacion: `La velocidad media es la media armónica: 2·v₁·v₂ / (v₁ + v₂) = ${2 * v1 * v2} / ${v1 + v2} = ${U.fmtFrac(media)} km/h.`,
+          explicacion: `Media armónica: 2·v₁·v₂ / (v₁ + v₂) = ${2 * v1 * v2} / ${v1 + v2} = ${U.fmtFrac(media)} km/h.`,
           etiquetas: ['media-armonica', 'velocidad-media']
         };
       }
@@ -299,12 +304,12 @@
 
     '1bach': [
       () => {
-        const rojas = U.randInt(3, 6);
-        const azules = U.randInt(3, 6);
+        const rojas = U.randInt(2, 4);
+        const azules = U.randInt(2, 4);
         const total = rojas + azules;
         const prob2Rojas = U.simplifyFraction(rojas * (rojas - 1), total * (total - 1));
         return {
-          enunciado: `Una urna contiene ${rojas} bolas rojas y ${azules} azules. Si se extraen 2 bolas sin reemplazamiento, ¿cuál es la probabilidad de que ambas sean rojas?`,
+          enunciado: `Una urna tiene ${rojas} bolas rojas y ${azules} azules. Si se extraen 2 bolas sin reemplazamiento, ¿cuál es la probabilidad de que ambas sean rojas?`,
           ...U.buildFractionChoices(prob2Rojas, [
             U.simplifyFraction(rojas * rojas, total * total),
             U.simplifyFraction(rojas, total),

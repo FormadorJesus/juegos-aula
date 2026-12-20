@@ -136,13 +136,13 @@
         };
       },
       () => {
-        const a = U.nonZero(-4, 5);
-        const b = U.nonZero(-6, 6);
+        const a = U.nonZero(-3, 4);
+        const b = U.nonZero(-5, 5);
         const c = U.nonZero(-5, 5);
         const x0 = U.randInt(-2, 3);
         const ans = 2 * a * x0 + b;
         return {
-          enunciado: `Calcula la pendiente de la recta tangente a f(x) = ${U.fmtQuadratic(a, b, c)} en el punto de abscisa x = ${U.fmtNum(x0)}.`,
+          enunciado: `Calcula la pendiente de la recta tangente a f(x) = ${U.fmtQuadratic(a, b, c)} en x = ${U.fmtNum(x0)}.`,
           ...U.buildNumericChoices(ans, [a * x0 * x0 + b * x0 + c, 2 * a * x0 - b, a * x0 + b, ans + 2]),
           explicacion: `La pendiente es f'(${U.fmtNum(x0)}). Como f'(x) = ${U.fmtLinear(2 * a, b)}, resulta f'(${U.fmtNum(x0)}) = ${U.fmtNum(ans)}.`,
           etiquetas: ['derivada-punto', 'recta-tangente']
@@ -153,24 +153,22 @@
     '2bach': [
       () => {
         const r = U.nonZero(-5, 5);
-        // f(x) = x^2 - 2*r*x + 5 -> f'(x) = 2x - 2r = 0 -> x = r
         const b = -2 * r;
         const c = U.randInt(1, 9);
         return {
-          enunciado: `¿En qué valor de x alcanza su mínimo relativo la función f(x) = ${U.fmtQuadratic(1, b, c)}?`,
+          enunciado: `¿En qué valor de x alcanza su mínimo relativo f(x) = ${U.fmtQuadratic(1, b, c)}?`,
           ...U.buildNumericChoices(r, [-r, 2 * r, c, r + 1]),
-          explicacion: `Derivamos e igualamos a 0: f'(x) = ${U.fmtLinear(2, b)} = 0 ⇒ x = ${U.fmtNum(r)}. Como f''(x) = 2 > 0, es mínimo.`,
+          explicacion: `f'(x) = ${U.fmtLinear(2, b)} = 0 ⇒ x = ${U.fmtNum(r)}. Como f''(x) = 2 > 0, es mínimo.`,
           etiquetas: ['extremos-relativos', 'derivadas']
         };
       },
       () => {
         const xInfl = U.nonZero(-4, 4);
-        // f(x) = x^3 - 3*xInfl*x^2 + 2 -> f''(x) = 6x - 6*xInfl = 0 -> x = xInfl
         const b = -3 * xInfl;
         return {
           enunciado: `Halla la abscisa x del punto de inflexión de f(x) = x³ ${b > 0 ? '+ ' + b : '− ' + Math.abs(b)}x² + 4.`,
           ...U.buildNumericChoices(xInfl, [-xInfl, 2 * xInfl, 0, xInfl + 1]),
-          explicacion: `f'(x) = 3x² ${2 * b > 0 ? '+ ' + 2 * b : '− ' + Math.abs(2 * b)}x ⇒ f''(x) = 6x ${2 * b > 0 ? '+ ' + 2 * b : '− ' + Math.abs(2 * b)} = 0 ⇒ x = ${U.fmtNum(xInfl)}.`,
+          explicacion: `f''(x) = 6x ${2 * b > 0 ? '+ ' + 2 * b : '− ' + Math.abs(2 * b)} = 0 ⇒ x = ${U.fmtNum(xInfl)}.`,
           etiquetas: ['punto-inflexion', 'segunda-derivada']
         };
       }
@@ -181,13 +179,13 @@
     '1eso': [
       () => {
         const bajada = U.randInt(2, 5);
-        const precioKm = U.randInt(2, 4);
-        const km = U.randInt(4, 12);
+        const precioKm = U.pick([2, 3]);
+        const km = U.randInt(3, 10);
         const total = bajada + precioKm * km;
         return {
-          enunciado: `La tarifa de un taxi viene dada por la función C(x) = ${precioKm}x + ${bajada}, donde x son los kilómetros recorridos y C(x) el precio en euros. ¿Cuánto cuesta un trayecto de ${km} km?`,
+          enunciado: `La tarifa de un taxi es C(x) = ${precioKm}x + ${bajada} euros (x en km). ¿Cuánto cuesta un trayecto de ${km} km?`,
           ...U.buildNumericChoices(total, [precioKm * km, bajada * km + precioKm, total + bajada, total - bajada], '€'),
-          explicacion: `C(${km}) = ${precioKm}·${km} + ${bajada} = ${precioKm * km} + ${bajada} = ${total} €.`,
+          explicacion: `C(${km}) = ${precioKm}·${km} + ${bajada} = ${total} €.`,
           etiquetas: ['problema-tarifa', 'funcion-afin']
         };
       }
@@ -195,17 +193,15 @@
 
     '2eso': [
       () => {
-        const fijoA = U.pick([10, 12, 15, 20]);
         const precioA = U.pick([2, 3]);
         const precioB = precioA + U.pick([2, 3, 5]);
-        // fijoA + precioA*x = precioB*x -> x = fijoA / (precioB - precioA)
         const diff = precioB - precioA;
-        const xEq = U.randInt(3, 8);
+        const xEq = U.randInt(3, 7);
         const fijoSafe = diff * xEq;
         return {
-          enunciado: `El gimnasio A cobra ${fijoSafe} € de matrícula más ${precioA} € por clase. El gimnasio B no cobra matrícula, pero cobra ${precioB} € por clase. ¿Con cuántas clases cuestan exactamente lo mismo?`,
+          enunciado: `El gimnasio A cobra ${fijoSafe} € de matrícula más ${precioA} €/clase. El B no cobra matrícula pero cobra ${precioB} €/clase. ¿Con cuántas clases cuestan igual?`,
           ...U.buildNumericChoices(xEq, [xEq + 2, Math.max(1, xEq - 2), fijoSafe, xEq * precioB], 'clases'),
-          explicacion: `Igualamos ${fijoSafe} + ${precioA}x = ${precioB}x ⇒ ${fijoSafe} = ${diff}x ⇒ x = ${xEq} clases.`,
+          explicacion: `${fijoSafe} + ${precioA}x = ${precioB}x ⇒ ${fijoSafe} = ${diff}x ⇒ x = ${xEq} clases.`,
           etiquetas: ['comparacion-tarifas', 'interseccion-rectas']
         };
       }
@@ -213,14 +209,13 @@
 
     '3eso': [
       () => {
-        const tMax = U.randInt(2, 5);
-        // h(t) = -5t^2 + 10*tMax*t -> altura max en t = tMax, valor = 5*tMax^2
+        const tMax = U.randInt(2, 4);
         const b = 10 * tMax;
         const hMax = 5 * tMax * tMax;
         return {
-          enunciado: `La altura (en metros) de un balón lanzado hacia arriba sigue la función h(t) = −5t² + ${b}t, con t en segundos. ¿Cuál es la altura máxima que alcanza el balón?`,
+          enunciado: `La altura de un balón sigue h(t) = −5t² + ${b}t metros (t en segundos). ¿Cuál es la altura máxima que alcanza?`,
           ...U.buildNumericChoices(hMax, [tMax, b, hMax + 10, Math.round(hMax / 2)], 'm'),
-          explicacion: `El máximo está en el vértice t = −${b}/(−10) = ${tMax} s. Sustituyendo: h(${tMax}) = −5(${tMax}²) + ${b}(${tMax}) = ${hMax} m.`,
+          explicacion: `Vértice en t = −${b}/(−10) = ${tMax} s. Altura: h(${tMax}) = 5·${tMax}² = ${hMax} m.`,
           etiquetas: ['problema-parabola', 'altura-maxima']
         };
       }
@@ -231,9 +226,9 @@
         const cf = U.pick([200, 400, 500, 600]);
         const cv = U.randInt(4, 15);
         return {
-          enunciado: `El coste medio por unidad al fabricar x artículos es C_m(x) = (${cv}x + ${cf}) / x euros. Cuando la producción crece indefinidamente (x → ∞), ¿a qué valor tiende el coste por unidad (asíntota horizontal)?`,
+          enunciado: `El coste medio por unidad es C_m(x) = (${cv}x + ${cf}) / x euros. Cuando x → ∞, ¿a qué valor tiende el coste por unidad?`,
           ...U.buildNumericChoices(cv, [cf, cv + cf, 0, cv + 1], '€'),
-          explicacion: `lim(x→∞) (${cv}x + ${cf})/x = ${cv} €. La asíntota horizontal es y = ${cv}.`,
+          explicacion: `lim(x→∞) (${cv}x + ${cf})/x = ${cv} € (asíntota horizontal y = ${cv}).`,
           etiquetas: ['asintota-horizontal', 'coste-medio']
         };
       }
@@ -241,14 +236,14 @@
 
     '1bach': [
       () => {
-        const a = U.randInt(2, 5);
-        const b = U.randInt(3, 10);
+        const a = U.randInt(2, 4);
+        const b = U.randInt(2, 8);
         const t0 = U.randInt(2, 4);
         const vel = 2 * a * t0 + b;
         return {
-          enunciado: `La posición de un vehículo (en metros) viene dada por s(t) = ${a}t² + ${b}t, donde t se mide en segundos. ¿Cuál es su velocidad instantánea a los ${t0} segundos?`,
+          enunciado: `La posición de un vehículo es s(t) = ${a}t² + ${b}t metros. ¿Cuál es su velocidad instantánea a los ${t0} segundos?`,
           ...U.buildNumericChoices(vel, [a * t0 * t0 + b * t0, a * t0 + b, 2 * a * t0, vel + b], 'm/s'),
-          explicacion: `La velocidad instantánea es la derivada v(t) = s'(t) = ${2 * a}t + ${b}. Para t = ${t0}: v(${t0}) = ${vel} m/s.`,
+          explicacion: `v(t) = s'(t) = ${2 * a}t + ${b} ⇒ v(${t0}) = ${vel} m/s.`,
           etiquetas: ['velocidad-instantanea', 'derivadas']
         };
       }
@@ -256,13 +251,13 @@
 
     '2bach': [
       () => {
-        const perimetro = U.pick([40, 60, 80, 100, 120]);
+        const perimetro = U.pick([20, 40, 60, 80]);
         const lado = perimetro / 4;
         const areaMax = lado * lado;
         return {
-          enunciado: `Se dispone de ${perimetro} m de valla para cercar un terreno rectangular. Usando optimización con derivadas, ¿cuál es el área máxima posible que se puede encerrar?`,
+          enunciado: `Se dispone de ${perimetro} m de valla para cercar un terreno rectangular. ¿Cuál es el área máxima posible?`,
           ...U.buildNumericChoices(areaMax, [lado, perimetro * perimetro / 4, areaMax - 25, Math.round(areaMax / 2)], 'm²'),
-          explicacion: `Perímetro 2x + 2y = ${perimetro} ⇒ y = ${perimetro / 2} − x. A(x) = x(${perimetro / 2} − x) ⇒ A'(x) = ${perimetro / 2} − 2x = 0 ⇒ x = ${lado} m, y = ${lado} m ⇒ Área máxima = ${areaMax} m².`,
+          explicacion: `El rectángulo de área máxima es el cuadrado de lado ${perimetro}/4 = ${lado} m ⇒ Área = ${lado}² = ${areaMax} m².`,
           etiquetas: ['optimizacion-derivadas', 'area-maxima']
         };
       }

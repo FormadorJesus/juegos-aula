@@ -24,7 +24,7 @@
   const TEMAS = {
     enteros: { id: 'enteros', label: 'Números Enteros', corto: 'Enteros' },
     fracciones: { id: 'fracciones', label: 'Fracciones', corto: 'Fracciones' },
-    potencias: { id: 'potencias', label: 'Potencias', corto: 'Potencias' },
+    potencias: { id: 'potencias', label: 'Potencias y Raíces', corto: 'Potencias y Raíces' },
     ecuaciones: { id: 'ecuaciones', label: 'Ecuaciones', corto: 'Ecuaciones' },
     funciones: { id: 'funciones', label: 'Funciones', corto: 'Funciones' }
   };
@@ -78,7 +78,7 @@
     if (TEMAS[k]) return k;
     if (k.includes('enter') || k === 'entros') return 'enteros';
     if (k.includes('fracc')) return 'fracciones';
-    if (k.includes('poten')) return 'potencias';
+    if (k.includes('poten') || k.includes('raic') || k.includes('radic')) return 'potencias';
     if (k.includes('ecuac')) return 'ecuaciones';
     if (k.includes('funci')) return 'funciones';
     return null;
@@ -153,8 +153,8 @@
   }
 
   function calcularTiempoSugerido(nivel, tipo) {
-    const base = tipo === 'problema' ? 35 : 18;
-    const extra = (NIVELES[nivel]?.orden || 1) * 3;
+    const base = tipo === 'problema' ? 20 : 12;
+    const extra = (NIVELES[nivel]?.orden || 1) * 2;
     return base + extra;
   }
 
