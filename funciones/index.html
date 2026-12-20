@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MISIÓN DOMINIO: NAVEGACIÓN CÓSMICA — 1.º Bachillerato</title>
+  <title>MISIÓN DOMINIO: FLOTA ESTELAR — 1.º Bachillerato</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4C24 22 15 41 11 58C19 49 27 44 35 45C42 46 48 51 53 58C48 40 40 22 32 4Z' fill='%23ffbb33'/%3E%3C/svg%3E" />
+  <meta name="description" content="Navega con tu crucero de la Flota Estelar estilo Star Trek cruzando barreras subespaciales de funciones por los puntos fuera del dominio o mediante Salto Warp cuando Dom(f) = ℝ." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&family=JetBrains+Mono:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -12,11 +17,11 @@
 
   <!-- BARRA DE HERRAMIENTAS DEL MODO LÁPIZ -->
   <div id="drawToolbar" class="draw-toolbar" role="toolbar" aria-label="Herramientas de pizarra">
-    <span class="draw-badge">✏️ PIZARRA ACTIVA</span>
-    <button class="color-btn selected" data-color="#ffd000" style="background:#ffd000" title="Amarillo"></button>
-    <button class="color-btn" data-color="#00f0ff" style="background:#00f0ff" title="Cian"></button>
+    <span class="draw-badge">✏️ PIZARRA TÁCTICA</span>
+    <button class="color-btn selected" data-color="#ffbb33" style="background:#ffbb33" title="Ámbar LCARS"></button>
+    <button class="color-btn" data-color="#66ccff" style="background:#66ccff" title="Cian Flota"></button>
     <button class="color-btn" data-color="#ffffff" style="background:#ffffff" title="Blanco"></button>
-    <button class="color-btn" data-color="#ff2a85" style="background:#ff2a85" title="Magenta"></button>
+    <button class="color-btn" data-color="#ff4757" style="background:#ff4757" title="Alerta Roja"></button>
     <button id="btnEraser" class="tool-btn" title="Goma de borrar">🧽 Goma</button>
     <button id="btnClearDraw" class="tool-btn" title="Borrar todo el dibujo">🗑️ Limpiar</button>
     <button id="btnCloseDraw" class="btn btn-amber btn-small">✅ Volver a controles</button>
@@ -25,31 +30,50 @@
   <!-- BOTÓN RÁPIDO PARA BORRAR TRAZOS SI QUEDAN EN PANTALLA -->
   <button id="btnQuickClearInk" class="btn btn-ghost btn-small floating-clear-ink">🗑️ Borrar anotaciones</button>
 
-  <!-- APLICACIÓN PRINCIPAL -->
+  <!-- APLICACIÓN PRINCIPAL — PUENTE DE MANDO LCARS -->
   <div class="app-shell">
-    <!-- BARRA SUPERIOR -->
+    <!-- BARRA SUPERIOR LCARS -->
     <header class="top-bar">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">🛸</div>
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="deltaGold" x1="12" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fff4c2" />
+                <stop offset="38%" stop-color="#ffbb33" />
+                <stop offset="78%" stop-color="#d97b00" />
+                <stop offset="100%" stop-color="#ffdd77" />
+              </linearGradient>
+            </defs>
+            <path d="M32 4C24 22 15 41 11 58C19 49 27 44 35 45C42 46 48 51 53 58C48 40 40 22 32 4Z" fill="url(#deltaGold)" stroke="#fff2bf" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M32 23L34.3 30.2L41 32.5L34.3 34.8L32 41.5L29.7 34.8L23 32.5L29.7 30.2L32 23Z" fill="#081022"/>
+          </svg>
+        </div>
         <div class="brand-text">
-          <h1>MISIÓN DOMINIO: NAVEGACIÓN CÓSMICA</h1>
-          <span>Matemáticas 1.º Bachillerato · Dominio de Funciones</span>
+          <h1>MISIÓN DOMINIO: FLOTA ESTELAR</h1>
+          <span>Astrometría · 1.º Bachillerato · Dominio de Funciones</span>
         </div>
       </div>
 
       <div class="mission-selector-wrap">
         <select id="missionSelect" class="mission-select" aria-label="Selector de misión">
-          <option value="mix">🌌 Misión Completa (Mezcla)</option>
+          <option value="mix">🌌 Misión Completa (10 Sectores)</option>
           <option value="racionales">➗ Racionales (Denominador = 0)</option>
           <option value="radicales">√ Radicales (Índice par)</option>
           <option value="logaritmicas">📈 Logarítmicas (Argumento ≤ 0)</option>
           <option value="pro">⚡ Nivel Pro: Combinadas y Trampas (Dom = ℝ)</option>
         </select>
+
+        <select id="shipSelect" class="ship-select" aria-label="Selector de nave de la Flota Estelar" title="Cambiar nave de la Flota Estelar">
+          <option value="enterprise">🛸 USS Enterprise</option>
+          <option value="voyager">🛸 USS Voyager</option>
+          <option value="defiant">🛸 USS Defiant</option>
+        </select>
       </div>
 
       <div class="hud-stats">
         <div class="stat-pill">
-          <span class="label">Onda</span>
+          <span class="label">Sector</span>
           <span id="statLevel" class="val">1/10</span>
         </div>
         <div class="stat-pill">
@@ -60,71 +84,84 @@
           <span class="label">Racha</span>
           <span id="statStreak" class="val">0🔥</span>
         </div>
-        <div class="shields-box">
-          <div id="shieldsDisplay" class="shield-icons" title="Escudos de la nave">
-            <span class="shield-icon">🛡️</span>
-            <span class="shield-icon">🛡️</span>
-            <span class="shield-icon">🛡️</span>
+        <div class="shields-box" title="Escudos deflectores de la nave">
+          <span class="shields-lbl">Escudos</span>
+          <div id="shieldsDisplay" class="shield-icons">
+            <span class="shield-icon" aria-label="Escudo 1"></span>
+            <span class="shield-icon" aria-label="Escudo 2"></span>
+            <span class="shield-icon" aria-label="Escudo 3"></span>
           </div>
-          <button id="btnRecharge" class="btn btn-ghost btn-small" title="Recargar escudos">⚡</button>
+          <button id="btnRecharge" class="btn btn-ghost btn-small btn-icon-only" title="Recargar escudos deflectores">⚡</button>
         </div>
       </div>
 
       <div class="top-actions">
-        <button id="btnPencil" class="btn btn-amber">✏️ Modo Lápiz</button>
-        <button id="btnMute" class="btn btn-ghost" title="Activar o silenciar sonido">🔊</button>
-        <button id="btn-fullscreen" class="btn btn-fullscreen" type="button" title="Ver a pantalla completa">⛶ Pantalla</button>
+        <button id="btnPencil" class="btn btn-amber btn-compact">✏️ Pizarra</button>
+        <button id="btnMute" class="btn btn-ghost btn-compact" title="Activar o silenciar sonido">🔊</button>
+        <button id="btn-fullscreen" class="btn btn-fullscreen btn-compact" type="button" title="Ver a pantalla completa">⛶ Pantalla</button>
       </div>
     </header>
 
-    <!-- ÁREA PRINCIPAL -->
+    <!-- ÁREA PRINCIPAL DEL PUENTE -->
     <main class="main-grid">
-      <!-- COLUMNA IZQUIERDA: FUNCIÓN Y VISOR ESPACIAL -->
+      <!-- COLUMNA IZQUIERDA: FUNCIÓN Y VISOR ASTROMÉTRICO -->
       <section class="viewport-column">
         <div class="function-banner">
           <div class="func-meta">
             <span id="categoryBadge" class="category-badge">FUNCIÓN RACIONAL</span>
-            <span class="mission-prompt">Encuentra un punto <strong>x</strong> donde <strong>f(x) NO exista</strong> para cruzar a salvo:</span>
+            <span class="mission-prompt">Fija un valor <strong>x</strong> donde <strong>f(x) NO exista</strong> para abrir paso seguro:</span>
           </div>
           <div class="math-display-box">
             <div id="mathFormula" class="math-expr"></div>
           </div>
         </div>
 
+        <!-- BARRA DE ESTADO DEL VISOR (FUERA DEL CANVAS PARA EVITAR SOLAPAMIENTOS) -->
+        <div class="viewport-toolbar">
+          <span class="viewport-hint">👆 Toca el visor o el eje X para fijar coordenada · Flechas ←/→ ajustan ±0.5</span>
+          <div class="viewport-legend">
+            <span><i class="legend-dot dot-danger"></i>Barrera activa (existe)</span>
+            <span><i class="legend-dot dot-safe"></i>Brecha segura (no existe)</span>
+          </div>
+        </div>
+
         <div class="canvas-frame" id="canvasFrame">
           <canvas id="spaceCanvas"></canvas>
-          <div class="canvas-hint-tag">👆 Toca el eje X o usa el teclado para elegir la coordenada de cruce</div>
-          <div class="canvas-legend">
-            <span><i class="legend-dot" style="background:#ff2a85"></i>Onda peligrosa (existe)</span>
-            <span><i class="legend-dot" style="background:#00ff88"></i>Brecha segura (no existe)</span>
-          </div>
 
-          <!-- PANEL DE RESULTADO Y EXPLICACIÓN -->
+          <!-- BOTÓN FLOTANTE SIEMPRE DISPONIBLE AL CERRAR EL PANEL TRAS RESOLVER/REVELAR -->
+          <button id="btnFloatingNext" class="btn btn-emerald floating-next" style="display:none;">
+            Siguiente sector ➜
+          </button>
+
+          <!-- PANEL TÁCTICO LCARS DE RESULTADO Y EXPLICACIÓN -->
           <div id="feedbackOverlay" class="feedback-overlay" role="status" aria-live="polite">
             <div class="feedback-header">
               <div id="feedbackTitle" class="feedback-title"></div>
-              <button id="btnCloseFeedback" class="btn btn-ghost btn-small">✕</button>
+              <button id="btnCloseFeedback" class="btn btn-ghost btn-small" title="Ocultar aviso para inspeccionar el visor">✕ Ver visor</button>
             </div>
             <div id="feedbackBody" class="feedback-body"></div>
-            <div id="domainBox" class="domain-pill" style="display:none;"></div>
-            <div class="feedback-actions">
-              <button id="btnRetryWave" class="btn btn-ghost" style="display:none;">🔄 Intentar otra coordenada</button>
-              <button id="btnNextWave" class="btn btn-emerald">Siguiente onda cósmica ➜</button>
+            <div class="feedback-footer">
+              <div id="domainBox" class="domain-pill" style="display:none;"></div>
+              <div class="feedback-actions">
+                <button id="btnRechargeInline" class="btn btn-amber btn-small" style="display:none;">⚡ Recargar escudos</button>
+                <button id="btnRetryWave" class="btn btn-ghost btn-small" style="display:none;">🔄 Otra coordenada</button>
+                <button id="btnNextWave" class="btn btn-emerald btn-small">Siguiente sector ➜</button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- COLUMNA DERECHA: CONSOLA TÁCTIL DE PILOTAJE -->
+      <!-- COLUMNA DERECHA: CONSOLA TÁCTIL LCARS DE TIMÓN -->
       <aside class="control-panel">
         <div class="panel-section-title">
-          <span>🎯 Coordenada de cruce</span>
-          <span style="color:var(--text-muted); font-size:0.82rem;">Rango visible: [-8, 8]</span>
+          <span>🎯 TIMÓN ASTROMÉTRICO</span>
+          <span class="panel-range-tag">Rango [−8, 8]</span>
         </div>
 
         <div class="coord-readout">
           <span class="coord-prefix">x =</span>
-          <div id="coordValue" class="coord-value placeholder">Elige un número</div>
+          <div id="coordValue" class="coord-value placeholder">Elige valor</div>
         </div>
 
         <div class="slider-wrap">
@@ -134,7 +171,7 @@
           </div>
         </div>
 
-        <!-- TECLADO NUMÉRICO TÁCTIL GRANDE -->
+        <!-- TECLADO NUMÉRICO LCARS -->
         <div class="numpad" role="group" aria-label="Teclado numérico táctil">
           <button class="num-key" data-key="7">7</button>
           <button class="num-key" data-key="8">8</button>
@@ -144,42 +181,49 @@
           <button class="num-key" data-key="4">4</button>
           <button class="num-key" data-key="5">5</button>
           <button class="num-key" data-key="6">6</button>
-          <button class="num-key op" data-key="sign" title="Cambiar signo negativo/positivo">±</button>
+          <button class="num-key op" data-key="sign" title="Cambiar signo positivo/negativo">±</button>
 
           <button class="num-key" data-key="1">1</button>
           <button class="num-key" data-key="2">2</button>
           <button class="num-key" data-key="3">3</button>
-          <button class="num-key clear" data-key="clear" title="Limpiar">C</button>
+          <button class="num-key clear" data-key="clear" title="Limpiar coordenada">C</button>
 
           <button class="num-key" data-key="0" style="grid-column: span 2;">0</button>
           <button class="num-key" data-key=".">.</button>
-          <button class="num-key op" data-key="-">−</button>
+          <button class="num-key op" data-key="-" title="Signo menos">−</button>
         </div>
 
-        <!-- ACCIONES PRINCIPALES DE NAVEGACIÓN -->
+        <!-- ACCIONES DE PROPULSIÓN -->
         <div class="launch-group">
-          <button id="btnLaunch" class="btn btn-cyan btn-launch">🚀 LANZAR NAVE</button>
-          <button id="btnWarp" class="btn btn-magenta btn-warp">⚡ SALTO HIPERESPACIAL (Dom = ℝ)</button>
+          <button id="btnLaunch" class="btn btn-amber btn-launch">🚀 IMPULSO · TRAZAR RUMBO</button>
+          <button id="btnNextConsole" class="btn btn-emerald btn-launch" style="display:none;">➜ SIGUIENTE SECTOR</button>
+          <button id="btnWarp" class="btn btn-blue btn-warp">⚡ SALTO WARP (Dom = ℝ)</button>
         </div>
 
-        <!-- CAJA DE PISTA -->
+        <!-- CAJA DE PISTA CIENTÍFICA -->
         <div id="hintBox" class="hint-box"></div>
 
-        <!-- HERRAMIENTAS DEL PROFESOR -->
+        <!-- HERRAMIENTAS DEL OFICIAL CIENTÍFICO / PROFESOR -->
         <div class="teacher-tools">
-          <button id="btnHint" class="btn btn-ghost">💡 Pista</button>
-          <button id="btnReveal" class="btn btn-ghost">📊 Revelar Gráfica</button>
+          <button id="btnHint" class="btn btn-ghost btn-small">💡 Pista Científica</button>
+          <button id="btnReveal" class="btn btn-ghost btn-small">📊 Escáner (Gráfica)</button>
         </div>
       </aside>
     </main>
   </div>
 
-  <!-- MODAL DE RESUMEN AL COMPLETAR TODAS LAS ONDAS DEL MODO -->
+  <!-- MODAL DE RESUMEN AL COMPLETAR EL SECTOR -->
   <div id="summaryModal" class="modal-backdrop">
     <div class="modal-card">
-      <h2>🏆 ¡SECTOR COMPLETADO!</h2>
-      <p style="font-size:1.12rem; color:var(--text-muted); line-height:1.45;">
-        La tripulación ha superado todas las ondas cósmicas de esta misión. ¡Excelente trabajo con el dominio de funciones!
+      <div class="modal-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="54" height="54" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 4C24 22 15 41 11 58C19 49 27 44 35 45C42 46 48 51 53 58C48 40 40 22 32 4Z" fill="#ffbb33" stroke="#fff2bf" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M32 23L34.3 30.2L41 32.5L34.3 34.8L32 41.5L29.7 34.8L23 32.5L29.7 30.2L32 23Z" fill="#081022"/>
+        </svg>
+      </div>
+      <h2>CUADRANTE DESPEJADO · ¡MISIÓN CUMPLIDA!</h2>
+      <p class="modal-sub">
+        La tripulación ha cartografiado todas las barreras subespaciales con precisión matemática. ¡Larga vida y prosperidad!
       </p>
       <div class="modal-stats">
         <div class="modal-stat-box">
@@ -188,16 +232,16 @@
         </div>
         <div class="modal-stat-box">
           <div id="sumCleared" class="big">0</div>
-          <div class="lbl">Ondas superadas</div>
+          <div class="lbl">Sectores superados</div>
         </div>
         <div class="modal-stat-box">
           <div id="sumBestStreak" class="big">0</div>
           <div class="lbl">Mejor racha</div>
         </div>
       </div>
-      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
-        <button id="btnReplayMission" class="btn btn-cyan">🔄 Repetir misión</button>
-        <button id="btnNextCategory" class="btn btn-emerald">🌌 Misión Completa (Mezcla)</button>
+      <div class="modal-actions">
+        <button id="btnReplayMission" class="btn btn-amber">🔄 Repetir misión</button>
+        <button id="btnNextCategory" class="btn btn-emerald">🌌 Misión Completa (10 Sectores)</button>
       </div>
     </div>
   </div>

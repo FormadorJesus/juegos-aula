@@ -1,89 +1,187 @@
 /**
  * funciones/portada.js
- * Portada Pixel Art 16-bit animada para Misión Dominio: Navegación Cósmica (240x150).
+ * Portada HD animada estilo Star Trek para Misión Dominio: Flota Estelar (240x150).
+ * USS Enterprise alineándose y cruzando una brecha subespacial (asíntota vertical)
+ * sobre el sector estelar con telemetría LCARS.
  */
 (function (root) {
   'use strict';
   if (!root.PortadasPixel) return;
 
-  root.PortadasPixel.register('funciones', function (ctx, w, h, t, B) {
-    // 1. Cielo espacial profundo con nebulosa cian-azul
-    B.sky('portada_funciones', h, [
-      '#030917', '#081833', '#0e284d', '#091b36', '#040a17'
-    ]);
+  const imgs = {};
+  const SOURCES = {
+    bg: 'funciones/assets/bg/starfleet_sector.jpg',
+    ship: 'funciones/assets/ships/enterprise.png'
+  };
 
-    // Estrellas parpadeantes
-    for (let i = 0; i < 45; i++) {
-      const sx = Math.round(B.hash(i * 13) * w);
-      const sy = Math.round(B.hash(i * 29) * h);
-      const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.4 + i));
-      B.star(sx, sy, i % 4 === 0 ? '#7dd3fc' : '#f8fafc', i % 9 === 0, tw);
-    }
+  Object.entries(SOURCES).forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    imgs[k] = im;
+  });
 
-    // 2. Ejes de coordenadas cartesianas pixel-art
-    const axisY = Math.round(h * 0.56);
-    const axisX = Math.round(w * 0.5);
-    B.hline(12, axisY, w - 24, '#38bdf8', 0.42);
-    B.vline(axisX, 12, h - 24, '#38bdf8', 0.32);
-    for (let x = 24; x < w - 20; x += 16) {
-      B.vline(x, axisY - 2, 5, '#7dd3fc', 0.55);
-    }
+  function ready(k) {
+    const im = imgs[k];
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
+  }
 
-    // 3. Brecha segura (punto fuera del dominio: asíntota vertical x = breachX)
-    const breachX = Math.round(w * 0.64);
-    const pulse = 0.35 + 0.35 * Math.sin(t * 5);
-    B.rect(breachX - 9, 8, 18, h - 16, '#10b981', 0.14 + pulse * 0.12);
-    for (let y = 10; y < h - 10; y += 6) {
-      B.rect(breachX, y, 2, 3, '#34d399', 0.85);
-    }
-    // Círculo hueco indicando discontinuidad en el eje X
-    B.circle(breachX, axisY, 5, '#34d399');
-    B.circle(breachX, axisY, 3, '#061529');
+  root.PortadasPixel.register('funciones', function (ctx, w, h, t) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
 
-    // 4. Barrera de función racional (onda magenta peligrosa con asíntota en breachX)
-    for (let x = 14; x < w - 14; x += 2) {
-      const dist = x - breachX;
-      if (Math.abs(dist) < 9) continue; // Brecha fuera del dominio
-      const val = (260 / dist) + Math.sin(x * 0.08 - t * 3.5) * 4;
-      const py = Math.round(axisY - val);
-      if (py >= 6 && py <= h - 10) {
-        // Resplandor neón magenta
-        B.rect(x - 1, py - 2, 4, 5, '#ec4899', 0.35);
-        B.rect(x, py - 1, 2, 3, '#f43f5e');
-        B.px(x, py, '#fbcfe8');
-      }
-    }
-
-    // 5. Nave / OVNI 16-bit alineándose y cruzando la brecha segura
-    const cycle = (t * 0.45) % 1;
-    let shipX, shipY;
-    if (cycle < 0.55) {
-      // Se acerca horizontalmente a la brecha
-      const p = cycle / 0.55;
-      shipX = Math.round(34 + p * (breachX - 34));
-      shipY = Math.round(h * 0.78 + Math.sin(t * 6) * 2);
+    // 1. Fondo espacial HD del sector de la Flota Estelar
+    const bg = ready('bg');
+    if (bg) {
+      const sc = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+      const dw = bg.naturalWidth * sc;
+      const dh = bg.naturalHeight * sc;
+      ctx.drawImage(bg, (w - dw) * 0.5, (h - dh) * 0.45, dw, dh);
+      ctx.fillStyle = 'rgba(4, 8, 18, 0.34)';
+      ctx.fillRect(0, 0, w, h);
     } else {
-      // Atraviesa la brecha verticalmente en salto seguro
-      const p = (cycle - 0.55) / 0.45;
-      shipX = breachX;
-      shipY = Math.round(h * 0.78 - p * (h * 0.68));
-      // Estela de propulsión esmeralda
-      for (let k = 1; k <= 5; k++) {
-        B.rect(shipX - 3, shipY + 6 + k * 4, 6, 3, '#34d399', 0.8 - k * 0.14);
-      }
+      ctx.fillStyle = '#040814';
+      ctx.fillRect(0, 0, w, h);
     }
 
-    // Dibujo de la nave/OVNI 16-bit
-    B.ellipse(shipX, shipY + 2, 13, 4, '#0ea5e9', 0.35);
-    B.rect(shipX - 11, shipY - 1, 22, 4, '#64748b');
-    B.rect(shipX - 9, shipY - 2, 18, 3, '#cbd5e1');
-    B.rect(shipX - 5, shipY - 6, 10, 5, '#0284c7');
-    B.rect(shipX - 4, shipY - 5, 8, 3, '#7dd3fc');
-    B.hline(shipX - 3, shipY - 5, 4, '#ffffff');
-    // Luces perimetrales alternas
-    const blink = Math.floor(t * 8) % 2;
-    B.px(shipX - 8, shipY, blink ? '#fde047' : '#34d399');
-    B.px(shipX, shipY + 1, blink ? '#34d399' : '#fde047');
-    B.px(shipX + 8, shipY, blink ? '#fde047' : '#34d399');
+    // 2. Ejes astrométricos cartesianos
+    const axisY = Math.round(h * 0.56);
+    const axisX = Math.round(w * 0.42);
+    ctx.strokeStyle = 'rgba(102, 204, 255, 0.42)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(10, axisY);
+    ctx.lineTo(w - 10, axisY);
+    ctx.moveTo(axisX, 10);
+    ctx.lineTo(axisX, h - 10);
+    ctx.stroke();
+
+    for (let x = 22; x < w - 16; x += 18) {
+      ctx.beginPath();
+      ctx.moveTo(x, axisY - 2.5);
+      ctx.lineTo(x, axisY + 2.5);
+      ctx.stroke();
+    }
+
+    // 3. Brecha subespacial segura (asíntota vertical en x = breachX)
+    const breachX = Math.round(w * 0.62);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
+    ctx.fillStyle = `rgba(34, 229, 138, ${0.12 + pulse * 0.1})`;
+    ctx.fillRect(breachX - 9, 8, 18, h - 16);
+
+    ctx.strokeStyle = '#22e58a';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(breachX, 8);
+    ctx.lineTo(breachX, h - 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Punto hueco en el eje X
+    ctx.fillStyle = '#050a14';
+    ctx.strokeStyle = '#22e58a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(breachX, axisY, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 4. Barrera de plasma f(x) (función racional con asíntota en breachX)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const drawCurve = (color, width) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      let down = false;
+      for (let x = 10; x <= w - 10; x += 2) {
+        const dist = x - breachX;
+        if (Math.abs(dist) < 8) {
+          down = false;
+          continue;
+        }
+        const val = (250 / dist) + Math.sin(x * 0.08 - t * 3.2) * 2.5;
+        const py = axisY - val;
+        if (py < 4 || py > h - 4) {
+          down = false;
+          continue;
+        }
+        if (!down) {
+          ctx.moveTo(x, py);
+          down = true;
+        } else {
+          ctx.lineTo(x, py);
+        }
+      }
+      ctx.stroke();
+    };
+    drawCurve('rgba(255, 70, 110, 0.45)', 5.5);
+    drawCurve('#ff466e', 2.2);
+    drawCurve('#ffd8b8', 0.9);
+    ctx.restore();
+
+    // 5. USS Enterprise HD navegando hacia la brecha y cruzándola
+    const cycle = (t * 0.42) % 1;
+    let shipX, shipY, boosting = false;
+    if (cycle < 0.52) {
+      const p = cycle / 0.52;
+      const ease = p * p * (3 - 2 * p);
+      shipX = 36 + ease * (breachX - 36);
+      shipY = h * 0.78 + Math.sin(t * 5) * 2;
+    } else {
+      const p = (cycle - 0.52) / 0.48;
+      shipX = breachX;
+      shipY = h * 0.78 - p * (h * 0.72);
+      boosting = true;
+    }
+
+    const ship = ready('ship');
+    const shipSize = 40;
+    ctx.save();
+    ctx.translate(shipX, shipY);
+
+    // Estelas warp de las góndolas
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const jetLen = boosting ? 22 : 9;
+    [-12, 12].forEach((ox) => {
+      const jg = ctx.createLinearGradient(ox, 14, ox, 14 + jetLen);
+      jg.addColorStop(0, '#ffffff');
+      jg.addColorStop(0.35, boosting ? '#22e58a' : '#66ccff');
+      jg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = jg;
+      ctx.beginPath();
+      ctx.ellipse(ox, 14 + jetLen * 0.45, boosting ? 3.2 : 2, jetLen * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    // Escudo deflector esmeralda al cruzar la brecha
+    if (boosting) {
+      ctx.strokeStyle = 'rgba(34, 229, 138, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 21, 24, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (ship) {
+      ctx.drawImage(ship, -shipSize / 2, -shipSize / 2, shipSize, shipSize);
+    } else {
+      ctx.fillStyle = '#e2edf8';
+      ctx.beginPath();
+      ctx.arc(0, -4, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 6. Codo decorativo LCARS sutil en la esquina superior izquierda
+    ctx.fillStyle = '#ffaa33';
+    ctx.fillRect(6, 6, 4, 22);
+    ctx.fillRect(6, 6, 28, 4);
+    ctx.fillStyle = '#66ccff';
+    ctx.fillRect(38, 6, 16, 4);
+
+    ctx.restore();
   });
 })(typeof window !== 'undefined' ? window : globalThis);

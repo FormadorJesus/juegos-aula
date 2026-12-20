@@ -12,7 +12,7 @@ const WhiteboardTool = (() => {
   const drawState = {
     active: false,
     drawing: false,
-    color: '#ffd000',
+    color: '#ffbb33',
     eraser: false,
     hasInk: false,
     lastX: 0,
@@ -40,7 +40,7 @@ const WhiteboardTool = (() => {
     drawCanvas.classList.toggle('active', active);
     drawToolbar.classList.toggle('show', active);
     if (btnPencil) {
-      btnPencil.textContent = active ? '✅ Cerrar Lápiz' : '✏️ Modo Lápiz';
+      btnPencil.textContent = active ? '✅ Cerrar Pizarra' : '✏️ Pizarra';
     }
     btnQuickClearInk.classList.toggle('show', !active && drawState.hasInk);
   }

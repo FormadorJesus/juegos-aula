@@ -1,11 +1,11 @@
 {
-  "titulo": "Misión Dominio: Navegación Cósmica",
+  "titulo": "Misión Dominio: Flota Estelar",
   "tipo": "especialista",
   "especialidad": "Dominio de Funciones",
   "curso": "1.º Bachillerato · Dominio de Funciones",
-  "caracteristicas": ["1.º Bachillerato", "Modo Lápiz", "Mecánica Dedicada"],
-  "descripcion": "Pilota una nave espacial pixel-art cruzando barreras de funciones por los puntos fuera del dominio o usando el Salto Hiperespacial cuando Dom(f) = ℝ.",
-  "icono": "🛸",
+  "caracteristicas": ["Estilo Star Trek HD", "Consola LCARS", "Modo Pizarra", "Salto Warp"],
+  "descripcion": "Comanda la USS Enterprise, Voyager o Defiant en una interfaz LCARS estilo Star Trek: cruza barreras subespaciales de funciones por puntos fuera del dominio o ejecuta un Salto Warp cuando Dom(f) = ℝ.",
+  "icono": "🖖",
   "portada": "portada.js",
   "entrada": "index.html"
 }
