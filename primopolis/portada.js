@@ -1,146 +1,209 @@
 /**
  * primopolis/portada.js
- * Portada Pixel Art 16-bit animada para PrimoPolis: Imperio de Números (240x150).
+ * Portada HD animada estilo Steampunk Victoriano para PrimoPolis (240x150):
+ * Cielo cobrizo de atardecer con dirigible en movimiento, mapa cartográfico de latón,
+ * Ciudadela Central con engranajes giratorios, Mina Azul, Factoría Roja y locomotoras a vapor.
  */
 (function (root) {
   'use strict';
   if (!root.PortadasPixel) return;
 
-  root.PortadasPixel.register('primopolis', function (ctx, w, h, t, B) {
-    // 1. Cielo diurno 16-bit con nubes suaves
-    B.sky('portada_primopolis', 66, [
-      '#1e3a8a', '#2563eb', '#38bdf8', '#7dd3fc', '#bae6fd'
-    ]);
+  const imgs = {};
+  const SOURCES = {
+    city: 'primopolis/assets/buildings/city.png',
+    mine1: 'primopolis/assets/buildings/mine_1.png',
+    div5: 'primopolis/assets/buildings/div5_2.png',
+    loco1: 'primopolis/assets/transports/loco_1.png',
+    dread2: 'primopolis/assets/transports/dread_2.png'
+  };
 
-    const c1 = ((t * 5) % (w + 40)) - 24;
-    const c2 = ((t * 3.5 + 115) % (w + 40)) - 24;
-    B.cloud(c1, 14, '#ffffff', '#e0f2fe', '#bae6fd');
-    B.cloud(c2, 26, '#ffffff', '#e0f2fe', '#93c5fd');
+  Object.entries(SOURCES).forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    imgs[k] = im;
+  });
 
-    // Montañas lejanas
-    B.ridge(68, 22, 0.045, 0.9, '#334155', '#cbd5e1', 15);
-    B.ridge(74, 15, 0.065, 2.4, '#1e3a5f');
+  function ready(k) {
+    const im = imgs[k];
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
+  }
 
-    // 2. Valle verde en perspectiva con cuadrícula sutil
-    B.rect(0, 68, w, h - 68, '#4d8c4a');
-    for (let y = 72; y < h; y += 10) {
-      B.hline(0, y, w, '#437d41');
+  function drawGear(ctx, cx, cy, rOut, rIn, teeth, angle, fill, stroke) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    const step = (Math.PI * 2) / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const pts = [
+        [a0, rIn], [a0 + step * 0.22, rIn],
+        [a0 + step * 0.34, rOut], [a0 + step * 0.66, rOut], [a0 + step * 0.78, rIn]
+      ];
+      pts.forEach(([a, r], idx) => {
+        const x = Math.cos(a) * r, y = Math.sin(a) * r;
+        if (i === 0 && idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
     }
-    for (let x = 0; x < w; x += 20) {
-      B.vline(x, 68, h - 68, '#458043', 0.45);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, rIn * 0.45, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawZeppelin(ctx, x, y, sc) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sc, sc);
+    // Globo bronce-sepia
+    const g = ctx.createLinearGradient(0, -10, 0, 10);
+    g.addColorStop(0, '#f7dc88');
+    g.addColorStop(0.55, '#c4863b');
+    g.addColorStop(1, '#6e4118');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#2b1a0e';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Aletas y góndola
+    ctx.fillStyle = '#9c342b';
+    ctx.fillRect(-24, -4, 6, 8);
+    ctx.fillStyle = '#472d18';
+    ctx.fillRect(-7, 9, 14, 5);
+    ctx.fillStyle = '#ffe89c';
+    ctx.fillRect(-4, 10, 3, 2);
+    ctx.fillRect(1, 10, 3, 2);
+    ctx.restore();
+  }
+
+  root.PortadasPixel.register('primopolis', function (ctx, w, h, t) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+
+    // 1. Cielo Steampunk sepia-cobrizo de atardecer industrial
+    const sky = ctx.createLinearGradient(0, 0, 0, 74);
+    sky.addColorStop(0, '#291c18');
+    sky.addColorStop(0.42, '#693d26');
+    sky.addColorStop(0.78, '#c98a47');
+    sky.addColorStop(1, '#f0ce84');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, 76);
+
+    // Engranajes gigantes monumentales en el horizonte
+    drawGear(ctx, 42, 62, 28, 22, 12, t * 0.28, 'rgba(94, 56, 26, 0.36)', 'rgba(247, 212, 126, 0.3)');
+    drawGear(ctx, 198, 58, 32, 25, 14, -t * 0.22, 'rgba(94, 56, 26, 0.36)', 'rgba(247, 212, 126, 0.3)');
+    drawGear(ctx, 120, 62, 36, 29, 14, t * 0.35, 'rgba(186, 130, 44, 0.42)', 'rgba(255, 232, 150, 0.5)');
+
+    // Dirigible victoriano cruzando el cielo
+    const zx = ((t * 11) % (w + 64)) - 32;
+    drawZeppelin(ctx, zx, 22 + Math.sin(t * 2) * 2.5, 0.72);
+
+    // 2. Valle cartográfico de pergamino y bronce
+    const land = ctx.createLinearGradient(0, 72, 0, h);
+    land.addColorStop(0, '#b59a6b');
+    land.addColorStop(0.5, '#967c52');
+    land.addColorStop(1, '#5e482c');
+    ctx.fillStyle = land;
+    ctx.fillRect(0, 72, w, h - 72);
+
+    // Cuadrícula sutil de plano de ingeniero
+    ctx.strokeStyle = 'rgba(54, 34, 16, 0.18)';
+    ctx.lineWidth = 1;
+    for (let y = 80; y < h; y += 14) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    for (let x = 20; x < w; x += 24) {
+      ctx.beginPath(); ctx.moveTo(x, 72); ctx.lineTo(x, h); ctx.stroke();
     }
 
-    // Plaza empedrada central
-    B.ellipse(120, 102, 34, 13, '#475569');
-    B.ellipse(120, 101, 31, 11, '#cbd5e1');
-    B.ellipse(120, 101, 27, 9, '#94a3b8');
-
-    // 3. Carreteras empedradas desde la mina azul (izq) y fábrica roja (der) hacia la Ciudad Central
-    // Vía izquierda (J1 Azul)
-    B.rect(36, 102, 64, 9, '#1e293b');
-    B.rect(36, 103, 64, 7, '#cbd5e1');
-    for (let x = 40; x < 98; x += 6) {
-      B.vline(x, 103, 7, '#78350f');
+    // 3. Vías férreas de bronce (J1 Azul izquierda, J2 Rojo derecha)
+    ctx.fillStyle = '#2e1d10';
+    ctx.fillRect(26, 108, w - 52, 11);
+    ctx.fillStyle = '#c4a678';
+    ctx.fillRect(26, 110, w - 52, 7);
+    for (let x = 30; x < w - 30; x += 7) {
+      ctx.fillStyle = '#5c3416';
+      ctx.fillRect(x, 109, 2.5, 9);
     }
-    B.rect(36, 105, 64, 3, '#2563eb');
+    ctx.fillStyle = '#3b82f6';
+    ctx.fillRect(28, 112.5, 88, 2.5);
+    ctx.fillStyle = '#dc4437';
+    ctx.fillRect(124, 112.5, 88, 2.5);
 
-    // Vía derecha (J2 Rojo)
-    B.rect(140, 102, 64, 9, '#1e293b');
-    B.rect(140, 103, 64, 7, '#cbd5e1');
-    for (let x = 144; x < 202; x += 6) {
-      B.vline(x, 103, 7, '#78350f');
-    }
-    B.rect(140, 105, 64, 3, '#dc2626');
+    // Plaza central de latón
+    ctx.fillStyle = '#d4b885';
+    ctx.strokeStyle = '#c89646';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(120, 104, 34, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
-    // 4. Ciudad Central PrimoPolis con cúpula dorada y banderas ondeando
-    const cx = 96;
-    const cy = 50;
-    const wave = Math.floor(t * 5) % 2;
-
-    // Murallas
-    B.rect(cx + 4, cy + 32, 40, 16, '#64748b');
-    B.rect(cx + 6, cy + 34, 36, 12, '#94a3b8');
-    for (let x = cx + 4; x <= cx + 40; x += 6) {
-      B.rect(x, cy + 29, 3, 4, '#cbd5e1');
-    }
-
-    // Torres laterales
-    [cx + 2, cx + 36].forEach((tx, idx) => {
-      B.rect(tx, cy + 16, 10, 32, '#475569');
-      B.rect(tx + 1, cy + 17, 7, 30, '#94a3b8');
-      B.rect(tx - 1, cy + 12, 12, 4, '#1e3a8a');
-      B.rect(tx + 1, cy + 9, 8, 4, '#2563eb');
-      B.rect(tx + 3, cy + 7, 4, 2, '#fde047');
-      B.rect(tx + 4, cy + 22, 2, 4, '#fde047');
-      B.vline(tx + 5, cy + 1, 7, '#f59e0b');
-      B.rect(tx + (idx === 0 ? 6 : -1), cy + 2 + wave, 6, 3, idx === 0 ? '#3b82f6' : '#ef4444');
-    });
-
-    // Palacio y Cúpula Dorada
-    B.rect(cx + 12, cy + 18, 24, 30, '#e2e8f0');
-    B.rect(cx + 29, cy + 18, 7, 30, '#94a3b8');
-    B.rect(cx + 14, cy + 13, 20, 6, '#d97706');
-    B.rect(cx + 17, cy + 9, 14, 5, '#f59e0b');
-    B.rect(cx + 20, cy + 6, 8, 4, '#fbbf24');
-    B.rect(cx + 22, cy + 4, 4, 2, '#fef08a');
-    B.vline(cx + 24, cy - 2, 7, '#fde047');
-    // Arco de Tesorería
-    B.rect(cx + 19, cy + 35, 10, 13, '#f59e0b');
-    B.rect(cx + 21, cy + 37, 6, 11, '#1e1b18');
-    B.rect(cx + 21, cy + 44, 6, 4, '#fde047');
-
-    // 5. Mina Azul (Izquierda) con vagoneta y roca
-    const mx = 16;
-    const my = 80;
-    B.ellipse(mx + 14, my + 24, 16, 10, '#475569');
-    B.ellipse(mx + 13, my + 20, 13, 8, '#64748b');
-    B.rect(mx + 4, my + 12, 20, 4, '#2563eb');
-    B.rect(mx + 6, my + 10, 16, 3, '#60a5fa');
-    B.rect(mx + 6, my + 16, 3, 14, '#78350f');
-    B.rect(mx + 19, my + 16, 3, 14, '#78350f');
-    B.rect(mx + 9, my + 18, 10, 12, '#0f172a');
-    B.rect(mx + 13, my + 19, 3, 3, wave ? '#fef08a' : '#f59e0b');
-
-    // 6. Fábrica Cuadrado/Cubo Roja (Derecha) con humo animado
-    const fx = 192;
-    const fy = 78;
-    const puff = Math.floor(t * 4) % 4;
-    B.rect(fx + 5, fy + 2, 5, 12, '#475569');
-    B.rect(fx + 22, fy + 2, 5, 12, '#475569');
-    B.rect(fx + 6, fy - 2 - puff, 4, 3, '#f1f5f9', 0.85);
-    B.rect(fx + 23, fy - 4 - ((puff + 2) % 4), 4, 3, '#e2e8f0', 0.8);
-    B.rect(fx + 2, fy + 14, 28, 18, '#334155');
-    B.rect(fx + 1, fy + 11, 30, 4, '#dc2626');
-    B.rect(fx + 3, fy + 9, 26, 3, '#f87171');
-    B.rect(fx + 9, fy + 18, 14, 10, '#7e22ce');
-    B.rect(fx + 11, fy + 20, 10, 6, wave ? '#e879f9' : '#c084fc');
-    B.rect(fx + 14, fy + 21, 4, 4, '#ffffff');
-
-    // 7. Transportes animados circulando hacia la Ciudad Central
-    const u1 = (t * 0.45) % 1;
-    const tr1x = Math.round(44 + u1 * 48);
-    B.rect(tr1x, 99, 12, 6, '#1e3a8a');
-    B.rect(tr1x + 1, 100, 10, 4, '#3b82f6');
-    B.rect(tr1x + 2, 97, 6, 3, '#fde047');
-    B.rect(tr1x + 2, 105, 2, 2, '#0f172a');
-    B.rect(tr1x + 8, 105, 2, 2, '#0f172a');
-
-    const u2 = ((t * 0.45) + 0.5) % 1;
-    const tr2x = Math.round(190 - u2 * 48);
-    B.rect(tr2x, 99, 13, 6, '#7f1d1d');
-    B.rect(tr2x + 1, 100, 11, 4, '#ef4444');
-    B.rect(tr2x + 5, 97, 6, 3, '#e879f9');
-    B.rect(tr2x + 2, 105, 2, 2, '#0f172a');
-    B.rect(tr2x + 9, 105, 2, 2, '#0f172a');
-
-    // 8. Chispas de monedas subiendo de la Ciudad Central (pulso cada 5s simulado)
+    // 4. Nubes de vapor subiendo de los edificios
     for (let i = 0; i < 4; i++) {
-      const p = (t * 0.9 + i * 0.25) % 1;
-      const sx = 112 + i * 6 + Math.sin(t * 4 + i) * 3;
-      const sy = 52 - p * 26;
-      const a = 1 - p;
-      B.rect(sx, sy, 3, 3, '#fbbf24', a);
-      B.px(sx + 1, sy + 1, '#fef9c3', a);
+      const p = ((t * 0.55 + i * 0.25) % 1 + 1) % 1;
+      const a = Math.sin(p * Math.PI) * 0.6;
+      ctx.fillStyle = `rgba(255, 248, 232, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(38 + p * 8, 78 - p * 26, 3 + p * 6, 0, Math.PI * 2);
+      ctx.arc(204 + p * 8, 76 - p * 26, 3 + p * 6, 0, Math.PI * 2);
+      ctx.fill();
     }
+
+    // 5. Edificios HD Steampunk reales
+    const city = ready('city');
+    if (city) ctx.drawImage(city, 85, 36, 70, 70);
+
+    const mine1 = ready('mine1');
+    if (mine1) ctx.drawImage(mine1, 6, 68, 52, 52);
+
+    const div5 = ready('div5');
+    if (div5) ctx.drawImage(div5, w - 58, 68, 52, 52);
+
+    // 6. Locomotoras de vapor circulando hacia la Ciudadela
+    const u1 = (t * 0.42) % 1;
+    const loco1 = ready('loco1');
+    if (loco1) {
+      const lx1 = 44 + u1 * 50;
+      ctx.drawImage(loco1, lx1, 100 + Math.sin(t * 16) * 0.7, 28, 18);
+    }
+
+    const u2 = ((t * 0.42) + 0.5) % 1;
+    const dread2 = ready('dread2');
+    if (dread2) {
+      const lx2 = 174 - u2 * 50;
+      ctx.save();
+      ctx.translate(lx2 + 14, 109 + Math.sin(t * 16 + 1) * 0.7);
+      ctx.scale(-1, 1);
+      ctx.drawImage(dread2, -14, -9, 28, 18);
+      ctx.restore();
+    }
+
+    // 7. Chispas doradas de pago sobre la cúpula
+    for (let i = 0; i < 4; i++) {
+      const p = (t * 0.8 + i * 0.25) % 1;
+      const sx = 110 + i * 7 + Math.sin(t * 4 + i) * 3;
+      const sy = 44 - p * 24;
+      ctx.fillStyle = `rgba(255, 232, 138, ${(1 - p).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 8. Marco de latón remachado
+    ctx.strokeStyle = 'rgba(212, 161, 76, 0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(2.5, 2.5, w - 5, h - 5);
+
+    ctx.restore();
   });
 })(typeof window !== 'undefined' ? window : globalThis);

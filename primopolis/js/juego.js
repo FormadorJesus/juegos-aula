@@ -72,12 +72,23 @@
     ui.dragItems.forEach((btn) => {
       const iconCv = btn.querySelector('canvas.tool-icon');
       if (!iconCv) return;
+      if (iconCv.width !== 64) {
+        iconCv.width = 64;
+        iconCv.height = 64;
+      }
       const playerId = parseInt(btn.dataset.player, 10);
       const sprite = S.getToolIcon(btn.dataset.tool, playerId);
       const ictx = iconCv.getContext('2d');
-      ictx.imageSmoothingEnabled = false;
+      ictx.imageSmoothingEnabled = true;
+      ictx.imageSmoothingQuality = 'high';
       ictx.clearRect(0, 0, iconCv.width, iconCv.height);
       ictx.drawImage(sprite, 0, 0, iconCv.width, iconCv.height);
+    });
+  }
+
+  if (S && typeof S.onReady === 'function') {
+    S.onReady(() => {
+      if (ui.dragItems) renderDockIcons();
     });
   }
 

@@ -1,11 +1,12 @@
 /**
  * primopolis/js/renderer.js
  * ============================================================================
- * RENDERIZADOR PIXEL ART 16-BIT PARA PRIMOPOLIS (FACTORIZACIÓN EN PRIMOS)
- * - Yacimientos de múltiplos de 2, 3, 5 y 7 con cristales de color por magnitud
- * - Fábricas divisoras ÷2, ÷3, ÷5 y ÷7 con feedback claro (exacta vs error ✗)
- * - Ciudad Central que solo compra números primos (avisa si llega un compuesto)
- * - Transportes diferenciados: vagoneta de compuestos vs camión/convoy de primos
+ * RENDERIZADOR HD STEAMPUNK VICTORIANO PARA PRIMOPOLIS (FACTORIZACIÓN EN PRIMOS)
+ * - Mapa cartográfico victoriano de latón y pergamino con engranajes giratorios
+ * - Vías férreas remachadas con traviesas de roble, raíles de bronce y conducto de vapor
+ * - Nubes de vapor animadas saliendo de minas, fábricas divisoras y locomotoras
+ * - Ciudadela Central con relojería animada y manómetro circular de pago cada 5 s
+ * - Placas matemáticas remachadas en latón y caoba de alto contraste para pizarra
  * ============================================================================
  */
 (function (root) {
@@ -29,10 +30,63 @@
     }
   }
 
+  function drawSpinningGear(ctx, cx, cy, rOuter, rInner, teeth, angle, fill, stroke) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    const step = (Math.PI * 2) / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const pts = [
+        [a0, rInner],
+        [a0 + step * 0.22, rInner],
+        [a0 + step * 0.34, rOuter],
+        [a0 + step * 0.66, rOuter],
+        [a0 + step * 0.78, rInner]
+      ];
+      pts.forEach(([a, r], idx) => {
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0 && idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, rInner * 0.52, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSteamPuffs(ctx, ox, oy, timeSec, seed, scale) {
+    const s = scale || 1;
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const p = ((timeSec * 0.55 + seed * 0.27 + i * 0.33) % 1 + 1) % 1;
+      const px = ox + Math.sin(p * 5 + seed) * 9 * s + p * 12 * s;
+      const py = oy - p * 38 * s;
+      const rad = (5 + p * 12) * s;
+      const alpha = Math.sin(p * Math.PI) * 0.52;
+      ctx.fillStyle = `rgba(255, 250, 238, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawTerrain(ctx) {
     const terrain = S.getTerrain(C.WORLD_W, C.WORLD_H, C.CITY_POS);
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(terrain, 0, 0, C.WORLD_W, C.WORLD_H);
     ctx.restore();
   }
@@ -61,10 +115,10 @@
       const hasP1 = streams.some((s) => s.owner === 1);
       const hasP2 = streams.some((s) => s.owner === 2);
 
-      let laneColor = '#94a3b8';
-      if (hasP1 && hasP2) laneColor = '#f59e0b';
-      else if (hasP1) laneColor = C.PLAYERS[1].track;
-      else if (hasP2) laneColor = C.PLAYERS[2].track;
+      let laneColor = '#8f7d65';
+      if (hasP1 && hasP2) laneColor = '#f5be41';
+      else if (hasP1) laneColor = '#3b82f6';
+      else if (hasP2) laneColor = '#dc4437';
 
       ctx.save();
       ctx.lineCap = 'round';
@@ -74,35 +128,42 @@
         const pulse = 0.55 + 0.45 * Math.sin(timeSec * 12);
         drawRoadPolyline(ctx, r.points);
         ctx.strokeStyle = demolishDrag.canDemolish
-          ? `rgba(239, 68, 68, ${0.55 + pulse * 0.35})`
+          ? `rgba(220, 38, 38, ${0.55 + pulse * 0.35})`
           : 'rgba(148, 163, 184, 0.7)';
-        ctx.lineWidth = 24;
+        ctx.lineWidth = 26;
         ctx.stroke();
       }
 
+      // Balasto oscuro de vía férrea victoriana
       drawRoadPolyline(ctx, r.points);
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 15;
+      ctx.strokeStyle = '#332215';
+      ctx.lineWidth = 17;
       ctx.stroke();
 
+      // Raíles metálicos de bronce/acero
       drawRoadPolyline(ctx, r.points);
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 11;
+      ctx.strokeStyle = '#c4a678';
+      ctx.lineWidth = 12;
       ctx.stroke();
 
+      // Traviesas de roble remachadas
       const len = r.length || N.polylineLength(r.points);
-      const step = 16;
+      const step = 15;
       const count = Math.max(2, Math.floor(len / step));
       for (let i = 1; i < count; i++) {
         const sample = N.samplePolyline(r.points, i / count);
         ctx.save();
         ctx.translate(sample.x, sample.y);
         ctx.rotate(sample.angle);
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(-2, -6, 4, 12);
+        ctx.fillStyle = '#5c3416';
+        ctx.fillRect(-2.2, -7.5, 4.4, 15);
+        ctx.fillStyle = '#e8be66';
+        ctx.fillRect(-1, -5.5, 2, 2);
+        ctx.fillRect(-1, 3.5, 2, 2);
         ctx.restore();
       }
 
+      // Conducto central de vapor/éter en el color del jugador
       drawRoadPolyline(ctx, r.points);
       ctx.strokeStyle = laneColor;
       ctx.lineWidth = 5;
@@ -112,26 +173,27 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
+      // Flecha direccional de latón
       if (len > 42) {
         const mid = N.samplePolyline(r.points, 0.5);
         ctx.save();
         ctx.translate(mid.x, mid.y);
         ctx.rotate(mid.angle);
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = '#291a0e';
         ctx.beginPath();
-        ctx.moveTo(10, 0);
-        ctx.lineTo(-6, -7);
+        ctx.moveTo(11, 0);
+        ctx.lineTo(-6, -8);
         ctx.lineTo(-3, 0);
-        ctx.lineTo(-6, 7);
+        ctx.lineTo(-6, 8);
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = r.deliversToCity ? '#fde047' : '#ffffff';
+        ctx.fillStyle = r.deliversToCity ? '#ffe078' : '#f7ead0';
         ctx.beginPath();
-        ctx.moveTo(7, 0);
-        ctx.lineTo(-4, -4.5);
+        ctx.moveTo(7.5, 0);
+        ctx.lineTo(-4, -5);
         ctx.lineTo(-2, 0);
-        ctx.lineTo(-4, 4.5);
+        ctx.lineTo(-4, 5);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
@@ -140,8 +202,8 @@
       if (demolishDrag) {
         const mid = N.samplePolyline(r.points, 0.5);
         const label = demolishDrag.canDemolish
-          ? `J${demolishDrag.playerId} 🧨 SOLTAR PARA DESTRUIR`
-          : '🔒 VÍA DE OTRO JUGADOR';
+          ? `J${demolishDrag.playerId} 🧨 SOLTAR PARA DEMOLER`
+          : '🔒 VÍA DE OTRO GREMIO';
         ctx.font = '800 13px "Chakra Petch", sans-serif';
         const tw = ctx.measureText(label).width + 18;
         drawRoundedPill(
@@ -151,11 +213,11 @@
           tw,
           24,
           8,
-          demolishDrag.canDemolish ? 'rgba(185, 28, 28, 0.94)' : 'rgba(30, 41, 59, 0.92)',
-          demolishDrag.canDemolish ? '#fca5a5' : '#94a3b8',
+          demolishDrag.canDemolish ? 'rgba(153, 27, 27, 0.95)' : 'rgba(42, 29, 20, 0.94)',
+          demolishDrag.canDemolish ? '#fca5a5' : '#c89646',
           2
         );
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#fff9ec';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, mid.x, mid.y - 22);
@@ -166,8 +228,7 @@
   }
 
   function drawJunctions(ctx, state, timeSec) {
-    const frame = Math.floor(timeSec * 3) % 2;
-    const sprite = S.getJunction(frame);
+    const sprite = S.getJunction(0);
 
     for (const j of state.junctions) {
       let highlighted = false;
@@ -180,15 +241,18 @@
       ctx.save();
       if (highlighted) {
         ctx.beginPath();
-        ctx.arc(j.x, j.y, C.JUNCTION_RADIUS + 8, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
+        ctx.arc(j.x, j.y, C.JUNCTION_RADIUS + 9, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(45, 168, 108, 0.36)';
         ctx.fill();
-        ctx.strokeStyle = '#4ade80';
+        ctx.strokeStyle = '#52e09b';
         ctx.lineWidth = 2.5;
         ctx.stroke();
       }
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sprite, j.x - 16, j.y - 16, 32, 32);
+      ctx.translate(j.x, j.y);
+      ctx.rotate(timeSec * 0.55 + j.id);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(sprite, -18, -18, 36, 36);
       ctx.restore();
     }
   }
@@ -219,42 +283,58 @@
           const u = 0.1 + phase * 0.8;
           const pos = N.samplePolyline(r.points, u);
 
+          // Pequeña nube de vapor tras locomotoras de números primos
+          if (s.isPrime) {
+            const backX = pos.x - Math.cos(pos.angle) * 14;
+            const backY = pos.y - Math.sin(pos.angle) * 14 - 8;
+            const puffA = 0.32 + 0.15 * Math.sin(timeSec * 8 + idx);
+            ctx.save();
+            ctx.fillStyle = `rgba(255, 250, 238, ${puffA.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(backX, backY, 6, 0, Math.PI * 2);
+            ctx.arc(backX - Math.cos(pos.angle) * 9, backY - 4, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
           ctx.save();
           ctx.translate(pos.x, pos.y);
           ctx.rotate(pos.angle);
-          ctx.imageSmoothingEnabled = false;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
 
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+          ctx.fillStyle = 'rgba(40, 24, 12, 0.36)';
           ctx.beginPath();
-          ctx.ellipse(0, 6, 15, 5, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 7, 18, 6, 0, 0, Math.PI * 2);
           ctx.fill();
 
+          const bounce = Math.sin(timeSec * 16 + idx * 2) * 1.1;
           if (Math.abs(pos.angle) > Math.PI / 2) {
             ctx.scale(1, -1);
           }
-          ctx.drawImage(sprite, -22, -14, 44, 28);
+          ctx.drawImage(sprite, -25, -17 + bounce, 50, 32);
           ctx.restore();
 
           if (c === 0) {
             const valText = s.isPrime ? `★${C.formatNumber(s.value)}` : C.formatNumber(s.value);
             ctx.save();
             ctx.font = '800 11px "JetBrains Mono", monospace';
-            const tw = Math.max(26, ctx.measureText(valText).width + 10);
+            const tw = Math.max(28, ctx.measureText(valText).width + 10);
             drawRoundedPill(
               ctx,
               pos.x - tw / 2,
-              pos.y - 28,
+              pos.y - 30,
               tw,
-              16,
+              17,
               6,
-              s.isPrime ? 'rgba(6, 78, 59, 0.94)' : 'rgba(15, 23, 42, 0.88)',
-              s.isPrime ? '#fde047' : C.PLAYERS[s.owner].ring,
+              s.isPrime ? 'rgba(18, 68, 56, 0.95)' : 'rgba(34, 23, 15, 0.92)',
+              s.isPrime ? '#f5d26b' : '#c89646',
               1.6
             );
-            ctx.fillStyle = s.isPrime ? '#fef08a' : '#e2e8f0';
+            ctx.fillStyle = s.isPrime ? '#fff6c4' : '#f7ead0';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(valText, pos.x, pos.y - 20);
+            ctx.fillText(valText, pos.x, pos.y - 21.5);
             ctx.restore();
           }
           idx++;
@@ -264,7 +344,6 @@
   }
 
   function drawDeposits(ctx, state, timeSec) {
-    const depFrame = Math.floor(timeSec * 3) % 2;
     let someoneDraggingMine = false;
     for (const drag of state.activeDrags.values()) {
       if (drag.kind === 'place-mine') {
@@ -290,53 +369,54 @@
       ctx.save();
 
       ctx.beginPath();
-      ctx.arc(d.x, d.y + 4, C.DEPOSIT_RADIUS + (someoneDraggingMine ? 6 + pulse * 4 : 2), 0, Math.PI * 2);
+      ctx.arc(d.x, d.y + 4, C.DEPOSIT_RADIUS + (someoneDraggingMine ? 7 + pulse * 4 : 3), 0, Math.PI * 2);
       if (hoveredByDrag) {
-        ctx.fillStyle = hoveredByDrag.isValid ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.35)';
+        ctx.fillStyle = hoveredByDrag.isValid ? 'rgba(45, 168, 108, 0.34)' : 'rgba(220, 38, 38, 0.34)';
         ctx.fill();
-        ctx.strokeStyle = hoveredByDrag.isValid ? '#4ade80' : '#f87171';
+        ctx.strokeStyle = hoveredByDrag.isValid ? '#52e09b' : '#f87171';
         ctx.lineWidth = 3;
         ctx.stroke();
       } else {
-        ctx.fillStyle = someoneDraggingMine ? 'rgba(253, 224, 71, 0.24)' : 'rgba(15, 23, 42, 0.16)';
+        ctx.fillStyle = someoneDraggingMine ? 'rgba(245, 198, 72, 0.28)' : 'rgba(48, 31, 16, 0.18)';
         ctx.fill();
         if (someoneDraggingMine) {
-          ctx.strokeStyle = `rgba(253, 224, 71, ${0.45 + pulse * 0.45})`;
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = `rgba(245, 200, 82, ${0.5 + pulse * 0.45})`;
+          ctx.lineWidth = 2.5;
           ctx.stroke();
         }
       }
 
-      const sprite = S.getDeposit(d.value, depFrame);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sprite, d.x - 34, d.y - 36, 68, 68);
+      const sprite = S.getDeposit(d.value, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      const bob = Math.sin(timeSec * 2.5 + d.id) * 1.5;
+      ctx.drawImage(sprite, d.x - 36, d.y - 38 + bob, 72, 72);
 
-      // Etiqueta superior con el número compuesto del yacimiento
+      // Placa superior de latón con el número compuesto
       const valStr = String(d.value);
       ctx.font = '900 15px "JetBrains Mono", monospace';
-      const vw = Math.max(40, ctx.measureText(valStr).width + 14);
-      drawRoundedPill(ctx, d.x - vw / 2, d.y - 44, vw, 22, 7, '#0f172a', crystal.mid, 2);
+      const vw = Math.max(42, ctx.measureText(valStr).width + 16);
+      drawRoundedPill(ctx, d.x - vw / 2, d.y - 46, vw, 23, 7, '#261a11', crystal.mid, 2.2);
       ctx.fillStyle = crystal.hi;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(valStr, d.x, d.y - 33);
+      ctx.fillText(valStr, d.x, d.y - 34.5);
 
       // Coste de construir la mina debajo
       const cost = C.getMineCost(d.value);
       const costText = `⛏ ${cost}`;
       ctx.font = '800 11px "JetBrains Mono", monospace';
-      const cw = Math.max(42, ctx.measureText(costText).width + 12);
-      drawRoundedPill(ctx, d.x - cw / 2, d.y + 24, cw, 18, 6, 'rgba(15, 23, 42, 0.88)', '#d97706', 1.5);
-      ctx.fillStyle = '#fde68a';
-      ctx.fillText(costText, d.x, d.y + 33);
+      const cw = Math.max(44, ctx.measureText(costText).width + 12);
+      drawRoundedPill(ctx, d.x - cw / 2, d.y + 25, cw, 19, 6, 'rgba(34, 22, 13, 0.92)', '#d49a3a', 1.6);
+      ctx.fillStyle = '#fde6a6';
+      ctx.fillText(costText, d.x, d.y + 34.5);
 
       ctx.restore();
     }
   }
 
   function drawCity(ctx, b, state, timeSec) {
-    const frame = Math.floor(timeSec * 3.5) % 4;
-    const sprite = S.getCity(frame);
+    const sprite = S.getCity(0);
     let isHoveredTarget = false;
     for (const drag of state.activeDrags.values()) {
       if (drag.kind === 'road' && drag.hoverTarget && drag.hoverTarget.nodeId === b.id) {
@@ -350,70 +430,83 @@
 
     ctx.save();
 
+    // Engranajes de bronce girando bajo la Ciudadela Central
+    const spinSpeed = state.paused ? 0 : (0.4 + payoutRatio * 0.5);
+    drawSpinningGear(ctx, b.x - 58, b.y + 10, 26, 20, 10, timeSec * spinSpeed, 'rgba(186, 130, 44, 0.85)', '#3a2412');
+    drawSpinningGear(ctx, b.x + 58, b.y + 10, 26, 20, 10, -timeSec * spinSpeed, 'rgba(186, 130, 44, 0.85)', '#3a2412');
+    drawSpinningGear(ctx, b.x, b.y - 46, 22, 17, 9, timeSec * spinSpeed * 1.2, 'rgba(205, 148, 56, 0.85)', '#3a2412');
+
     if (flash > 0) {
       ctx.beginPath();
-      ctx.arc(b.x, b.y, C.CITY_RADIUS + 14 + (1 - flash) * 34, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(253, 224, 71, ${flash * 0.9})`;
-      ctx.lineWidth = 6 * flash;
+      ctx.arc(b.x, b.y, C.CITY_RADIUS + 16 + (1 - flash) * 38, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(253, 224, 110, ${flash * 0.92})`;
+      ctx.lineWidth = 7 * flash;
       ctx.stroke();
     }
 
     if (isHoveredTarget) {
       ctx.beginPath();
-      ctx.arc(b.x, b.y, C.CITY_RADIUS + 14, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(34, 197, 94, 0.34)';
+      ctx.arc(b.x, b.y, C.CITY_RADIUS + 16, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(45, 168, 108, 0.34)';
       ctx.fill();
-      ctx.strokeStyle = '#4ade80';
+      ctx.strokeStyle = '#52e09b';
       ctx.lineWidth = 3;
       ctx.stroke();
     }
 
+    // Manómetro circular de latón alrededor de la Ciudadela (ciclo de 5s)
     ctx.beginPath();
-    ctx.arc(b.x, b.y, C.CITY_RADIUS + 6, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
-    ctx.lineWidth = 8;
+    ctx.arc(b.x, b.y, C.CITY_RADIUS + 8, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(42, 26, 14, 0.78)';
+    ctx.lineWidth = 9;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(
       b.x,
       b.y,
-      C.CITY_RADIUS + 6,
+      C.CITY_RADIUS + 8,
       -Math.PI / 2,
       -Math.PI / 2 + Math.PI * 2 * payoutRatio
     );
-    ctx.strokeStyle = state.paused ? '#94a3b8' : '#fbbf24';
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = state.paused ? '#9c8b78' : '#f5c344';
+    ctx.lineWidth = 5.5;
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sprite, b.x - 62, b.y - 68, 124, 124);
+    // Vapor suave desde la cúpula de la ciudadela
+    if (!state.paused) {
+      drawSteamPuffs(ctx, b.x - 36, b.y - 44, timeSec, 1.2, 0.72);
+      drawSteamPuffs(ctx, b.x + 36, b.y - 44, timeSec, 3.8, 0.72);
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sprite, b.x - 68, b.y - 72, 136, 136);
 
     const remaining = Math.max(0, C.PAYOUT_INTERVAL_SEC - state.payoutElapsed);
     const title = state.paused
-      ? '🏙️ CIUDAD (SOLO PRIMOS) · PAUSA'
-      : `🏙️ CIUDAD (SOLO PRIMOS) · ${remaining.toFixed(1)}s`;
+      ? '⚙ CIUDADELA (SOLO PRIMOS) · PAUSA'
+      : `⚙ CIUDADELA (SOLO PRIMOS) · ${remaining.toFixed(1)}s`;
     ctx.font = '800 12px "Chakra Petch", sans-serif';
-    const tw = ctx.measureText(title).width + 18;
-    drawRoundedPill(ctx, b.x - tw / 2, b.y - C.CITY_RADIUS - 36, tw, 24, 9, '#0f172a', '#fbbf24', 2);
-    ctx.fillStyle = '#fef08a';
+    const tw = ctx.measureText(title).width + 20;
+    drawRoundedPill(ctx, b.x - tw / 2, b.y - C.CITY_RADIUS - 39, tw, 25, 9, '#24170e', '#e5b246', 2.2);
+    ctx.fillStyle = '#fff2c2';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title, b.x, b.y - C.CITY_RADIUS - 24);
+    ctx.fillText(title, b.x, b.y - C.CITY_RADIUS - 26.5);
 
     const payLabel = `J1 +${C.formatNumber(state.players[1].income)}  |  J2 +${C.formatNumber(state.players[2].income)} / 5s`;
     ctx.font = '800 12px "JetBrains Mono", monospace';
-    const pw = ctx.measureText(payLabel).width + 18;
-    drawRoundedPill(ctx, b.x - pw / 2, b.y + C.CITY_RADIUS + 14, pw, 22, 8, 'rgba(15, 23, 42, 0.92)', '#f59e0b', 1.8);
-    ctx.fillStyle = '#fde68a';
-    ctx.fillText(payLabel, b.x, b.y + C.CITY_RADIUS + 25);
+    const pw = ctx.measureText(payLabel).width + 20;
+    drawRoundedPill(ctx, b.x - pw / 2, b.y + C.CITY_RADIUS + 15, pw, 23, 8, 'rgba(34, 22, 13, 0.94)', '#d99e38', 1.8);
+    ctx.fillStyle = '#fde6a6';
+    ctx.fillText(payLabel, b.x, b.y + C.CITY_RADIUS + 26.5);
 
     ctx.restore();
   }
 
   function drawBuildings(ctx, state, timeSec) {
-    const frame = Math.floor(timeSec * 4) % 4;
     const sorted = state.buildings.slice().sort((a, b) => a.y - b.y);
 
     for (const b of sorted) {
@@ -438,100 +531,108 @@
 
       if (isHoveredRoadTarget) {
         ctx.beginPath();
-        ctx.arc(b.x, b.y, C.BUILDING_RADIUS + 11, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(34, 197, 94, 0.36)';
+        ctx.arc(b.x, b.y, C.BUILDING_RADIUS + 12, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(45, 168, 108, 0.36)';
         ctx.fill();
-        ctx.strokeStyle = '#4ade80';
+        ctx.strokeStyle = '#52e09b';
         ctx.lineWidth = 3;
         ctx.stroke();
       } else if (buyHoverDrag) {
         const pulse = 0.5 + 0.5 * Math.sin(timeSec * 10);
         ctx.beginPath();
         ctx.arc(b.x, b.y, C.BUILDING_RADIUS + 10 + pulse * 4, 0, Math.PI * 2);
-        ctx.fillStyle = buyHoverDrag.canAfford ? 'rgba(251, 191, 36, 0.32)' : 'rgba(239, 68, 68, 0.3)';
+        ctx.fillStyle = buyHoverDrag.canAfford ? 'rgba(245, 195, 68, 0.34)' : 'rgba(220, 38, 38, 0.3)';
         ctx.fill();
-        ctx.strokeStyle = buyHoverDrag.canAfford ? '#fde047' : '#f87171';
+        ctx.strokeStyle = buyHoverDrag.canAfford ? '#fde078' : '#f87171';
         ctx.lineWidth = 3;
         ctx.stroke();
       }
 
+      // Base remachada de latón + sombra cálida
       ctx.beginPath();
-      ctx.ellipse(b.x, b.y + 20, 32, 13, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.ellipse(b.x, b.y + 22, 34, 14, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(38, 22, 10, 0.45)';
       ctx.fill();
 
       ctx.beginPath();
-      ctx.ellipse(b.x, b.y + 17, 30, 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(b.x, b.y + 18, 32, 12, 0, 0, Math.PI * 2);
       ctx.fillStyle = pMeta.dark;
       ctx.fill();
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = b.deliversDirectlyToCity ? '#fde047' : (b.divisionError || b.rejectedByCity ? '#f87171' : pMeta.ring);
+      ctx.strokeStyle = b.deliversDirectlyToCity ? '#f5d26b' : (b.divisionError || b.rejectedByCity ? '#f87171' : '#c89646');
       ctx.stroke();
 
-      const sprite = S.getBuilding(b.type, b.owner, frame + (b.id % 4));
-      const sz = b.type === 'div5' || b.type === 'div7' ? 80 : 76;
-      ctx.imageSmoothingEnabled = false;
+      // Vapor activo saliendo de chimeneas si produce salida
+      if (!state.paused && (b.type === 'mine' || b.output > 0)) {
+        const chimneyOffX = b.type === 'mine' ? 18 : (b.type === 'div5' ? 18 : -16);
+        drawSteamPuffs(ctx, b.x + chimneyOffX, b.y - 34, timeSec, b.id * 1.7, 0.72);
+      }
+
+      const sprite = S.getBuilding(b.type, b.owner, 0);
+      const sz = b.type === 'div5' || b.type === 'div7' ? 84 : 80;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(sprite, b.x - sz / 2, b.y - sz / 2 - 4, sz, sz);
 
-      // Etiqueta de esquina: número de la mina o divisor de la fábrica
+      // Placa lateral de bronce: valor de mina o divisor de fábrica
       let tag = '';
       if (b.type === 'mine') tag = String(b.value);
       else if (C.FACTORY_DIVISORS[b.type]) tag = `÷${C.FACTORY_DIVISORS[b.type]}`;
 
       ctx.font = '900 12px "JetBrains Mono", monospace';
-      const tagW = Math.max(26, ctx.measureText(tag).width + 10);
-      drawRoundedPill(ctx, b.x + 14, b.y - 34, tagW, 19, 6, pMeta.color, '#ffffff', 1.8);
-      ctx.fillStyle = '#ffffff';
+      const tagW = Math.max(28, ctx.measureText(tag).width + 10);
+      drawRoundedPill(ctx, b.x + 14, b.y - 35, tagW, 20, 6, pMeta.color, '#f7dc88', 1.8);
+      ctx.fillStyle = '#fffdf7';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(tag, b.x + 14 + tagW / 2, b.y - 24);
+      ctx.fillText(tag, b.x + 14 + tagW / 2, b.y - 25);
 
-      // Etiqueta superior de estado matemático
+      // Placa superior de estado matemático
       let formulaLabel = b.formula;
-      let pillBg = '#0f172a';
-      let pillBorder = '#64748b';
-      let textCol = '#e2e8f0';
+      let pillBg = '#241810';
+      let pillBorder = '#b88a44';
+      let textCol = '#f7ead0';
 
       if (b.divisionError) {
         formulaLabel = `⛔ ${b.formula}`;
-        pillBg = '#7f1d1d';
-        pillBorder = '#f87171';
+        pillBg = '#781d1d';
+        pillBorder = '#fca5a5';
         textCol = '#fee2e2';
       } else if (b.rejectedByCity) {
         formulaLabel = `🚫 ${b.formula} (no primo)`;
         pillBg = '#7c2d12';
-        pillBorder = '#fb923c';
+        pillBorder = '#fdba74';
         textCol = '#ffedd5';
       } else if (b.deliversDirectlyToCity && b.outputIsPrime) {
         formulaLabel = `🪙 ${b.formula} ★`;
-        pillBg = '#064e3b';
-        pillBorder = '#34d399';
-        textCol = '#fef08a';
+        pillBg = '#144d3e';
+        pillBorder = '#52e09b';
+        textCol = '#fff6c4';
       } else if (b.outputIsPrime && b.output > 0) {
         formulaLabel = `★ ${b.formula} (primo)`;
-        pillBg = '#1e3a8a';
-        pillBorder = '#fde047';
-        textCol = '#fef9c3';
+        pillBg = '#1d3b6b';
+        pillBorder = '#f5d26b';
+        textCol = '#fff8d6';
       } else if (b.output > 0) {
         formulaLabel = `⚙ ${b.formula}`;
-        pillBg = '#1e293b';
-        pillBorder = '#94a3b8';
-        textCol = '#f1f5f9';
+        pillBg = '#2b1e14';
+        pillBorder = '#d4a14c';
+        textCol = '#fff4de';
       }
 
       ctx.font = '800 12px "JetBrains Mono", monospace';
-      const fw = Math.max(54, ctx.measureText(formulaLabel).width + 14);
-      drawRoundedPill(ctx, b.x - fw / 2, b.y - C.BUILDING_RADIUS - 27, fw, 20, 7, pillBg, pillBorder, 1.8);
+      const fw = Math.max(56, ctx.measureText(formulaLabel).width + 16);
+      drawRoundedPill(ctx, b.x - fw / 2, b.y - C.BUILDING_RADIUS - 29, fw, 21, 7, pillBg, pillBorder, 1.8);
       ctx.fillStyle = textCol;
-      ctx.fillText(formulaLabel, b.x, b.y - C.BUILDING_RADIUS - 17);
+      ctx.fillText(formulaLabel, b.x, b.y - C.BUILDING_RADIUS - 18.5);
 
       // Precio de compra hostil debajo
       const priceText = `💰 ${C.formatNumber(b.pricePaid)}`;
       ctx.font = '700 11px "JetBrains Mono", monospace';
-      const pw = Math.max(44, ctx.measureText(priceText).width + 12);
-      drawRoundedPill(ctx, b.x - pw / 2, b.y + C.BUILDING_RADIUS + 2, pw, 18, 6, 'rgba(15, 23, 42, 0.9)', pMeta.ring, 1.4);
-      ctx.fillStyle = '#fde68a';
-      ctx.fillText(priceText, b.x, b.y + C.BUILDING_RADIUS + 11);
+      const pw = Math.max(46, ctx.measureText(priceText).width + 12);
+      drawRoundedPill(ctx, b.x - pw / 2, b.y + C.BUILDING_RADIUS + 3, pw, 19, 6, 'rgba(34, 22, 13, 0.92)', '#c89646', 1.5);
+      ctx.fillStyle = '#fde6a6';
+      ctx.fillText(priceText, b.x, b.y + C.BUILDING_RADIUS + 12.5);
 
       ctx.restore();
     }
@@ -548,12 +649,12 @@
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         drawRoadPolyline(ctx, drag.points);
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
-        ctx.lineWidth = 12;
+        ctx.strokeStyle = 'rgba(36, 22, 12, 0.7)';
+        ctx.lineWidth = 13;
         ctx.stroke();
 
         drawRoadPolyline(ctx, drag.points);
-        ctx.strokeStyle = drag.isValid ? '#22c55e' : '#ef4444';
+        ctx.strokeStyle = drag.isValid ? '#4ade80' : '#ef4444';
         ctx.lineWidth = 7;
         ctx.setLineDash([12, 8]);
         ctx.stroke();
@@ -563,9 +664,9 @@
           const sp = drag.hoverTarget.point;
           ctx.beginPath();
           ctx.arc(sp.x, sp.y, 16, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(34, 197, 94, 0.45)';
+          ctx.fillStyle = 'rgba(45, 168, 108, 0.45)';
           ctx.fill();
-          ctx.strokeStyle = '#fde047';
+          ctx.strokeStyle = '#fde078';
           ctx.lineWidth = 3;
           ctx.stroke();
         }
@@ -575,9 +676,9 @@
         if (!drag.isValid) {
           label = `⛔ ${drag.invalidReason || 'Bloqueado'}`;
         } else if (drag.hoverTarget && drag.hoverTarget.kind === 'road-snap') {
-          label = `J${drag.playerId} · 🔀 Empalme · Coste: ${drag.cost}`;
+          label = `J${drag.playerId} · ⚙ Empalme · Coste: ${drag.cost}`;
         } else if (drag.hoverTarget && drag.hoverTarget.kind === 'city') {
-          label = `J${drag.playerId} · 🏙️ Vender Primos · Coste: ${drag.cost}`;
+          label = `J${drag.playerId} · 🏛️ Vender Primos · Coste: ${drag.cost}`;
         }
 
         ctx.font = '800 13px "Chakra Petch", sans-serif';
@@ -589,11 +690,11 @@
           w,
           26,
           9,
-          drag.isValid ? 'rgba(6, 78, 59, 0.94)' : 'rgba(153, 27, 27, 0.94)',
-          drag.isValid ? pMeta.ring : '#fca5a5',
+          drag.isValid ? 'rgba(18, 68, 56, 0.95)' : 'rgba(153, 27, 27, 0.95)',
+          drag.isValid ? '#f5d26b' : '#fca5a5',
           2
         );
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#fff9ec';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, lastPt.x, lastPt.y - 37);
@@ -611,19 +712,20 @@
         const type = drag.kind === 'place-mine' ? 'mine' : drag.factoryType;
 
         ctx.beginPath();
-        ctx.arc(snapPt.x, snapPt.y, C.BUILDING_RADIUS + 6, 0, Math.PI * 2);
-        ctx.fillStyle = ok ? 'rgba(34, 197, 94, 0.28)' : 'rgba(239, 68, 68, 0.3)';
+        ctx.arc(snapPt.x, snapPt.y, C.BUILDING_RADIUS + 7, 0, Math.PI * 2);
+        ctx.fillStyle = ok ? 'rgba(45, 168, 108, 0.28)' : 'rgba(220, 38, 38, 0.3)';
         ctx.fill();
         ctx.lineWidth = 3;
-        ctx.strokeStyle = ok ? pMeta.ring : '#f87171';
+        ctx.strokeStyle = ok ? '#f5d26b' : '#f87171';
         ctx.setLineDash([7, 5]);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.globalAlpha = 0.85;
+        ctx.globalAlpha = 0.88;
         const sprite = S.getBuilding(type, drag.playerId, 0);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(sprite, snapPt.x - 40, snapPt.y - 44, 80, 80);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(sprite, snapPt.x - 42, snapPt.y - 46, 84, 84);
         ctx.globalAlpha = 1;
 
         const label = ok
@@ -639,21 +741,21 @@
           25,
           8,
           ok ? pMeta.dark : 'rgba(153, 27, 27, 0.94)',
-          ok ? pMeta.ring : '#fca5a5',
+          ok ? '#f5d26b' : '#fca5a5',
           2
         );
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#fff9ec';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, snapPt.x, snapPt.y - 55);
       } else if (drag.kind === 'demolish') {
         const icon = S.getToolIcon('demolish', drag.playerId);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(icon, pt.x - 22, pt.y - 22, 44, 44);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(icon, pt.x - 24, pt.y - 24, 48, 48);
       } else if (drag.kind === 'buy') {
         const icon = S.getToolIcon('buy', drag.playerId);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(icon, pt.x - 22, pt.y - 22, 44, 44);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(icon, pt.x - 24, pt.y - 24, 48, 48);
         if (drag.hoverBuildingId) {
           const label = drag.canAfford
             ? `J${drag.playerId} 💰 Soltar para comprar (-${C.formatNumber(drag.newPrice)})`
@@ -668,10 +770,10 @@
             25,
             8,
             drag.canAfford ? 'rgba(146, 64, 14, 0.95)' : 'rgba(153, 27, 27, 0.95)',
-            drag.canAfford ? '#fde047' : '#fca5a5',
+            drag.canAfford ? '#fde078' : '#fca5a5',
             2
           );
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = '#fff9ec';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(label, pt.x, pt.y - 33);
@@ -696,8 +798,10 @@
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = p.color;
-      const s = p.size || 5;
-      ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
+      const r = (p.size || 5) * 0.6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -718,7 +822,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 5;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeStyle = 'rgba(34, 21, 11, 0.94)';
       ctx.strokeText(ft.text, ft.x, ft.y);
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, ft.y);
@@ -730,7 +834,7 @@
     const rect = canvas.parentElement.getBoundingClientRect();
     ctx.clearRect(0, 0, rect.width, rect.height);
 
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#1b130d';
     ctx.fillRect(0, 0, rect.width, rect.height);
 
     ctx.save();

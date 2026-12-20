@@ -5,14 +5,14 @@
   "curso": "1.º ESO – 4.º ESO · Divisibilidad y Números Primos",
   "participantes": "2 jugadores simultáneos",
   "caracteristicas": [
-    "Pixel Art 16-bit",
+    "Arte Steampunk HD",
     "Divisores ÷2 ÷3 ÷5 ÷7",
     "Venta Solo de Primos",
     "2 Jugadores Simultáneos",
-    "Carreteras Compartidas"
+    "Vías Férreas Compartidas"
   ],
-  "descripcion": "Extrae múltiplos de 2, 3, 5 y 7, divídelos en cadenas de fábricas (÷2, ÷3, ÷5, ÷7) arrastrándolas desde tu lateral y vende los números primos resultantes en la Ciudad Central cada 5 segundos.",
-  "icono": "🏙️",
+  "descripcion": "Aventura industrial Steampunk: extrae múltiplos de 2, 3, 5 y 7, divídelos en cadenas de factorías de vapor (÷2, ÷3, ÷5, ÷7) arrastrándolas desde tu lateral y transporta los números primos en locomotora hasta la Ciudadela Central cada 5 segundos.",
+  "icono": "⚙️",
   "portada": "portada.js",
   "entrada": "index.html"
 }
