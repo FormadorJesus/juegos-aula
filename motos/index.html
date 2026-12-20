@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Moto GP Matemático: juego educativo de carreras de motos pixel-art 16-bit de 1 a 4 jugadores con circuitos de 5, 7 y 10 partes conectado al Banco de Ejercicios.">
-  <title>Moto GP Matemático — Carreras de Motos 16-Bit Pixel Art</title>
+  <meta name="description" content="Moto GP Matemático: juego educativo fotorrealista HD de carreras de motos de 1 a 4 jugadores con circuitos de 5, 7 y 10 partes conectado al Banco de Ejercicios.">
+  <title>Moto GP Matemático — Campeonato de Carreras HD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=JetBrains+Mono:wght@600;800&family=Russo+One&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../banco_ejercicios/selector.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -21,7 +21,7 @@
       <div class="brand-emblem" aria-hidden="true">🏍️</div>
       <div>
         <div class="brand-title font-pixel">MOTO GP MATEMÁTICO</div>
-        <div id="brand-sub" class="brand-sub">Carreras Pixel Art 16-bit · 1.º ESO · Enteros</div>
+        <div id="brand-sub" class="brand-sub">Campeonato Realista HD · 1.º ESO · Enteros</div>
       </div>
     </div>
 
@@ -55,13 +55,14 @@
   <main id="setup-screen" class="setup-screen">
     <div class="setup-container">
       <section class="setup-hero" aria-label="Bienvenida al campeonato">
-        <div>
-          <h1 class="font-pixel">GRAN PREMIO DE CÁLCULO 16-BIT</h1>
-          <p>Elige de 1 a 4 pilotos, selecciona un circuito de 5, 7 o 10 partes y compite contra el cronómetro.</p>
+        <div class="setup-hero-content">
+          <div class="hero-kicker">FIM WORLD MATH CHAMPIONSHIP · LIVE TIMING</div>
+          <h1 class="font-pixel">GRAN PREMIO MOTOGP DE CÁLCULO</h1>
+          <p>Elige de 1 a 4 pilotos, personaliza tu moto y casco de competición y bate el récord del circuito contra el cronómetro.</p>
         </div>
         <div class="setup-rules-strip">
-          <span class="rule-chip">🎲 Tramo 1: Orden aleatorio</span>
-          <span class="rule-chip">🏆 Tramo 2+: Orden por posición</span>
+          <span class="rule-chip">🎲 Tramo 1: Parrilla aleatoria</span>
+          <span class="rule-chip">🏆 Tramo 2+: Orden por clasificación</span>
           <span class="rule-chip">⏱️ Tiempo de respuesta = Tiempo de vuelta</span>
         </div>
       </section>
@@ -94,8 +95,8 @@
       <!-- PASO 2: GARAJE DE PILOTOS -->
       <section class="paddock-panel" aria-label="Personalización de motos y pilotos">
         <div class="panel-head">
-          <h2 class="panel-title font-pixel">2. GARAJE DE PILOTOS</h2>
-          <span class="mini-label" style="margin:0;">Personaliza nombre, modelo de moto y casco 16-bit</span>
+          <h2 class="panel-title font-pixel">2. BOXES Y ESCUDERÍAS</h2>
+          <span class="mini-label" style="margin:0;">Personaliza piloto, montura de competición y casco MotoGP</span>
         </div>
         <div id="riders-setup-grid" class="riders-grid"></div>
       </section>
@@ -134,17 +135,18 @@
     </div>
 
     <div class="race-main-grid">
-      <!-- COLUMNA IZQUIERDA: CIRCUITO PIXEL-ART + TIRA DE VELOCIDAD + CLASIFICACIÓN -->
+      <!-- COLUMNA IZQUIERDA: CIRCUITO AÉREO HD + TIRA PANORÁMICA DE VELOCIDAD + CLASIFICACIÓN -->
       <div class="visual-col">
         <div class="track-viewport-card">
           <div class="track-canvas-wrap">
-            <canvas id="track-canvas" class="pixel-canvas" width="360" height="210"></canvas>
+            <canvas id="track-canvas" class="hd-canvas" width="900" height="525"></canvas>
+            <div class="track-live-pill" aria-hidden="true"><span class="live-dot"></span>LIVE HELICAM</div>
             <div class="track-overlay-legend">
               <span id="track-sector-legend" class="track-mini-tag">TRAMO ACTIVO: 1 / 5</span>
             </div>
           </div>
           <div class="sprint-strip-wrap">
-            <canvas id="sprint-canvas" class="pixel-canvas" width="320" height="68"></canvas>
+            <canvas id="sprint-canvas" class="hd-canvas" width="960" height="220"></canvas>
           </div>
         </div>
 

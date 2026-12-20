@@ -105,10 +105,10 @@
   };
 
   const BIKE_MODELS = {
-    superbike: { id: 'superbike', label: 'Superbike GP', tag: 'Aerodinámica' },
-    turbo: { id: 'turbo', label: 'Café Turbo', tag: 'Retro 16-bit' },
-    rally: { id: 'rally', label: 'Cross Rally', tag: 'Todoterreno' },
-    cyber: { id: 'cyber', label: 'Ciber Moto', tag: 'Futurista' }
+    superbike: { id: 'superbike', label: 'Superbike GP', tag: 'Prototipo MotoGP' },
+    turbo: { id: 'turbo', label: 'Café Turbo', tag: 'Turbo Clásica' },
+    rally: { id: 'rally', label: 'Cross Rally', tag: 'Dakar Off-Road' },
+    cyber: { id: 'cyber', label: 'Ciber Moto', tag: 'Hiperdeportiva' }
   };
 
   const HELMET_STYLES = {
@@ -126,14 +126,14 @@
   ];
 
   /**
-   * 6 circuitos pixel-art 16-bit:
+   * 6 circuitos fotorrealistas HD:
    * - 2 circuitos de 5 partes (Sprint)
    * - 2 circuitos de 7 partes (Gran Premio)
    * - 2 circuitos de 10 partes (Resistencia)
    *
-   * Los waypoints están normalizados en el espacio del canvas 360x210 (márgenes seguros).
-   * El motor pixel-art construye una curva cerrada suave (Catmull-Rom) y divide
-   * la longitud total en exactamente `parts` tramos iguales con banderas numeradas.
+   * Los waypoints están normalizados en el espacio base 360x210 (escalado a 900x525 HD).
+   * El motor construye una curva cerrada suave (Catmull-Rom) y divide
+   * la longitud total en exactamente `parts` tramos iguales con hitos numerados.
    */
   const CIRCUITS = [
     {
@@ -145,7 +145,7 @@
       icon: '🌴',
       biome: 'coast',
       difficulty: 'Rápido',
-      description: 'Circuito costero soleado entre palmeras, playas doradas y el mar pixelado.',
+      description: 'Circuito costero soleado junto al mar turquesa, playas doradas, palmeras y faro mediterráneo.',
       kerbA: '#ef4444',
       kerbB: '#f8fafc',
       asphalt: '#334155',

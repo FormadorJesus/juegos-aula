@@ -192,7 +192,7 @@
       return `
         <button type="button" class="circuit-card ${isSelected ? 'active' : ''}" data-circuit-id="${c.id}">
           <div class="circuit-thumb-wrap">
-            <canvas class="pixel-canvas" width="144" height="84" data-preview-circuit="${c.id}"></canvas>
+            <canvas class="hd-canvas" width="360" height="210" data-preview-circuit="${c.id}"></canvas>
             <span class="circuit-parts-tag parts-${c.parts}">${c.badge}</span>
           </div>
           <div class="circuit-card-name"><span>${c.icon}</span><span>${escapeHtml(c.name)}</span></div>
@@ -238,28 +238,29 @@
             <div id="setup-bike-preview-${r.id}" style="width:100%;height:100%;"></div>
           </div>
           <div class="rider-name-field">
-            <label for="rider-name-${r.id}">Nombre Piloto ${r.id}</label>
+            <label for="rider-name-${r.id}">Piloto ${r.id} · ${escapeHtml(Data.TEAM_PALETTES[r.id].name)}</label>
             <input id="rider-name-${r.id}" class="rider-name-input" type="text" maxlength="14" value="${escapeHtml(r.name)}" data-rider-id="${r.id}">
           </div>
         </div>
 
         <div>
-          <span class="mini-label">Modelo de Moto</span>
+          <span class="mini-label">Montura de Competición</span>
           <div class="opts-row-4">
             ${bikeList.map((b) => `
               <button type="button" class="opt-pill ${r.bike === b.id ? 'active' : ''}" data-rider-id="${r.id}" data-prop="bike" data-val="${b.id}">
-                ${escapeHtml(b.label)}
+                <span>${escapeHtml(b.label)}</span>
               </button>
             `).join('')}
           </div>
         </div>
 
         <div>
-          <span class="mini-label">Casco Pixel-Art</span>
+          <span class="mini-label">Casco MotoGP</span>
           <div class="opts-row-4">
             ${helmetList.map((h) => `
-              <button type="button" class="opt-pill ${r.helmet === h.id ? 'active' : ''}" data-rider-id="${r.id}" data-prop="helmet" data-val="${h.id}">
-                ${escapeHtml(h.label)}
+              <button type="button" class="opt-pill opt-pill--helmet ${r.helmet === h.id ? 'active' : ''}" data-rider-id="${r.id}" data-prop="helmet" data-val="${h.id}">
+                <img class="helmet-opt-thumb" src="assets/helmets/${h.id}_${r.id}.png" alt="" aria-hidden="true">
+                <span>${escapeHtml(h.label)}</span>
               </button>
             `).join('')}
           </div>
