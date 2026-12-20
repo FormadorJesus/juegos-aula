@@ -60,7 +60,7 @@
 
     const brandSub = document.getElementById('brand-sub');
     if (brandSub) {
-      brandSub.textContent = `Combate 16-bit · ${detallado}`;
+      brandSub.textContent = `Combate Robotech HD · ${detallado}`;
     }
 
     const setupSummary = document.getElementById('setup-config-summary');

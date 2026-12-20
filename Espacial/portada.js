@@ -1,110 +1,166 @@
 /**
  * Espacial/portada.js
- * Portada Pixel Art 16-bit animada para Galaxia Matemática (240x150).
+ * Portada HD estilo Robotech / Macross OVA para Galaxia Matemática (240x150):
+ * VF-1S Valkiria (Escuadrón Skull) vs VF-1 Super Strike (Escuadrón Bermellón)
+ * en órbita sobre Saturno con ráfagas láser GU-11, micro-misiles Itano Circus y Barrera Pinpoint.
  */
 (function (root) {
   'use strict';
   if (!root.PortadasPixel) return;
 
-  function drawShip(B, cx, cy, dir, pal, t) {
-    const hover = Math.round(Math.sin(t * 4.5 + (dir > 0 ? 0 : 2)) * 3);
-    const y = cy + hover;
+  const imgs = {};
+  const SOURCES = {
+    bg:  'Espacial/assets/bg/macross_orbit.jpg',
+    h1:  'Espacial/assets/hulls/interceptor_1.png',
+    s1:  'Espacial/assets/shields/light_1.png',
+    w1:  'Espacial/assets/weapons/laser_1.png',
+    h2:  'Espacial/assets/hulls/cruiser_2.png',
+    s2:  'Espacial/assets/shields/titanium_2.png',
+    w2:  'Espacial/assets/weapons/missile_2.png'
+  };
 
-    // Estela de propulsor de plasma
-    const jet = 6 + Math.floor((Math.sin(t * 32 + dir) + 1) * 4);
-    B.rect(cx - dir * (16 + jet), y - 2, jet, 5, pal.jet);
-    B.rect(cx - dir * (15 + Math.floor(jet * 0.6)), y - 1, Math.max(2, Math.floor(jet * 0.6)), 3, '#ffffff');
+  Object.entries(SOURCES).forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    imgs[k] = im;
+  });
 
-    // Alas superior e inferior
-    B.rect(cx - 12, y - 12, 16, 4, pal.dark);
-    B.rect(cx - 8, y - 9, 14, 4, pal.main);
-    B.rect(cx - 12, y + 9, 16, 4, pal.dark);
-    B.rect(cx - 8, y + 6, 14, 4, pal.main);
-
-    // Fuselaje principal
-    B.rect(cx - 15, y - 5, 28, 11, pal.main);
-    B.rect(cx - 12, y - 4, 24, 4, pal.light);
-    B.rect(cx + dir * 10, y - 3, 7, 7, pal.light);
-    B.rect(cx + dir * 15, y - 1, 5, 3, '#f8fafc');
-
-    // Cabina cristalina
-    B.rect(cx + dir * 2 - 4, y - 3, 9, 5, '#0f172a');
-    B.rect(cx + dir * 2 - 3, y - 2, 7, 3, pal.cockpit);
-    B.hline(cx + dir * 2 - 2, y - 2, 4, '#ffffff');
-
-    // Cañones laterales
-    B.hline(cx + dir * 4, y - 11, 10, '#cbd5e1');
-    B.hline(cx + dir * 4, y + 11, 10, '#cbd5e1');
+  function ready(k) {
+    const im = imgs[k];
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
   }
 
-  root.PortadasPixel.register('Espacial', function (ctx, w, h, t, B) {
-    // 1. Espacio profundo con nebulosa tramada
-    B.sky('portada_espacial', h, [
-      '#030712', '#07142b', '#0d2240', '#0a1930', '#040914'
-    ]);
+  function drawCoverValkyrie(ctx, cx, cy, scale, facing, hKey, sKey, wKey, t, jetColor) {
+    const hull = ready(hKey);
+    const shield = ready(sKey);
+    const weapon = ready(wKey);
+    if (!hull) return;
 
-    // Estrellas en 2 capas con parallax
-    for (let i = 0; i < 55; i++) {
-      const speed = i % 3 === 0 ? 12 : 5;
-      const sx = Math.floor(((B.hash(i * 19) * w - t * speed) % w + w) % w);
-      const sy = Math.round(B.hash(i * 37) * h);
-      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 2.5 + i));
-      const col = i % 6 === 0 ? '#7dd3fc' : (i % 9 === 0 ? '#fde047' : '#f8fafc');
-      B.star(sx, sy, col, i % 11 === 0 && tw > 0.7, tw);
+    const sw = 480 * scale;
+    const sh = 360 * scale;
+    const bob = Math.sin(t * 3.4 + (facing > 0 ? 0 : 1.8)) * 3.2;
+
+    ctx.save();
+    ctx.translate(cx, cy + bob);
+    if (facing < 0) ctx.scale(-1, 1);
+
+    // Estelas vernier brillantes
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const jLen = (24 + Math.sin(t * 38 + facing) * 7) * scale * 2.1;
+    [-0.02, 0.08].forEach((yo) => {
+      const jy = sh * yo;
+      const jx = -sw * 0.34;
+      const jg = ctx.createLinearGradient(jx, jy, jx - jLen, jy);
+      jg.addColorStop(0, '#ffffff');
+      jg.addColorStop(0.35, jetColor);
+      jg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = jg;
+      ctx.beginPath();
+      ctx.ellipse(jx - jLen * 0.45, jy, jLen * 0.65, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    if (shield) ctx.drawImage(shield, -sw * 0.5, -sh * 0.5, sw, sh);
+    if (weapon) ctx.drawImage(weapon, -sw * 0.5, -sh * 0.5, sw, sh);
+    ctx.drawImage(hull, -sw * 0.5, -sh * 0.5, sw, sh);
+    ctx.restore();
+  }
+
+  root.PortadasPixel.register('Espacial', function (ctx, w, h, t) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+
+    // 1. Fondo orbital Macross HD
+    const bg = ready('bg');
+    if (bg) {
+      const sc = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+      const dw = bg.naturalWidth * sc;
+      const dh = bg.naturalHeight * sc;
+      ctx.drawImage(bg, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+    } else {
+      ctx.fillStyle = '#040917';
+      ctx.fillRect(0, 0, w, h);
     }
 
-    // Planeta anillado en el fondo
-    const px = Math.round(w * 0.52);
-    const py = Math.round(h * 0.28);
-    for (let dx = -24; dx <= 24; dx++) {
-      const ry = Math.round(-dx * 0.2);
-      if (Math.abs(dx) > 10) B.px(px + dx, py + ry, '#38bdf8', 0.6);
+    // 2. Micro-misiles Macross (Itano Circus) con estelas curvas blancas desde la derecha
+    const mProg = (t * 0.72) % 1;
+    [-1, 0, 1].forEach((idx) => {
+      const p = Math.max(0, Math.min(1, mProg - (idx + 1) * 0.08));
+      if (p <= 0) return;
+      const sx = w - 62;
+      const ex = 56;
+      const sy = h * 0.54 + idx * 10;
+      const ey = h * 0.52 + idx * 6;
+      const amp = (idx === 0 ? -18 : idx * 24);
+
+      // Estela curva de humo blanco
+      ctx.save();
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      const steps = 14;
+      for (let s = 0; s <= steps; s++) {
+        const u = Math.max(0, p - (1 - s / steps) * 0.34);
+        const ux = sx + (ex - sx) * u;
+        const uy = sy + (ey - sy) * u + Math.sin(u * Math.PI) * amp;
+        if (s === 0) ctx.moveTo(ux, uy);
+        else ctx.lineTo(ux, uy);
+      }
+      ctx.stroke();
+
+      // Cabeza luminosa del micro-misil
+      const mx = sx + (ex - sx) * p;
+      const my = sy + (ey - sy) * p + Math.sin(p * Math.PI) * amp;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(mx, my, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // 3. Ráfaga láser GU-11 cian disparada por la VF-1S izquierda
+    const lProg = (t * 1.15) % 1;
+    const lx = 66 + lProg * (w - 122);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    [-10, 11].forEach((dy) => {
+      const ly = h * 0.52 + dy;
+      const lg = ctx.createLinearGradient(lx, ly, lx - 28, ly);
+      lg.addColorStop(0, '#ffffff');
+      lg.addColorStop(0.4, '#67e8f9');
+      lg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx - 28, ly);
+      ctx.stroke();
+    });
+
+    // Destello de Barrera Pinpoint al recibir impacto
+    if (lProg > 0.84) {
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(w - 50, h * 0.54, 30, 24, 0, Math.PI * 0.65, Math.PI * 1.35);
+      ctx.stroke();
     }
-    B.circle(px, py, 13, '#0369a1');
-    B.circle(px - 2, py - 2, 10, '#0ea5e9');
-    B.circle(px + 3, py + 3, 8, '#082f49', 0.55);
-    for (let dx = -22; dx <= 22; dx++) {
-      const ry = Math.round(dx * 0.2 + 2);
-      B.px(px + dx, py + ry, '#fde047', 0.85);
-    }
+    ctx.restore();
 
-    // Asteroides pixel-art flotando
-    for (let i = 0; i < 4; i++) {
-      const ax = Math.floor(((B.hash(i * 43) * w + t * (4 + i)) % (w + 20)) - 10);
-      const ay = Math.round(h * 0.76 + Math.sin(t + i * 2) * 8);
-      B.circle(ax, ay, 4 + (i % 2), '#475569');
-      B.circle(ax - 1, ay - 1, 2, '#94a3b8');
-      B.px(ax + 1, ay + 1, '#1e293b');
-    }
+    // 4. Dos cazas Veritech estilo Robotech enfrentados en órbita
+    drawCoverValkyrie(ctx, 54, h * 0.54, 0.195, 1, 'h1', 's1', 'w1', t, '#38bdf8');
+    drawCoverValkyrie(ctx, w - 54, h * 0.55, 0.195, -1, 'h2', 's2', 'w2', t + 0.7, '#fb7185');
 
-    // 2. Disparos láser y torpedos cruzándose
-    const p1 = (t * 1.15) % 1;
-    const p2 = (t * 1.15 + 0.5) % 1;
-    const lx1 = Math.round(62 + p1 * 116);
-    B.rect(lx1, Math.round(h * 0.44), 16, 3, '#22d3ee');
-    B.hline(lx1 + 2, Math.round(h * 0.44) + 1, 12, '#ffffff');
+    // Viñeta orbital
+    const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.3, w * 0.5, h * 0.5, w * 0.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(2, 6, 18, 0.42)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
 
-    const lx2 = Math.round(178 - p2 * 116);
-    B.rect(lx2, Math.round(h * 0.62), 14, 3, '#f97316');
-    B.hline(lx2 + 2, Math.round(h * 0.62) + 1, 10, '#fef08a');
-
-    // Escudo energético parpadeante en impacto
-    if (p1 > 0.85) {
-      B.circle(w - 46, Math.round(h * 0.52), 20, '#38bdf8', 0.22);
-      B.vline(w - 65, Math.round(h * 0.52) - 14, 28, '#7dd3fc', 0.8);
-    }
-    if (p2 > 0.85) {
-      B.circle(46, Math.round(h * 0.52), 20, '#f59e0b', 0.22);
-      B.vline(65, Math.round(h * 0.52) - 14, 28, '#fde047', 0.8);
-    }
-
-    // 3. Dos naves espaciales 16-bit enfrentadas
-    drawShip(B, 46, Math.round(h * 0.52), 1, {
-      main: '#0284c7', light: '#38bdf8', dark: '#0c4a6e', cockpit: '#fde047', jet: '#22d3ee'
-    }, t);
-
-    drawShip(B, w - 46, Math.round(h * 0.52), -1, {
-      main: '#dc2626', light: '#f87171', dark: '#7f1d1d', cockpit: '#38bdf8', jet: '#f97316'
-    }, t + 0.9);
+    ctx.restore();
   });
 })(typeof window !== 'undefined' ? window : globalThis);

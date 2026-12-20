@@ -1,7 +1,7 @@
 /**
  * Espacial/data/naves.js
- * Definiciones de armamento, chasis, alas/blindajes y paletas de color 16-bit
- * para Galaxia Matemática.
+ * Definiciones de armamento, chasis Veritech Robotech/Macross, sistemas de alas/barrera
+ * y paletas de escuadrón HD para Galaxia Matemática.
  */
 (function (root) {
   'use strict';
@@ -9,8 +9,8 @@
   const WEAPONS = {
     laser: {
       id: 'laser',
-      label: 'Láser Pulsos',
-      shortLabel: 'Láser',
+      label: 'Cañón GU-11 / Láser',
+      shortLabel: 'GU-11 Láser',
       icon: '⚡',
       damage: 20,
       time: 12,
@@ -20,8 +20,8 @@
     },
     plasma: {
       id: 'plasma',
-      label: 'Cañón Plasma',
-      shortLabel: 'Plasma',
+      label: 'Cañón Reflex',
+      shortLabel: 'Reflex',
       icon: '🟣',
       damage: 25,
       time: 10,
@@ -31,7 +31,7 @@
     },
     missile: {
       id: 'missile',
-      label: 'Misil Fotón',
+      label: 'Micro-Misiles',
       shortLabel: 'Misiles',
       icon: '🚀',
       damage: 30,
@@ -45,58 +45,58 @@
   const HULLS = {
     interceptor: {
       id: 'interceptor',
-      label: 'Interceptor',
-      fullLabel: 'Interceptor',
+      label: 'VF-1S Valkiria',
+      fullLabel: 'VF-1S Valkiria',
       thrusters: 2,
-      desc: 'Caza delta ultrarrápido'
+      desc: 'Caza variable Veritech de geometría barrida'
     },
     cruiser: {
       id: 'cruiser',
-      label: 'Crucero',
-      fullLabel: 'Crucero Estelar',
+      label: 'VF-1 Super Strike',
+      fullLabel: 'VF-1 Super Strike',
       thrusters: 3,
-      desc: 'Fragata táctica pesada'
+      desc: 'Valkiria espacial con propulsores FAST-Pack'
     },
     stealth: {
       id: 'stealth',
-      label: 'Furtiva',
-      fullLabel: 'Furtiva Sigma',
+      label: 'VF-19 Shadow',
+      fullLabel: 'VF-19 Shadow',
       thrusters: 2,
-      desc: 'Casco sigiloso angular'
+      desc: 'Caza furtivo de canards y perfil angular'
     },
     dreadnought: {
       id: 'dreadnought',
-      label: 'Acorazado',
-      fullLabel: 'Acorazado',
+      label: 'Crucero SDF-1',
+      fullLabel: 'Crucero SDF-1',
       thrusters: 4,
-      desc: 'Nave capital blindada'
+      desc: 'Fortaleza espacial con doble cañón de proa'
     }
   };
 
   const SHIELDS = {
     light: {
       id: 'light',
-      label: 'Alas Ligeras',
-      shortLabel: 'Ligeras',
-      desc: 'Aletas rápidas con balizas'
+      label: 'Alas Barridas VF',
+      shortLabel: 'Alas VF',
+      desc: 'Geometría variable de alta velocidad'
     },
     titanium: {
       id: 'titanium',
-      label: 'Titanio Reforzado',
-      shortLabel: 'Titanio',
-      desc: 'Placas remachadas pesadas'
+      label: 'Blindaje FAST-Pack',
+      shortLabel: 'FAST-Pack',
+      desc: 'Placas espaciales reforzadas de titanio'
     },
     plasma: {
       id: 'plasma',
-      label: 'Escudo de Plasma',
-      shortLabel: 'Plasma',
-      desc: 'Barrera hexagonal activa'
+      label: 'Barrera Pinpoint',
+      shortLabel: 'Pinpoint',
+      desc: 'Escudo deflector hexagonal Macross'
     },
     quantum: {
       id: 'quantum',
-      label: 'Placas Cuánticas',
-      shortLabel: 'Cuánticas',
-      desc: 'Alerones de fase cuántica'
+      label: 'Alerones Fold',
+      shortLabel: 'Space-Fold',
+      desc: 'Aletas de salto hiperespacial Fold'
     }
   };
 
@@ -123,7 +123,7 @@
     },
     teams: {
       1: {
-        name: 'Flota Cian',
+        name: 'Escuadrón Skull (UN Spacy)',
         outline: '#041a2b',
         deep: '#0c4a6e',
         dark: '#0369a1',
@@ -131,12 +131,12 @@
         light: '#38bdf8',
         bright: '#67e8f9',
         glow: '#e0f2fe',
-        cockpitDeep: '#083344',
-        cockpitMid: '#06b6d4',
-        cockpitBright: '#a5f3fc',
+        cockpitDeep: '#78350f',
+        cockpitMid: '#f59e0b',
+        cockpitBright: '#fde047',
         cockpitShine: '#ffffff',
         thrusterCore: '#ffffff',
-        thrusterMid: '#67e8f9',
+        thrusterMid: '#7dd3fc',
         thrusterOuter: '#2563eb',
         shieldLine: '#38bdf8',
         shieldBright: '#a5f3fc',
@@ -144,24 +144,24 @@
         beaconB: '#4ade80'
       },
       2: {
-        name: 'Flota Carmesí',
+        name: 'Escuadrón Bermellón',
         outline: '#2b0512',
         deep: '#881337',
         dark: '#be123c',
         main: '#e11d48',
         light: '#fb7185',
-        bright: '#f472b6',
+        bright: '#fda4af',
         glow: '#ffe4e6',
-        cockpitDeep: '#4c0519',
-        cockpitMid: '#f43f5e',
-        cockpitBright: '#fbcfe8',
+        cockpitDeep: '#0c4a6e',
+        cockpitMid: '#0ea5e9',
+        cockpitBright: '#bae6fd',
         cockpitShine: '#ffffff',
         thrusterCore: '#ffffff',
         thrusterMid: '#fda4af',
-        thrusterOuter: '#c026d3',
+        thrusterOuter: '#e11d48',
         shieldLine: '#fb7185',
         shieldBright: '#fbcfe8',
-        beaconA: '#f472b6',
+        beaconA: '#fb7185',
         beaconB: '#facc15'
       }
     }
@@ -169,16 +169,16 @@
 
   const DEFAULT_SHIPS = {
     1: {
-      name: 'Valkiria-X',
+      name: 'VF-1S Valkiria',
       hull: 'interceptor',
       shield: 'titanium',
       weapon: 'laser'
     },
     2: {
-      name: 'Nébula-9',
+      name: 'VF-19 Bermellón',
       hull: 'stealth',
       shield: 'plasma',
-      weapon: 'plasma'
+      weapon: 'missile'
     }
   };
 

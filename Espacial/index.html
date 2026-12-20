@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Galaxia Matemática — Combate de Naves Espaciales 16-bit</title>
+  <title>Galaxia Matemática — Combate Veritech Estilo Robotech HD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../banco_ejercicios/selector.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -17,7 +20,7 @@
       <div class="brand-emblem font-scifi">🚀</div>
       <div>
         <div class="brand-title font-scifi">GALAXIA MATEMÁTICA</div>
-        <div id="brand-sub" class="brand-sub">Combate 16-bit · 1.º ESO · Enteros</div>
+        <div id="brand-sub" class="brand-sub">Combate Veritech Robotech HD · 1.º ESO · Enteros</div>
       </div>
     </div>
 
@@ -42,64 +45,64 @@
   </header>
 
   <!-- =====================================================================
-       PANTALLA 1: HANGAR DE PERSONALIZACIÓN DE NAVES
+       PANTALLA 1: HANGAR DE LANZAMIENTO SDF-1 — CONFIGURACIÓN VERITECH
        ===================================================================== -->
   <main id="setup-screen" class="setup-screen">
     <div class="setup-container">
       <div class="setup-header">
-        <span class="setup-badge">Hangar Estelar 16-bit — Preparación de Flota</span>
-        <h1 class="font-scifi">CONFIGURA TUS NAVES ESPACIALES</h1>
-        <p>Personaliza chasis, blindaje y armamento pixel-art y elige los ejercicios matemáticos antes de despegar.</p>
+        <span class="setup-badge">UN SPACY · CUBIERTA DE LANZAMIENTO SDF-1</span>
+        <h1 class="font-scifi">HANGAR DE CAZAS VERITECH</h1>
+        <p>Equipa tu caza Robotech con chasis variable, blindaje FAST-Pack o Barrera Pinpoint y armamento orbital antes del despliegue.</p>
       </div>
 
       <div class="ships-grid">
-        <!-- TARJETA NAVE 1 (IZQUIERDA) -->
+        <!-- TARJETA NAVE 1 (IZQUIERDA — ESCUADRÓN SKULL) -->
         <section class="setup-card p1-card" aria-label="Configuración Nave 1">
           <div class="preview-box">
-            <span class="player-tag p1-tag">Nave 1 (Izq)</span>
+            <span class="player-tag p1-tag">Escuadrón Skull · P1</span>
             <div id="preview-s1" class="preview-avatar"></div>
-            <span class="preview-pixel-badge">16-BIT PIXEL RIG</span>
+            <span class="preview-pixel-badge">VERITECH HD RIG</span>
           </div>
 
           <div class="config-fields">
             <div class="field-group">
-              <label for="input-name-1">Nombre de la Nave 1</label>
-              <input id="input-name-1" class="name-input" type="text" maxlength="16" value="Valkiria-X">
+              <label for="input-name-1">Indicativo del Caza 1</label>
+              <input id="input-name-1" class="name-input" type="text" maxlength="16" value="VF-1S Valkiria">
             </div>
 
             <div class="field-group">
-              <label>Chasis / Cabina</label>
+              <label>Chasis Veritech / Nave</label>
               <div class="opts-grid-2" id="hull-opts-1">
-                <button type="button" class="opt-choice active" data-player="1" data-prop="hull" data-val="interceptor">Interceptor</button>
-                <button type="button" class="opt-choice" data-player="1" data-prop="hull" data-val="cruiser">Crucero Estelar</button>
-                <button type="button" class="opt-choice" data-player="1" data-prop="hull" data-val="stealth">Furtiva Sigma</button>
-                <button type="button" class="opt-choice" data-player="1" data-prop="hull" data-val="dreadnought">Acorazado</button>
+                <button type="button" class="opt-choice active" data-player="1" data-prop="hull" data-val="interceptor">VF-1S Valkiria</button>
+                <button type="button" class="opt-choice" data-player="1" data-prop="hull" data-val="cruiser">VF-1 Super Strike</button>
+                <button type="button" class="opt-choice" data-player="1" data-prop="hull" data-val="stealth">VF-19 Shadow</button>
+                <button type="button" class="opt-choice" data-player="1" data-prop="hull" data-val="dreadnought">Crucero SDF-1</button>
               </div>
             </div>
 
             <div class="field-group">
-              <label>Alas y Blindaje</label>
+              <label>Alas y Sistema Defensivo</label>
               <div class="opts-grid-2" id="shield-opts-1">
-                <button type="button" class="opt-choice" data-player="1" data-prop="shield" data-val="light">Alas Ligeras</button>
-                <button type="button" class="opt-choice active" data-player="1" data-prop="shield" data-val="titanium">Titanio Reforzado</button>
-                <button type="button" class="opt-choice" data-player="1" data-prop="shield" data-val="plasma">Escudo de Plasma</button>
-                <button type="button" class="opt-choice" data-player="1" data-prop="shield" data-val="quantum">Placas Cuánticas</button>
+                <button type="button" class="opt-choice" data-player="1" data-prop="shield" data-val="light">Alas Barridas VF</button>
+                <button type="button" class="opt-choice active" data-player="1" data-prop="shield" data-val="titanium">Blindaje FAST-Pack</button>
+                <button type="button" class="opt-choice" data-player="1" data-prop="shield" data-val="plasma">Barrera Pinpoint</button>
+                <button type="button" class="opt-choice" data-player="1" data-prop="shield" data-val="quantum">Alerones Fold</button>
               </div>
             </div>
 
             <div class="field-group">
-              <label>Armamento de Combate</label>
+              <label>Armamento Robotech</label>
               <div class="opts-grid-3" id="weapon-opts-1">
                 <button type="button" class="opt-choice active" data-player="1" data-prop="weapon" data-val="laser">
-                  <span>⚡ Láser Pulsos</span>
+                  <span>⚡ Cañón GU-11</span>
                   <span class="opt-sub">Daño: 20 • 12s</span>
                 </button>
                 <button type="button" class="opt-choice" data-player="1" data-prop="weapon" data-val="plasma">
-                  <span>🟣 Cañón Plasma</span>
+                  <span>🟣 Cañón Reflex</span>
                   <span class="opt-sub">Daño: 25 • 10s</span>
                 </button>
                 <button type="button" class="opt-choice" data-player="1" data-prop="weapon" data-val="missile">
-                  <span>🚀 Misil Fotón</span>
+                  <span>🚀 Micro-Misiles</span>
                   <span class="opt-sub">Daño: 30 • 8s</span>
                 </button>
               </div>
@@ -107,53 +110,53 @@
           </div>
         </section>
 
-        <!-- TARJETA NAVE 2 (DERECHA) -->
+        <!-- TARJETA NAVE 2 (DERECHA — ESCUADRÓN BERMELLÓN) -->
         <section class="setup-card p2-card" aria-label="Configuración Nave 2">
           <div class="preview-box">
-            <span class="player-tag p2-tag">Nave 2 (Der)</span>
+            <span class="player-tag p2-tag">Escuadrón Bermellón · P2</span>
             <div id="preview-s2" class="preview-avatar"></div>
-            <span class="preview-pixel-badge">16-BIT PIXEL RIG</span>
+            <span class="preview-pixel-badge">VERITECH HD RIG</span>
           </div>
 
           <div class="config-fields">
             <div class="field-group">
-              <label for="input-name-2">Nombre de la Nave 2</label>
-              <input id="input-name-2" class="name-input" type="text" maxlength="16" value="Nébula-9">
+              <label for="input-name-2">Indicativo del Caza 2</label>
+              <input id="input-name-2" class="name-input" type="text" maxlength="16" value="VF-19 Bermellón">
             </div>
 
             <div class="field-group">
-              <label>Chasis / Cabina</label>
+              <label>Chasis Veritech / Nave</label>
               <div class="opts-grid-2" id="hull-opts-2">
-                <button type="button" class="opt-choice" data-player="2" data-prop="hull" data-val="interceptor">Interceptor</button>
-                <button type="button" class="opt-choice" data-player="2" data-prop="hull" data-val="cruiser">Crucero Estelar</button>
-                <button type="button" class="opt-choice active" data-player="2" data-prop="hull" data-val="stealth">Furtiva Sigma</button>
-                <button type="button" class="opt-choice" data-player="2" data-prop="hull" data-val="dreadnought">Acorazado</button>
+                <button type="button" class="opt-choice" data-player="2" data-prop="hull" data-val="interceptor">VF-1S Valkiria</button>
+                <button type="button" class="opt-choice" data-player="2" data-prop="hull" data-val="cruiser">VF-1 Super Strike</button>
+                <button type="button" class="opt-choice active" data-player="2" data-prop="hull" data-val="stealth">VF-19 Shadow</button>
+                <button type="button" class="opt-choice" data-player="2" data-prop="hull" data-val="dreadnought">Crucero SDF-1</button>
               </div>
             </div>
 
             <div class="field-group">
-              <label>Alas y Blindaje</label>
+              <label>Alas y Sistema Defensivo</label>
               <div class="opts-grid-2" id="shield-opts-2">
-                <button type="button" class="opt-choice" data-player="2" data-prop="shield" data-val="light">Alas Ligeras</button>
-                <button type="button" class="opt-choice" data-player="2" data-prop="shield" data-val="titanium">Titanio Reforzado</button>
-                <button type="button" class="opt-choice active" data-player="2" data-prop="shield" data-val="plasma">Escudo de Plasma</button>
-                <button type="button" class="opt-choice" data-player="2" data-prop="shield" data-val="quantum">Placas Cuánticas</button>
+                <button type="button" class="opt-choice" data-player="2" data-prop="shield" data-val="light">Alas Barridas VF</button>
+                <button type="button" class="opt-choice" data-player="2" data-prop="shield" data-val="titanium">Blindaje FAST-Pack</button>
+                <button type="button" class="opt-choice active" data-player="2" data-prop="shield" data-val="plasma">Barrera Pinpoint</button>
+                <button type="button" class="opt-choice" data-player="2" data-prop="shield" data-val="quantum">Alerones Fold</button>
               </div>
             </div>
 
             <div class="field-group">
-              <label>Armamento de Combate</label>
+              <label>Armamento Robotech</label>
               <div class="opts-grid-3" id="weapon-opts-2">
                 <button type="button" class="opt-choice" data-player="2" data-prop="weapon" data-val="laser">
-                  <span>⚡ Láser Pulsos</span>
+                  <span>⚡ Cañón GU-11</span>
                   <span class="opt-sub">Daño: 20 • 12s</span>
                 </button>
-                <button type="button" class="opt-choice active" data-player="2" data-prop="weapon" data-val="plasma">
-                  <span>🟣 Cañón Plasma</span>
+                <button type="button" class="opt-choice" data-player="2" data-prop="weapon" data-val="plasma">
+                  <span>🟣 Cañón Reflex</span>
                   <span class="opt-sub">Daño: 25 • 10s</span>
                 </button>
-                <button type="button" class="opt-choice" data-player="2" data-prop="weapon" data-val="missile">
-                  <span>🚀 Misil Fotón</span>
+                <button type="button" class="opt-choice active" data-player="2" data-prop="weapon" data-val="missile">
+                  <span>🚀 Micro-Misiles</span>
                   <span class="opt-sub">Daño: 30 • 8s</span>
                 </button>
               </div>
@@ -175,27 +178,27 @@
         </div>
 
         <button type="button" id="btn-start-battle" class="btn-start-battle font-scifi">
-          🚀 ¡DESPEGAR AL COMBATE!
+          🚀 ¡DESPEGAR CATAPULTA!
         </button>
       </div>
     </div>
   </main>
 
   <!-- =====================================================================
-       PANTALLA 2: ARENA ESPACIAL PIXEL-ART 16-BIT
+       PANTALLA 2: ARENA ORBITAL ROBOTECH / MACROSS HD
        ===================================================================== -->
   <section id="arena-screen" class="arena-screen hidden" aria-label="Arena de combate espacial">
-    <!-- Fondo espacial 16-bit animado (estrellas, nebulosas parallax y planeta anillado) -->
+    <!-- Fondo orbital Macross HD animado (Saturno, atmósfera terrestre, estrellas parallax) -->
     <div class="space-backdrop">
-      <canvas id="space-bg-canvas" class="pixel-canvas" width="320" height="180"></canvas>
+      <canvas id="space-bg-canvas" class="hd-canvas" width="1280" height="720"></canvas>
     </div>
 
-    <!-- HUD superior de turno y panel holográfico de pregunta -->
+    <!-- HUD superior de turno y panel holográfico de fijación de blanco -->
     <div class="combat-hud-top">
       <div class="turn-strip">
         <div id="turn-pill" class="turn-pill">
           <span class="turn-dot"></span>
-          <span id="turn-text" class="turn-label font-scifi">TURNO DE VALKIRIA-X</span>
+          <span id="turn-text" class="turn-label font-scifi">TURNO DE VF-1S VALKIRIA</span>
         </div>
         <div id="hud-topic-pill" class="hud-topic-pill">📚 1.º ESO · Enteros</div>
       </div>
@@ -203,14 +206,14 @@
       <div class="holo-wrapper">
         <div id="holo-panel" class="holo-panel point-left">
           <div class="bubble-header">
-            <span id="speaker-badge" class="speaker-pill speaker-p1">Valkiria-X apunta:</span>
+            <span id="speaker-badge" class="speaker-pill speaker-p1">VF-1S Valkiria fija blanco:</span>
             <span id="exercise-meta-badge" class="exercise-meta-badge">1.º ESO · Números Enteros · Operación</span>
           </div>
 
           <!-- Temporizador dinámico según arma y tipo de ejercicio -->
           <div class="timer-box">
             <div class="timer-meta">
-              <span>⏳ Tiempo de fijación de blanco (responder rápido suma daño extra)</span>
+              <span>⏳ Fijación de blanco (responder rápido suma daño extra)</span>
               <span id="timer-text" class="timer-value">12.0s</span>
             </div>
             <div class="timer-track">
@@ -232,21 +235,21 @@
       </div>
     </div>
 
-    <!-- Escenario inferior: Barras de integridad, naves pixel-art y capa FX -->
+    <!-- Escenario inferior: Barras de integridad, cazas Veritech HD y capa FX -->
     <div class="battle-stage">
-      <!-- Capa pixel-art de proyectiles (láser, plasma, misiles) y explosiones -->
-      <canvas id="fx-canvas" class="pixel-canvas fx-overlay-canvas" width="240" height="120"></canvas>
+      <!-- Capa HD de proyectiles (GU-11 Láser, Cañón Reflex, Enjambre Micro-Misiles Itano Circus) -->
+      <canvas id="fx-canvas" class="hd-canvas fx-overlay-canvas" width="960" height="480"></canvas>
 
       <!-- NAVE 1 (IZQUIERDA) -->
       <div class="fighter-column p1-col">
         <div class="hp-card">
           <div class="hp-header">
-            <span id="hud-name-1" class="fighter-name font-scifi">Valkiria-X</span>
+            <span id="hud-name-1" class="fighter-name font-scifi">VF-1S Valkiria</span>
             <span id="hud-hp-text-1" class="hp-numbers">100 / 100 HP</span>
           </div>
           <div class="weapon-sub">
-            <span id="hud-gear-1">Interceptor • Láser Pulsos</span>
-            <span>P1</span>
+            <span id="hud-gear-1">VF-1S Valkiria • Cañón GU-11</span>
+            <span>SKULL-1</span>
           </div>
           <div class="hp-bar-outer">
             <div id="hud-hp-bar-1" class="hp-bar-inner"></div>
@@ -264,12 +267,12 @@
       <div class="fighter-column p2-col">
         <div class="hp-card">
           <div class="hp-header">
-            <span id="hud-name-2" class="fighter-name font-scifi">Nébula-9</span>
+            <span id="hud-name-2" class="fighter-name font-scifi">VF-19 Bermellón</span>
             <span id="hud-hp-text-2" class="hp-numbers">100 / 100 HP</span>
           </div>
           <div class="weapon-sub">
-            <span id="hud-gear-2">Furtiva • Cañón Plasma</span>
-            <span>P2</span>
+            <span id="hud-gear-2">VF-19 Shadow • Micro-Misiles</span>
+            <span>ACE-2</span>
           </div>
           <div class="hp-bar-outer">
             <div id="hud-hp-bar-2" class="hp-bar-inner"></div>
