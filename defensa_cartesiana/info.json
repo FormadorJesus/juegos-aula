@@ -1,0 +1,16 @@
+{
+  "titulo": "Comando Cartesiano: Defensa Orbital",
+  "tipo": "especialista",
+  "especialidad": "Plano Cartesiano (x, y)",
+  "curso": "1.º ESO – 3.º ESO · Coordenadas Cartesianas",
+  "caracteristicas": [
+    "Estilo Missile Command",
+    "Doble Teclado X / Y",
+    "Explosión Radio 1",
+    "4 Cuadrantes"
+  ],
+  "descripcion": "Defiende la Tierra en el origen (0, 0) al estilo Missile Command: lee las trayectorias de asteroides en el plano cartesiano, introduce coordenadas (x, y) con los dos teclados numéricos y detona interceptores con radio de 1 unidad.",
+  "icono": "🌍",
+  "portada": "portada.js",
+  "entrada": "index.html"
+}

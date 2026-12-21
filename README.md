@@ -31,6 +31,7 @@ Experiencias diseñadas a medida para profundizar en un contenido o mecánica ma
 - `primopolis/` — **PrimoPolis: Factoría de Primos** (*Divisibilidad y Factorización en Primos · Minas de múltiplos de 2, 3, 5 y 7 · Fábricas divisoras ÷2, ÷3, ÷5, ÷7 · 2 Jugadores Simultáneos y Ciudad Central cada 5s*)
 - `arrakis_dune/` — **Arrakis: Colonos de Dune** (*Probabilidad 2d6 y Estrategia estilo Catán en Dune con **Sala Móvil** · Cartas de recursos e Intriga privadas en el móvil · Selección de construcción en móvil y colocación táctil en la pizarra · 2–4 Casas Humanos/IA*)
 - `mazmorra_tactica/` — **Mazmorra Táctica d20** (*Tablero Táctico Pixel Art 16-bit con **Sala Móvil** · Ficha de personaje, equipo y 32 conjuros en el móvil · Barra de Iniciativa superior, alcance de movimiento y Línea de Visión en vivo · Aventuras modulares con guardado*)
+- `defensa_cartesiana/` — **Comando Cartesiano: Defensa Orbital** (*Plano Cartesiano `(x, y)` estilo Missile Command · Doble teclado numérico con 10 dígitos y signo negativo · Tierra en `(0, 0)` lanzando proyectiles con retraso y detonación activa de radio 1 unidad contra asteroides*)
 
 ---
 

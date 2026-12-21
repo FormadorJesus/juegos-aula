@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Comando Cartesiano: Defensa Orbital · Plano Cartesiano</title>
+  <meta name="description" content="Defiende la Tierra en el origen (0,0) al estilo Missile Command en el plano cartesiano introduciendo coordenadas (x, y) con doble teclado numérico." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%230c4a6e' stroke='%2338bdf8' stroke-width='4'/%3E%3Cpath d='M18 24c4-5 12-7 16-3s1 11 7 13 9-1 11 4-5 14-14 14-18-5-20-14 0-10 0-14z' fill='%2322c55e'/%3E%3Cline x1='32' y1='2' x2='32' y2='62' stroke='%23fbbf24' stroke-width='2' opacity='0.6'/%3E%3Cline x1='2' y1='32' x2='62' y2='32' stroke='%2338bdf8' stroke-width='2' opacity='0.6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BARRA TÁCTICA SUPERIOR -->
+    <header class="top-bar">
+      <div class="brand">
+        <a href="../index.html" class="btn-back" title="Volver al catálogo de juegos del aula" aria-label="Volver al catálogo">
+          <span aria-hidden="true">←</span>
+          <span class="back-label">Aula</span>
+        </a>
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 44 44" width="34" height="34" fill="none">
+            <circle cx="22" cy="22" r="19" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.5" />
+            <circle cx="22" cy="22" r="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6" />
+            <path d="M16 19c2-3 6-4 8-2s1 5 4 6 4-1 5 2-2 6-6 6-9-2-10-6-2-4-1-6z" fill="#34d399" />
+            <line x1="22" y1="2" x2="22" y2="42" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="2 2" />
+            <line x1="2" y1="22" x2="42" y2="22" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="2 2" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>COMANDO CARTESIANO</h1>
+          <span class="brand-sub">Defensa Orbital · Origen Tierra (0, 0)</span>
+        </div>
+      </div>
+
+      <!-- TELEMETRÍA HUD -->
+      <div class="hud-strip" role="status" aria-live="polite">
+        <div class="hud-card">
+          <span class="hud-label">OLEADA</span>
+          <span id="hudWave" class="hud-value cyan">1</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">PUNTOS</span>
+          <span id="hudScore" class="hud-value gold">0</span>
+        </div>
+        <div class="hud-card hud-hide-sm">
+          <span class="hud-label">RÉCORD</span>
+          <span id="hudHighScore" class="hud-value muted">0</span>
+        </div>
+        <div class="hud-card hud-hide-md">
+          <span class="hud-label">PRECISIÓN</span>
+          <span id="hudAccuracy" class="hud-value emerald">100%</span>
+        </div>
+        <div class="hud-card shields-card" title="Integridad del escudo planetario de la Tierra">
+          <span class="hud-label">TIERRA (0,0)</span>
+          <div id="hudShields" class="shields-bar" aria-label="Escudos planetarios"></div>
+        </div>
+      </div>
+
+      <!-- CONTROLES RÁPIDOS DE AULA -->
+      <div class="top-actions">
+        <button id="btnPause" class="icon-btn" type="button" title="Pausar o reanudar partida (P)" aria-label="Pausar">
+          <span id="pauseIcon">⏸</span>
+        </button>
+        <button id="btnRestartTop" class="icon-btn" type="button" title="Reiniciar misión" aria-label="Reiniciar">
+          ↻
+        </button>
+        <button id="btnMute" class="icon-btn" type="button" title="Activar o silenciar sonido" aria-label="Sonido">
+          <span id="muteIcon">🔊</span>
+        </button>
+        <button id="btnFullscreen" class="icon-btn btn-fs" type="button" title="Pantalla completa para pizarra digital">
+          ⛶ <span class="fs-text">Pantalla</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL: IZQUIERDA CONSOLA DOBLE TECLADO | DERECHA PLANO CARTESIANO -->
+    <main class="battle-layout">
+      <!-- PANEL IZQUIERDO: CONSOLA DE TIRO CON DOS TECLADOS NUMÉRICOS -->
+      <aside class="control-console" aria-label="Consola de coordenadas (x, y)">
+        <!-- VISOR PRINCIPAL DE COORDENADAS OBJETIVO -->
+        <section class="target-readout" aria-label="Coordenada objetivo seleccionada">
+          <div class="readout-header">
+            <span class="readout-tag">COORDENADA DE IMPACTO</span>
+            <span id="rangeBadge" class="range-tag">RANGO −10 A 10</span>
+          </div>
+          <div class="coord-pair-display">
+            <span class="paren">(</span>
+            <button id="slotX" type="button" class="coord-slot slot-x active-input" title="Coordenada X (abscisa)">
+              <span class="slot-axis">X</span>
+              <span id="displayX" class="slot-val empty">—</span>
+            </button>
+            <span class="comma">,</span>
+            <button id="slotY" type="button" class="coord-slot slot-y" title="Coordenada Y (ordenada)">
+              <span class="slot-axis">Y</span>
+              <span id="displayY" class="slot-val empty">—</span>
+            </button>
+            <span class="paren">)</span>
+          </div>
+          <div id="consoleHint" class="console-hint">
+            Introduce <strong>X</strong> e <strong>Y</strong> y pulsa <strong>DISPARAR</strong>
+          </div>
+        </section>
+
+        <!-- DOS TECLADOS NUMÉRICOS SIMULTÁNEOS (X e Y) -->
+        <section class="dual-keypads" aria-label="Teclados numéricos X e Y">
+          <!-- TECLADO EJE X -->
+          <div class="keypad-unit keypad-x" data-axis="x">
+            <div class="keypad-header">
+              <span class="kp-badge kp-badge-x">EJE X</span>
+              <span class="kp-dir">← Izq · Der →</span>
+            </div>
+            <div class="keypad-grid" role="group" aria-label="Teclado numérico coordenada X">
+              <button type="button" class="key-btn" data-axis="x" data-digit="7">7</button>
+              <button type="button" class="key-btn" data-axis="x" data-digit="8">8</button>
+              <button type="button" class="key-btn" data-axis="x" data-digit="9">9</button>
+              <button type="button" class="key-btn" data-axis="x" data-digit="4">4</button>
+              <button type="button" class="key-btn" data-axis="x" data-digit="5">5</button>
+              <button type="button" class="key-btn" data-axis="x" data-digit="6">6</button>
+              <button type="button" class="key-btn" data-axis="x" data-digit="1">1</button>
+              <button type="button" class="key-btn" data-axis="x" data-digit="2">2</button>
+              <button type="button" class="key-btn" data-axis="x" data-digit="3">3</button>
+              <button type="button" id="btnNegX" class="key-btn key-neg" data-axis="x" data-action="neg" title="Cambiar signo negativo en X">−</button>
+              <button type="button" class="key-btn" data-axis="x" data-digit="0">0</button>
+              <button type="button" class="key-btn key-clr" data-axis="x" data-action="clear" title="Borrar coordenada X">⌫</button>
+            </div>
+          </div>
+
+          <!-- TECLADO EJE Y -->
+          <div class="keypad-unit keypad-y" data-axis="y">
+            <div class="keypad-header">
+              <span class="kp-badge kp-badge-y">EJE Y</span>
+              <span class="kp-dir">↓ Abajo · Arriba ↑</span>
+            </div>
+            <div class="keypad-grid" role="group" aria-label="Teclado numérico coordenada Y">
+              <button type="button" class="key-btn" data-axis="y" data-digit="7">7</button>
+              <button type="button" class="key-btn" data-axis="y" data-digit="8">8</button>
+              <button type="button" class="key-btn" data-axis="y" data-digit="9">9</button>
+              <button type="button" class="key-btn" data-axis="y" data-digit="4">4</button>
+              <button type="button" class="key-btn" data-axis="y" data-digit="5">5</button>
+              <button type="button" class="key-btn" data-axis="y" data-digit="6">6</button>
+              <button type="button" class="key-btn" data-axis="y" data-digit="1">1</button>
+              <button type="button" class="key-btn" data-axis="y" data-digit="2">2</button>
+              <button type="button" class="key-btn" data-axis="y" data-digit="3">3</button>
+              <button type="button" id="btnNegY" class="key-btn key-neg" data-axis="y" data-action="neg" title="Cambiar signo negativo en Y">−</button>
+              <button type="button" class="key-btn" data-axis="y" data-digit="0">0</button>
+              <button type="button" class="key-btn key-clr" data-axis="y" data-action="clear" title="Borrar coordenada Y">⌫</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- BOTÓN DE LANZAMIENTO Y CONTROL DE BATERÍA -->
+        <section class="fire-section">
+          <button id="btnFire" class="btn-fire" type="button" disabled>
+            <span class="fire-icon" aria-hidden="true">🚀</span>
+            <span id="btnFireLabel" class="fire-label">DISPARAR MISIL</span>
+          </button>
+
+          <div class="salvo-row">
+            <div class="salvo-status" title="Misiles simultáneos disponibles">
+              <span class="salvo-lbl">BATERÍA</span>
+              <div id="missilePods" class="missile-pods"></div>
+            </div>
+            <button id="btnClearAll" class="btn-clear-all" type="button" title="Limpiar ambas coordenadas">
+              Limpiar (X,Y)
+            </button>
+          </div>
+        </section>
+
+        <!-- TELEMETRÍA Y AYUDAS TÁCTICAS DE AULA -->
+        <section class="tactical-footer">
+          <div class="last-shot-strip">
+            <span class="ls-label">Último disparo:</span>
+            <span id="lastShotVal" class="ls-value">—</span>
+            <span class="ls-sep">·</span>
+            <span class="ls-label">Radio:</span>
+            <span class="ls-value accent">r = 1 u</span>
+          </div>
+
+          <div class="toggles-row" role="group" aria-label="Ayudas visuales de aula">
+            <label class="toggle-chip" title="Muestra la línea de trayectoria de los asteroides hacia (0,0)">
+              <input id="chkTrajectories" type="checkbox" checked />
+              <span>Trayectorias</span>
+            </label>
+            <label class="toggle-chip" title="Muestra los signos de los cuatro cuadrantes">
+              <input id="chkQuadrants" type="checkbox" checked />
+              <span>Cuadrantes</span>
+            </label>
+            <label class="toggle-chip" title="Muestra la mira en el plano antes de disparar (modo práctica)">
+              <input id="chkAssist" type="checkbox" />
+              <span>Mira asistida</span>
+            </label>
+          </div>
+        </section>
+      </aside>
+
+      <!-- PANEL DERECHO: PLANO CARTESIANO A PANTALLA COMPLETA -->
+      <section class="plane-stage" aria-label="Plano cartesiano de defensa orbital">
+        <canvas id="radarCanvas"></canvas>
+
+        <!-- BANNER FLOTANTE DE OLEADA -->
+        <div id="waveBanner" class="wave-banner hidden" role="status" aria-live="assertive">
+          <div id="waveBannerEyebrow" class="wb-eyebrow">SECTOR DESPEJADO</div>
+          <div id="waveBannerTitle" class="wb-title">OLEADA 2</div>
+          <div id="waveBannerSub" class="wb-sub">Preparando interceptores orbitales…</div>
+        </div>
+
+        <!-- OVERLAY DE INICIO / BRIEFING DE MISIÓN -->
+        <div id="startOverlay" class="stage-overlay">
+          <div class="briefing-card">
+            <div class="briefing-header">
+              <span class="briefing-kicker">SISTEMA DE DEFENSA PLANETARIA · MODO ESPECIALISTA</span>
+              <h2>COMANDO CARTESIANO</h2>
+              <p>
+                Protege la <strong>Tierra en el origen (0, 0)</strong> interceptando los asteroides que se acercan por el plano cartesiano.
+              </p>
+            </div>
+
+            <div class="briefing-steps">
+              <div class="step-item">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>Anticipa la trayectoria</strong>
+                  <p>Los misiles tardan un instante en volar: apunta ligeramente por delante del asteroide.</p>
+                </div>
+              </div>
+              <div class="step-item">
+                <span class="step-num">2</span>
+                <div>
+                  <strong>Introduce (x, y) en los teclados</strong>
+                  <p>Usa el teclado <span class="txt-cyan">X</span> y el teclado <span class="txt-amber">Y</span> con su botón <kbd>−</kbd> para coordenadas negativas.</p>
+                </div>
+              </div>
+              <div class="step-item">
+                <span class="step-num">3</span>
+                <div>
+                  <strong>Detonación de radio 1 unidad</strong>
+                  <p>La onda expansiva permanece activa unos instantes: ¡puedes destruir varios asteroides con un solo misil!</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="briefing-config">
+              <div class="config-group">
+                <span class="config-label">Dificultad</span>
+                <div class="segmented" id="difficultyGroup" role="radiogroup" aria-label="Dificultad">
+                  <button type="button" class="seg-btn" data-diff="cadete">Cadete</button>
+                  <button type="button" class="seg-btn active" data-diff="comandante">Comandante</button>
+                  <button type="button" class="seg-btn" data-diff="elite">Élite</button>
+                </div>
+              </div>
+
+              <div class="config-group">
+                <span class="config-label">Escala de ejes</span>
+                <div class="segmented" id="rangeGroup" role="radiogroup" aria-label="Rango del plano cartesiano">
+                  <button type="button" class="seg-btn" data-range="8">±8</button>
+                  <button type="button" class="seg-btn active" data-range="10">±10</button>
+                  <button type="button" class="seg-btn" data-range="12">±12</button>
+                </div>
+              </div>
+            </div>
+
+            <button id="btnStartGame" class="btn-start-mission" type="button">
+              ▶ INICIAR DEFENSA ORBITAL
+            </button>
+          </div>
+        </div>
+
+        <!-- OVERLAY DE PAUSA -->
+        <div id="pauseOverlay" class="stage-overlay hidden">
+          <div class="pause-card">
+            <span class="briefing-kicker">SISTEMA EN ESPERA</span>
+            <h2>MISIÓN EN PAUSA</h2>
+            <p>Ideal para comentar las coordenadas con la clase antes de continuar.</p>
+            <div class="pause-actions">
+              <button id="btnResume" class="btn-start-mission" type="button">▶ REANUDAR</button>
+              <button id="btnBackToMenu" class="btn-secondary" type="button">⚙ Cambiar dificultad</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OVERLAY DE FIN DE PARTIDA -->
+        <div id="gameOverOverlay" class="stage-overlay hidden">
+          <div class="gameover-card">
+            <span class="briefing-kicker danger">ESCUDOS PLANETARIOS CAÍDOS</span>
+            <h2>TIERRA IMPACTADA</h2>
+            <p id="gameOverSub" class="go-sub">Los asteroides superaron la barrera orbital en la oleada 1.</p>
+
+            <div class="go-stats-grid">
+              <div class="go-stat">
+                <span id="goScore" class="go-val gold">0</span>
+                <span class="go-lbl">Puntuación</span>
+              </div>
+              <div class="go-stat">
+                <span id="goWave" class="go-val cyan">1</span>
+                <span class="go-lbl">Oleada</span>
+              </div>
+              <div class="go-stat">
+                <span id="goDestroyed" class="go-val emerald">0</span>
+                <span class="go-lbl">Asteroides</span>
+              </div>
+              <div class="go-stat">
+                <span id="goAccuracy" class="go-val">0%</span>
+                <span class="go-lbl">Precisión</span>
+              </div>
+            </div>
+
+            <div id="goNewRecord" class="new-record-badge hidden">🏆 ¡NUEVO RÉCORD DEL AULA!</div>
+
+            <div class="pause-actions">
+              <button id="btnPlayAgain" class="btn-start-mission" type="button">↻ NUEVA MISIÓN</button>
+              <button id="btnChangeConfig" class="btn-secondary" type="button">⚙ Configurar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Scripts modulares (compatibles con apertura local y GitHub Pages) -->
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/juego.js"></script>
+  <script src="../js/visitas.js" data-juego="defensa_cartesiana" defer></script>
+</body>
+</html>
