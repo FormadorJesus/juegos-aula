@@ -1,0 +1,16 @@
+{
+  "titulo": "Torre Jenga 3D",
+  "tipo": "normal",
+  "curso": "1.º ESO – 2.º Bachillerato · Multitema",
+  "participantes": "1–4 jugadores o equipos",
+  "caracteristicas": [
+    "Torre 3D Giratoria 360°",
+    "Operaciones del Banco",
+    "Desequilibrio y Derrumbe",
+    "Multitema ESO / Bach"
+  ],
+  "descripcion": "Gira la torre Jenga en 3D, toca una ficha y resuelve la operación matemática para extraerla limpia. Si fallas, se descolocarán las fichas superiores hasta que la torre se desequilibre y caiga: ¡el último en fallar pierde!",
+  "icono": "🧱",
+  "portada": "portada.js",
+  "entrada": "index.html"
+}

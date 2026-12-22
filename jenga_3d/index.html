@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Torre Jenga 3D · Matemáticas Interactivas</title>
+  <meta name="description" content="Juego Jenga 3D interactivo para el aula: gira la torre de madera en 360°, toca una ficha y resuelve la operación matemática para extraerla limpia antes de que se derrumbe." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23231912'/%3E%3Crect x='14' y='44' width='36' height='10' rx='2' fill='%23c89358'/%3E%3Crect x='16' y='32' width='32' height='10' rx='2' fill='%23e0b074'/%3E%3Crect x='14' y='20' width='36' height='10' rx='2' fill='%23d49f63'/%3E%3Crect x='22' y='10' width='28' height='9' rx='2' fill='%23f2ca8f'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../banco_ejercicios/selector.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BARRA SUPERIOR DE AULA -->
+    <header class="top-bar">
+      <div class="brand">
+        <a href="../index.html" class="ctrl-btn btn-home" title="Volver al catálogo de juegos del aula">
+          <span aria-hidden="true">←</span>
+          <span class="hide-xs">Aula</span>
+        </a>
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="26" height="26" fill="none">
+            <rect x="6" y="24" width="24" height="6" rx="1.5" fill="#b87c44" stroke="#452712" stroke-width="1.2" />
+            <rect x="8" y="17" width="20" height="6" rx="1.5" fill="#dfa96a" stroke="#452712" stroke-width="1.2" />
+            <rect x="6" y="10" width="24" height="6" rx="1.5" fill="#cc9255" stroke="#452712" stroke-width="1.2" />
+            <rect x="11" y="4" width="18" height="5" rx="1.5" fill="#f3cb91" stroke="#452712" stroke-width="1.2" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1 class="brand-title">TORRE JENGA 3D</h1>
+          <div id="brand-sub" class="brand-sub">1.º ESO · Enteros · Operaciones</div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <button type="button" id="btn-selector-top" data-label="📚 Ejercicios" title="Configurar tema, curso y modalidad"></button>
+        <button type="button" id="btn-sound" class="ctrl-btn" title="Activar o silenciar sonido">
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+          <span id="sound-text" class="hide-sm">Sonido</span>
+        </button>
+        <button type="button" id="btn-restart-top" class="ctrl-btn" title="Reiniciar torre o volver a configuración">
+          <span aria-hidden="true">↻</span>
+          <span class="hide-sm">Reiniciar</span>
+        </button>
+        <button type="button" id="btn-fullscreen" class="ctrl-btn btn-fs" title="Pantalla completa para pizarra digital">
+          ⛶ Pantalla completa
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         PANTALLA 1: CONFIGURACIÓN DE PARTIDA
+         =================================================================== -->
+    <main id="setup-screen" class="setup-screen">
+      <div class="setup-card">
+        <section class="setup-hero">
+          <div class="hero-copy">
+            <h2>Pulso de acero y cálculo mental en 3D</h2>
+            <p>
+              Gira la torre de madera en 360°, elige una ficha y resuelve la operación matemática para sacarla limpia.
+              Si fallas, las fichas superiores se descolocarán hasta derribar la torre.
+            </p>
+          </div>
+          <div class="rules-strip" aria-label="Reglas rápidas">
+            <div class="rule-item">
+              <span class="rule-icon">🔄</span>
+              <div>
+                <strong>Gira en 3D</strong>
+                <span>Arrastra la torre para buscar el mejor ángulo</span>
+              </div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-icon ok">✓</span>
+              <div>
+                <strong>Si aciertas</strong>
+                <span>La ficha sale limpia sin mover la torre</span>
+              </div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-icon fail">✕</span>
+              <div>
+                <strong>Si fallas</strong>
+                <span>Se descolocan las de arriba · ¡Quien la tire pierde!</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="setup-grid">
+          <!-- Jugadores -->
+          <div class="config-block config-players">
+            <div class="config-head">
+              <span class="config-label">Jugadores o equipos</span>
+              <div id="player-count-row" class="seg-row" role="group" aria-label="Número de jugadores"></div>
+            </div>
+            <div id="player-names-grid" class="player-names-grid"></div>
+          </div>
+
+          <!-- Parámetros de torre y tiempo -->
+          <div class="config-block config-tower">
+            <div class="config-field">
+              <span class="config-label">Altura de la torre</span>
+              <div id="height-row" class="seg-row" role="group" aria-label="Altura de la torre"></div>
+            </div>
+
+            <div class="config-field">
+              <span class="config-label">Equilibrio físico</span>
+              <div id="sensitivity-row" class="seg-row" role="group" aria-label="Sensibilidad de equilibrio"></div>
+            </div>
+
+            <div class="config-field">
+              <span class="config-label">Tiempo por operación</span>
+              <div id="timer-row" class="seg-row" role="group" aria-label="Temporizador"></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="launch-bar">
+          <div class="launch-exercises">
+            <button type="button" id="btn-selector-setup" data-label="📚 Elegir Ejercicios y Curso"></button>
+            <div id="setup-bank-summary" class="bank-summary">
+              Banco activo: <strong>1.º ESO · Enteros · Operaciones</strong>
+            </div>
+          </div>
+          <button type="button" id="btn-start-game" class="btn-primary-launch">
+            <span>▶ COMENZAR TORRE 3D</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================================================================
+         PANTALLA 2: ESCENARIO DE JUEGO 3D EN VIVO
+         =================================================================== -->
+    <main id="play-screen" class="play-screen hidden" aria-label="Mesa de juego Jenga 3D">
+      <!-- IZQUIERDA: VISOR 3D INTERACTIVO -->
+      <section class="viewport-pane" aria-label="Torre Jenga en 3D">
+        <canvas id="jenga-canvas" class="jenga-canvas"></canvas>
+
+        <!-- HUD Superior Izquierdo: Estabilidad -->
+        <div class="hud-stability" role="status" aria-live="polite">
+          <div class="stab-top">
+            <span class="stab-title">ESTABILIDAD</span>
+            <span id="stab-status-badge" class="stab-badge estable">Estable</span>
+          </div>
+          <div class="stab-bar-track">
+            <div id="stab-bar-fill" class="stab-bar-fill" style="width: 100%"></div>
+          </div>
+          <div class="stab-meta">
+            <span id="stab-percent">100%</span>
+            <span id="stab-blocks-meta">45 fichas</span>
+          </div>
+        </div>
+
+        <!-- HUD Superior Derecho: Info de ficha bajo cursor -->
+        <div id="block-tooltip" class="block-tooltip hidden" aria-live="polite">
+          <span id="tooltip-level" class="tt-level">Nivel 5 · Central</span>
+          <span id="tooltip-risk" class="tt-risk bajo">Riesgo bajo</span>
+        </div>
+
+        <!-- Aviso flotante de acción en el escenario -->
+        <div id="stage-banner" class="stage-banner hidden" role="status" aria-live="assertive"></div>
+
+        <!-- Botón flotante para volver a ver resultados si se está inspeccionando la torre caída -->
+        <button type="button" id="btn-show-results-again" class="btn-floating-results hidden">
+          🏆 Ver resultado final
+        </button>
+
+        <!-- Controles orbitales 3D -->
+        <div class="orbit-toolbar" role="toolbar" aria-label="Controles de cámara 3D">
+          <button type="button" id="btn-rot-left" class="orbit-btn" title="Girar torre 90° a la izquierda">⟲ 90°</button>
+          <button type="button" id="btn-rot-right" class="orbit-btn" title="Girar torre 90° a la derecha">⟳ 90°</button>
+          <button type="button" id="btn-view-front" class="orbit-btn" title="Vista frontal equilibrada">Frontal</button>
+          <button type="button" id="btn-view-top" class="orbit-btn" title="Vista desde arriba">Aérea</button>
+          <button type="button" id="btn-zoom-in" class="orbit-btn" title="Acercar cámara">＋</button>
+          <button type="button" id="btn-zoom-out" class="orbit-btn" title="Alejar cámara">－</button>
+          <button type="button" id="btn-autorotate" class="orbit-btn" title="Activar o pausar giro automático suave">Auto-giro</button>
+        </div>
+        <div class="orbit-hint">Arrastra para girar 360° · Toca una ficha para sacarla</div>
+      </section>
+
+      <!-- DERECHA: PANEL DE TURNO, MARCADOR Y OPERACIÓN -->
+      <aside class="side-pane" aria-label="Turno y operación matemática">
+        <!-- Turno actual -->
+        <div id="turn-card" class="turn-card">
+          <div class="turn-top">
+            <span class="turn-eyebrow">TURNO ACTUAL</span>
+            <span id="turn-counter" class="turn-counter">Turno 1</span>
+          </div>
+          <div class="turn-player-row">
+            <span id="turn-dot" class="player-dot"></span>
+            <strong id="turn-player-name" class="turn-player-name">Equipo 1</strong>
+          </div>
+        </div>
+
+        <!-- Marcador compacto de jugadores -->
+        <div id="scoreboard-strip" class="scoreboard-strip" aria-label="Marcador de participantes"></div>
+
+        <!-- Panel dinámico: Esperando ficha vs Resolviendo operación -->
+        <section id="challenge-panel" class="challenge-panel">
+          <!-- Estado 1: Esperando a que el jugador toque una ficha -->
+          <div id="idle-state" class="idle-state">
+            <div class="idle-icon" aria-hidden="true">🧱</div>
+            <h3>Toca una ficha de la torre</h3>
+            <p>
+              Gira la torre en 3D para inspeccionar los apoyos y pulsa sobre cualquier ficha por debajo de la corona superior.
+            </p>
+            <div class="idle-stats">
+              <div class="stat-box">
+                <span class="stat-label">Extraídas limpias</span>
+                <strong id="stat-extracted" class="stat-val">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Desequilibrio</span>
+                <strong id="stat-instability" class="stat-val">0%</strong>
+              </div>
+            </div>
+            <div id="last-fail-callout" class="last-fail-callout hidden"></div>
+          </div>
+
+          <!-- Estado 2: Operación matemática activa para extraer la ficha -->
+          <div id="question-state" class="question-state hidden">
+            <div class="q-header">
+              <span id="q-block-badge" class="q-block-badge">Nivel 6 · Central</span>
+              <span id="q-topic-badge" class="q-topic-badge">Enteros</span>
+            </div>
+
+            <div id="q-timer-wrap" class="q-timer-wrap hidden">
+              <div class="q-timer-track">
+                <div id="q-timer-fill" class="q-timer-fill"></div>
+              </div>
+              <span id="q-timer-text" class="q-timer-text">30s</span>
+            </div>
+
+            <div class="q-prompt-label">Resuelve la operación para sacar la ficha limpia:</div>
+            <div id="q-enunciado" class="q-enunciado"></div>
+
+            <div id="q-options" class="q-options" role="group" aria-label="Opciones de respuesta"></div>
+
+            <div id="q-feedback" class="q-feedback hidden" role="status" aria-live="polite"></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE RESULTADO FINAL (DERRUMBE DE LA TORRE)
+       ===================================================================== -->
+  <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card">
+      <div class="modal-header-burst">💥</div>
+      <h2 id="result-title" class="modal-title">¡LA TORRE SE HA DERRUMBADO!</h2>
+      <p id="result-subtitle" class="modal-subtitle"></p>
+
+      <div id="result-loser-box" class="result-callout loser-box"></div>
+      <div id="result-winner-box" class="result-callout winner-box hidden"></div>
+
+      <table class="result-table" aria-label="Resumen de la partida">
+        <thead>
+          <tr>
+            <th>Jugador</th>
+            <th>Limpias ✓</th>
+            <th>Fallos ✕</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="result-tbody"></tbody>
+      </table>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-rematch" class="modal-btn primary">🔄 Revancha rápida</button>
+        <button type="button" id="btn-inspect-rubble" class="modal-btn secondary">👀 Ver torre caída</button>
+        <button type="button" id="btn-back-setup" class="modal-btn ghost">⚙️ Configuración</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE CONFIRMACIÓN DE REINICIO
+       ===================================================================== -->
+  <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="modal-card modal-compact">
+      <h3 id="reset-title" class="modal-title">¿Reiniciar la torre?</h3>
+      <p class="modal-subtitle">Puedes reconstruir la torre con los mismos jugadores o volver a la pantalla de configuración.</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-reset-now" class="modal-btn primary">Reconstruir torre</button>
+        <button type="button" id="btn-reset-setup" class="modal-btn secondary">Ir a configuración</button>
+        <button type="button" id="btn-reset-cancel" class="modal-btn ghost">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banco de Ejercicios Matemáticos (motor compartido del repositorio) -->
+  <script src="../banco_ejercicios/engine/utils.js"></script>
+  <script src="../banco_ejercicios/engine/generators/enteros.js"></script>
+  <script src="../banco_ejercicios/engine/generators/decimales.js"></script>
+  <script src="../banco_ejercicios/engine/generators/fracciones.js"></script>
+  <script src="../banco_ejercicios/engine/generators/potencias.js"></script>
+  <script src="../banco_ejercicios/engine/generators/ecuaciones.js"></script>
+  <script src="../banco_ejercicios/engine/generators/funciones.js"></script>
+  <script src="../banco_ejercicios/api.js"></script>
+  <script src="../banco_ejercicios/selector.js"></script>
+
+  <!-- Módulos de Torre Jenga 3D -->
+  <script src="js/audio.js"></script>
+  <script src="js/jenga3d.js"></script>
+  <script src="js/juego.js"></script>
+  <script src="../js/visitas.js" data-juego="jenga_3d" defer></script>
+</body>
+</html>
