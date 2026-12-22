@@ -12,6 +12,7 @@
   if (typeof require === 'function' && !NS.utils) {
     require('./engine/utils');
     require('./engine/generators/enteros');
+    require('./engine/generators/decimales');
     require('./engine/generators/fracciones');
     require('./engine/generators/potencias');
     require('./engine/generators/ecuaciones');
@@ -23,6 +24,7 @@
 
   const TEMAS = {
     enteros: { id: 'enteros', label: 'Números Enteros', corto: 'Enteros' },
+    decimales: { id: 'decimales', label: 'Números Decimales', corto: 'Decimales' },
     fracciones: { id: 'fracciones', label: 'Fracciones', corto: 'Fracciones' },
     potencias: { id: 'potencias', label: 'Potencias y Raíces', corto: 'Potencias y Raíces' },
     ecuaciones: { id: 'ecuaciones', label: 'Ecuaciones', corto: 'Ecuaciones' },
@@ -77,6 +79,7 @@
       .trim();
     if (TEMAS[k]) return k;
     if (k.includes('enter') || k === 'entros') return 'enteros';
+    if (k.includes('decim')) return 'decimales';
     if (k.includes('fracc')) return 'fracciones';
     if (k.includes('poten') || k.includes('raic') || k.includes('radic')) return 'potencias';
     if (k.includes('ecuac')) return 'ecuaciones';

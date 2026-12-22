@@ -19,6 +19,7 @@
   const DEFAULT_SCRIPTS = [
     'engine/utils.js',
     'engine/generators/enteros.js',
+    'engine/generators/decimales.js',
     'engine/generators/fracciones.js',
     'engine/generators/potencias.js',
     'engine/generators/ecuaciones.js',

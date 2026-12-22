@@ -4,7 +4,7 @@ Aplicación y servicio conectable para que cualquier juego de `FormadorJesus/jue
 
 ## Cobertura curricular
 
-- **Temas (`tema` / `temas`)**: `enteros`, `fracciones`, `potencias`, `ecuaciones`, `funciones`, `mixto`
+- **Temas (`tema` / `temas`)**: `enteros`, `decimales`, `fracciones`, `potencias`, `ecuaciones`, `funciones`, `mixto`
 - **Niveles (`nivel`)**: `1eso`, `2eso`, `3eso`, `4eso`, `1bach`, `2bach`
 - **Modalidades (`tipo`)**: `operacion`, `problema`, `mixto`
 

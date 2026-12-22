@@ -1,7 +1,7 @@
 /**
  * banco_ejercicios/selector.js
  * Componente reutilizable de botón + modal para que cualquier juego permita elegir
- * uno o más temas (enteros, fracciones, potencias, ecuaciones, funciones),
+ * uno o más temas (enteros, decimales, fracciones, potencias, ecuaciones, funciones),
  * curso (1.º–4.º ESO y 1.º–2.º Bachillerato) y modalidad (operaciones/problemas/ambos),
  * conectado directamente a BancoMatematicas.
  */

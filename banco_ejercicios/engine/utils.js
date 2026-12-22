@@ -160,8 +160,20 @@
   function fmtDecimal(n, maxDecimals) {
     const dec = typeof maxDecimals === 'number' ? maxDecimals : 2;
     const rounded = Number(n.toFixed(dec));
-    const str = String(rounded).replace('.', ',');
-    return rounded < 0 ? `−${str.slice(1)}` : str;
+    if (Object.is(rounded, -0) || rounded === 0) return '0';
+    const raw = Math.abs(rounded).toFixed(dec);
+    const absStr = (dec > 0 ? raw.replace(/\.?0+$/, '') : raw).replace('.', ',');
+    return rounded < 0 ? `−${absStr}` : absStr;
+  }
+
+  function fmtDecimalFixed(n, decimals) {
+    const dec = typeof decimals === 'number' ? decimals : 2;
+    const rounded = Number(n.toFixed(dec));
+    if (Object.is(rounded, -0) || rounded === 0) {
+      return dec > 0 ? `0,${'0'.repeat(dec)}` : '0';
+    }
+    const absStr = Math.abs(rounded).toFixed(dec).replace('.', ',');
+    return rounded < 0 ? `−${absStr}` : absStr;
   }
 
   function normalizeOptionText(s) {
@@ -230,6 +242,22 @@
     });
   }
 
+  function buildDecimalChoices(correctVal, candidates, maxDecimals, unit, fixedDecimals) {
+    const dec = typeof maxDecimals === 'number' ? maxDecimals : 2;
+    const suffix = unit ? ` ${unit}` : '';
+    const formatter = fixedDecimals
+      ? (v) => `${fmtDecimalFixed(v, dec)}${suffix}`
+      : (v) => `${fmtDecimal(v, dec)}${suffix}`;
+    const strCands = (candidates || [])
+      .filter((v) => typeof v === 'number' && Number.isFinite(v))
+      .map(formatter);
+    const stepUnit = Math.pow(10, -Math.min(dec, 2));
+    return buildChoices(formatter(correctVal), strCands, (step) => {
+      const delta = (step % 2 === 0 ? 1 : -1) * Math.ceil(step / 2) * stepUnit;
+      return formatter(Number((correctVal + delta).toFixed(dec)));
+    });
+  }
+
   function buildFractionChoices(correctFrac, candidates, unit) {
     const suffix = unit ? ` ${unit}` : '';
     const simple = simplifyFraction(correctFrac.n, correctFrac.d);
@@ -275,8 +303,10 @@
     fmtLinear,
     fmtQuadratic,
     fmtDecimal,
+    fmtDecimalFixed,
     buildChoices,
     buildNumericChoices,
+    buildDecimalChoices,
     buildFractionChoices,
     factorial,
     comb

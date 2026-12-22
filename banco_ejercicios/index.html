@@ -168,7 +168,7 @@
 &lt;script&gt;
   async function nuevaPregunta() {
     const ej = await BancoMathClient.solicitarEjercicio({
-      tema: 'ecuaciones',     // 'enteros' | 'fracciones' | 'potencias' | 'ecuaciones' | 'funciones' | 'mixto'
+      tema: 'ecuaciones',     // 'enteros' | 'decimales' | 'fracciones' | 'potencias' | 'ecuaciones' | 'funciones' | 'mixto'
       nivel: '3eso',          // '1eso' | '2eso' | '3eso' | '4eso' | '1bach' | '2bach'
       tipo: 'problema'        // 'operacion' | 'problema' | 'mixto'
     });
@@ -225,6 +225,7 @@ window.addEventListener('message', (ev) =&gt; {
                 <label for="sim-tema">Tema</label>
                 <select id="sim-tema">
                   <option value="enteros">Enteros</option>
+                  <option value="decimales">Decimales</option>
                   <option value="fracciones">Fracciones</option>
                   <option value="potencias">Potencias y Raíces</option>
                   <option value="ecuaciones" selected>Ecuaciones</option>
@@ -286,6 +287,7 @@ window.addEventListener('message', (ev) =&gt; {
   <!-- Motor modular y servicio API -->
   <script src="engine/utils.js"></script>
   <script src="engine/generators/enteros.js"></script>
+  <script src="engine/generators/decimales.js"></script>
   <script src="engine/generators/fracciones.js"></script>
   <script src="engine/generators/potencias.js"></script>
   <script src="engine/generators/ecuaciones.js"></script>
