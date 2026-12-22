@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#140d08" />
+  <title>Mando Privado · Vapor sobre Europa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/mando.css" />
+</head>
+<body>
+  <!-- CABECERA DEL MAQUINISTA -->
+  <header id="mando-header" class="mando-header hidden">
+    <div class="player-badge">
+      <div id="hdr-avatar" class="player-avatar">⚙️</div>
+      <div class="player-meta">
+        <div id="hdr-name" class="player-name">Compañía</div>
+        <div class="room-sub">
+          <span id="conn-dot" class="dot"></span>
+          <span id="conn-label">En línea</span>
+          <span>·</span>
+          <span id="hdr-room">EUROPA</span>
+        </div>
+      </div>
+    </div>
+    <button type="button" id="btn-privacy" class="privacy-btn" title="Oculta tus cartas y billetes de un toque">
+      🙈 Ocultar
+    </button>
+  </header>
+
+  <main class="mando-main">
+    <!-- PANTALLA 1: ACCESO A LA SALA -->
+    <section id="join-screen" class="join-card">
+      <div class="join-brand">
+        <div id="transport-badge" class="badge">HTTPS 443 · Sin P2P</div>
+        <h1>🚂 VAPOR SOBRE EUROPA</h1>
+        <p>Lleva tus cartas de vagón, billetes secretos y mini-mapa privado en tu móvil</p>
+      </div>
+
+      <form id="join-form">
+        <div class="field">
+          <label for="inp-code">Código de sala (en la pizarra)</label>
+          <input id="inp-code" class="input code-input" type="text" maxlength="8" placeholder="ABCD" autocomplete="off" required />
+        </div>
+
+        <div class="field">
+          <label for="inp-name">Tu nombre o equipo</label>
+          <input id="inp-name" class="input" type="text" maxlength="20" placeholder="Ej. Julio Verne / Equipo Vapor" autocomplete="nickname" required />
+        </div>
+
+        <div class="field">
+          <label>Elige tu emblema ferroviario</label>
+          <div id="avatar-picker" class="avatar-picker"></div>
+        </div>
+
+        <button type="submit" id="btn-join" class="btn-primary">Subir al Expreso</button>
+        <div id="join-status" class="status-banner hidden"></div>
+      </form>
+    </section>
+
+    <!-- PANTALLA 2: CONSOLA PRIVADA DE CARTAS, MISIONES Y ACCIONES -->
+    <section id="game-view" class="vapor-view hidden"></section>
+  </main>
+
+  <!-- CORTINA DE PRIVACIDAD 1-TOQUE -->
+  <div id="privacy-shield" class="privacy-shield hidden" role="button" tabindex="0">
+    <div class="shield-icon">🙈</div>
+    <h2>Cartera Ferroviaria Oculta</h2>
+    <p>Tus cartas de vagón y billetes de destino están protegidos. Toca en cualquier lugar para mostrarlos de nuevo.</p>
+  </div>
+
+  <!-- Scripts de Sala Móvil + Datos del Mapa + Controlador Mando -->
+  <script src="../sala_movil/config.js"></script>
+  <script src="../sala_movil/js/qr.js"></script>
+  <script src="../sala_movil/js/transports.js"></script>
+  <script src="../sala_movil/sdk.js"></script>
+  <script src="./js/constants.js"></script>
+  <script src="./js/map-data.js"></script>
+  <script src="./js/mando.js"></script>
+</body>
+</html>

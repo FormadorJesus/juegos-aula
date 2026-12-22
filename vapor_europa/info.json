@@ -1,0 +1,19 @@
+{
+  "titulo": "Vapor sobre Europa",
+  "tipo": "especialista",
+  "especialidad": "Sala Móvil · Grafos · Steampunk",
+  "curso": "1.º ESO – 2.º Bachillerato · Teoría de Grafos y Estrategia",
+  "participantes": "2–5 Móviles (con relleno IA)",
+  "caracteristicas": [
+    "Sala Móvil (Cartas y Misiones Privadas)",
+    "Estilo Viajeros al Tren: Europa",
+    "Arte Cartográfico Steampunk Victoriano",
+    "Mini-Mapa Privado en cada Móvil",
+    "Túneles, Ferrís y Estaciones",
+    "Analítica de Teoría de Grafos en Vivo"
+  ],
+  "descripcion": "Juego ferroviario Steampunk estilo Viajeros al Tren en Europa con Sala Móvil: mapa cartográfico europeo en la pizarra digital y cartas de vagón, billetes de destino secretos y mini-mapa interactivo privado en cada móvil.",
+  "icono": "🚂",
+  "portada": "portada.js",
+  "entrada": "index.html"
+}

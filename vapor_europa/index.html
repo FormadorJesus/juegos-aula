@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Vapor sobre Europa — Juego de estrategia ferroviaria Steampunk estilo Viajeros al Tren: Europa para pizarra digital y móviles privados (Sala Móvil)." />
+  <title>Vapor sobre Europa · Rutas Ferroviarias Steampunk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== BARRA SUPERIOR STEAMPUNK ==================== -->
+    <header class="top-hud">
+      <div class="hud-brand">
+        <a href="../index.html" class="hud-btn ghost" title="Volver al catálogo de juegos del aula">← Aula</a>
+        <div class="brand-copy">
+          <h1>VAPOR SOBRE EUROPA <span>EXPRESS STEAMPUNK</span></h1>
+          <div class="brand-sub">
+            <span id="hudRoomBadge" class="meta-chip brass">📱 SALA —</span>
+            <span id="hudTurnBadge" class="meta-chip hidden">Turno 1</span>
+            <span id="hudFinalBadge" class="meta-chip alert hidden">🚨 ÚLTIMA RONDA</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Marcador público de compañías (sin revelar cartas ni billetes) -->
+      <div id="companiesScoreboard" class="companies-scoreboard" aria-label="Marcador de compañías ferroviarias"></div>
+
+      <!-- Controles globales -->
+      <div class="hud-actions">
+        <a href="../sala_movil/index.html" target="_blank" rel="noopener" class="hud-btn ghost" title="Configuración Wi-Fi de Sala Móvil">⚙️ Wi-Fi</a>
+        <button id="btnToggleSim" type="button" class="hud-btn brass" title="Abrir móviles simulados para probar sin teléfonos">📱 Móviles <span id="simCountBadge" class="sim-badge hidden">0</span></button>
+        <button id="btnGraphStats" type="button" class="hud-btn teal" title="Analítica de Teoría de Grafos en vivo">📊 Grafos</button>
+        <button id="btnGuide" type="button" class="hud-btn brass" title="Reglas de Vapor sobre Europa">📖 Guía</button>
+        <button id="btnSound" type="button" class="hud-btn icon" title="Activar o silenciar audio" aria-label="Sonido">🔊</button>
+        <button id="btnBackLobby" type="button" class="hud-btn hidden" title="Volver al lobby">🚪 Lobby</button>
+        <button id="btnFullscreen" type="button" class="hud-btn teal" title="Pantalla completa">⛶</button>
+      </div>
+    </header>
+
+    <!-- ==================== PANTALLA 1: LOBBY DE SALA MÓVIL ==================== -->
+    <section id="lobbyScreen" class="lobby-screen">
+      <div class="lobby-container">
+        <div class="lobby-hero">
+          <div class="lobby-hero-copy">
+            <div class="hero-kicker">⚙️ GRAN EXPRESO CONTINENTAL · PIZARRA + MÓVILES PRIVADOS</div>
+            <h2>Conecta Europa por Raíl, Túnel y Ferrí a Vapor</h2>
+            <p>
+              Cada compañía guarda sus <strong>cartas de vagón</strong> y <strong>billetes de destino secretos</strong>
+              en su teléfono móvil —con un <strong>mini-mapa privado de Europa</strong>— mientras el gran mapa
+              cartográfico compartido cobra vida en la pizarra digital.
+            </p>
+          </div>
+          <div class="lobby-hero-badges">
+            <div class="hero-stat"><strong>41</strong><span>Ciudades</span></div>
+            <div class="hero-stat"><strong>90</strong><span>Rutas y Túneles</span></div>
+            <div class="hero-stat"><strong>40</strong><span>Misiones</span></div>
+          </div>
+        </div>
+
+        <div class="lobby-settings-bar">
+          <div class="lobby-setting-group">
+            <label class="setting-item">
+              <span>🚃 Vagones:</span>
+              <select id="selWagons" class="steam-select">
+                <option value="25">25 vagones (Exprés · 15 min)</option>
+                <option value="35" selected>35 vagones (Aula · 25 min)</option>
+                <option value="45">45 vagones (Clásica Europa)</option>
+              </select>
+            </label>
+
+            <label class="setting-item">
+              <span>🤖 Compañías IA:</span>
+              <select id="selFillAI" class="steam-select">
+                <option value="0">Solo móviles (2–5)</option>
+                <option value="3" selected>Rellenar hasta 3 compañías</option>
+                <option value="4">Rellenar hasta 4 compañías</option>
+                <option value="5">Rellenar hasta 5 compañías</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="lobby-setting-actions">
+            <button id="btnRoomHttps" type="button" class="hud-btn teal">🌐 Sala HTTPS (Móviles)</button>
+            <button id="btnRoomLocal" type="button" class="hud-btn">🧪 Modo Offline (Local)</button>
+            <button id="btnAddSimLobby" type="button" class="hud-btn brass">📱 + Móvil simulado</button>
+          </div>
+        </div>
+
+        <div class="lobby-privacy-callout">
+          <strong>🔒 100 % Privacidad en el Aula:</strong>
+          Las manos de vagones y los billetes de destino nunca aparecen en la pizarra.
+          Los jugadores pueden <strong>robar cartas, reclamar rutas, perforar túneles y construir estaciones</strong>
+          directamente desde su móvil o tocando las rutas y cartas visibles en la pizarra digital.
+        </div>
+
+        <!-- Lobby plug-and-play de Sala Móvil (QR + Código + Lista de jugadores) -->
+        <div id="vaporLobby" class="vapor-lobby-mount"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PANTALLA 2: TABLERO DE EUROPA ==================== -->
+    <div id="gameScreen" class="game-layout hidden">
+      <main class="board-stage" aria-label="Mapa ferroviario Steampunk de Europa">
+        <!-- Barra de estado / fase -->
+        <div class="phase-bar">
+          <div id="phaseBanner" class="phase-banner" role="status" aria-live="polite">
+            Preparando locomotoras a vapor...
+          </div>
+          <div id="phaseActions" class="phase-actions">
+            <button id="btnCancelBoardMode" type="button" class="btn-cancel hidden">✕ Cancelar selección</button>
+          </div>
+        </div>
+
+        <!-- Gran Mapa Cartográfico Canvas -->
+        <div class="canvas-wrap">
+          <canvas id="mapCanvas" aria-label="Mapa interactivo ferroviario de Europa con 41 ciudades y 90 rutas"></canvas>
+          <!-- Tooltip flotante de ruta/ciudad al pasar el cursor -->
+          <div id="mapTooltip" class="map-tooltip hidden"></div>
+        </div>
+
+        <!-- Franja inferior: Mercado Público de 5 Cartas + Mazos -->
+        <section class="market-strip" aria-label="Mercado público de cartas de vagón">
+          <div class="market-deck-box">
+            <button id="btnDeckBlind" type="button" class="deck-card-btn" title="Robar carta oculta del mazo de vagones">
+              <span class="deck-ico">🎴</span>
+              <span class="deck-lbl">Mazo Oculto</span>
+              <strong id="deckCountVal">110</strong>
+            </button>
+            <div class="deck-mini-meta">
+              <span>♻️ Desc.: <strong id="discardCountVal">0</strong></span>
+              <span>🎫 Billetes: <strong id="ticketDeckVal">34</strong></span>
+            </div>
+          </div>
+
+          <div id="marketCardsRow" class="market-cards-row" aria-label="5 cartas visibles de vagón"></div>
+        </section>
+      </main>
+
+      <!-- PANEL LATERAL DERECHO (PÚBLICO — SIN CARTAS OCULTAS) -->
+      <aside class="command-panel" aria-label="Panel público de turno y crónica ferroviaria">
+        <!-- Compañía Activa -->
+        <section class="panel-card turn-card" id="activeTurnCard">
+          <div class="active-company-row">
+            <div id="activeEmblem" class="company-medallion">⚙️</div>
+            <div class="active-company-meta">
+              <div id="activeCompanyName" class="active-company-name">Expreso de Albión</div>
+              <div id="activePhaseTag" class="active-phase-tag">Selección inicial de billetes</div>
+            </div>
+          </div>
+
+          <div id="activeStatsMini" class="active-stats-mini">
+            <span>🚃 <strong id="actWagons">35</strong> vagones</span>
+            <span>🏛️ <strong id="actStations">3</strong> estac.</span>
+            <span>🃏 <strong id="actCards">4</strong> cartas</span>
+          </div>
+
+          <div id="mobilePromptBox" class="mobile-callout">
+            📱 Esperando elección en los móviles...
+          </div>
+        </section>
+
+        <!-- Caja especial de TÚNEL (visible solo durante TUNNEL_DECISION) -->
+        <section id="tunnelCard" class="panel-card tunnel-card hidden">
+          <div class="card-head">
+            <h2>🚇 EXCAVACIÓN DE TÚNEL</h2>
+          </div>
+          <div id="tunnelBody" class="tunnel-body"></div>
+        </section>
+
+        <!-- Caja de pago rápido en pizarra (si el jugador toca una ruta/ciudad directamente en pizarra) -->
+        <section id="boardQuickActionCard" class="panel-card quick-card hidden">
+          <div class="card-head">
+            <h2 id="quickActionTitle">🛤️ RUTA SELECCIONADA</h2>
+            <button id="btnCloseQuick" type="button" class="mini-close">✕</button>
+          </div>
+          <div id="quickActionBody" class="quick-body"></div>
+        </section>
+
+        <!-- Referencia rápida de puntuación -->
+        <section class="panel-card ref-card">
+          <div class="card-head">
+            <h2>📐 TABLA DE PUNTOS</h2>
+          </div>
+          <div class="score-ref-grid">
+            <span>1 vagón → <strong>1 PV</strong></span>
+            <span>2 vagones → <strong>2 PV</strong></span>
+            <span>3 vagones → <strong>4 PV</strong></span>
+            <span>4 vagones → <strong>7 PV</strong></span>
+            <span>6 vagones → <strong>15 PV</strong></span>
+            <span>Estación libre → <strong>+4 PV</strong></span>
+          </div>
+          <div class="ref-bonus">🏆 Expreso Europeo (Ruta Más Larga): <strong>+10 PV</strong></div>
+        </section>
+
+        <!-- Crónica Ferroviaria -->
+        <section class="panel-card log-section">
+          <div class="card-head">
+            <h2>📜 TELÉGRAFO DE EUROPA</h2>
+          </div>
+          <div id="eventLog" class="event-log" role="log" aria-live="polite"></div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- ==================== PANEL DESPLEGABLE DE MÓVILES SIMULADOS ==================== -->
+    <aside id="simDrawer" class="sim-drawer hidden" aria-label="Móviles simulados para pruebas">
+      <div class="sim-drawer-head">
+        <div>
+          <strong>📱 Móviles Simulados (vista privada de cada compañía)</strong>
+          <span class="sim-drawer-sub">Cada teléfono muestra únicamente sus propias cartas, misiones secretas y mini-mapa.</span>
+        </div>
+        <div class="sim-drawer-actions">
+          <button id="btnAddSimDrawer" type="button" class="hud-btn brass">+ Añadir móvil</button>
+          <button id="btnCloseSimDrawer" type="button" class="hud-btn">✕ Ocultar</button>
+        </div>
+      </div>
+      <div id="simGrid" class="sim-grid"></div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODAL: TEORÍA DE GRAFOS EN VIVO ==================== -->
+  <div id="modalGraphs" class="modal-backdrop hidden">
+    <div class="modal-box wide-box" role="dialog" aria-modal="true" aria-labelledby="graphsTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="graphsTitle">📊 TEORÍA DE GRAFOS · RED FERROVIARIA EUROPEA</h2>
+          <p class="modal-sub">Mapa de Europa como grafo ponderado G = (V, E) con 41 vértices y 90 aristas</p>
+        </div>
+        <button id="btnCloseGraphs" type="button" class="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="graphsTableWrap" class="graphs-table-wrap"></div>
+      <div class="math-callout">
+        <strong>💡 Conexión Matemática:</strong>
+        Conectar billetes con el mínimo número de vagones equivale al problema del <em>Camino Mínimo (Dijkstra)</em> y al
+        <em>Árbol de Expansión Mínima (Kruskal/Prim)</em>. El <strong>número ciclomático</strong> (E − V + C) mide cuántos
+        ciclos independientes tiene tu red ferroviaria, mientras que el <strong>Expreso Europeo</strong> busca el sendero
+        simple de aristas de mayor peso total.
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GUÍA DE REGLAS ==================== -->
+  <div id="modalGuide" class="modal-backdrop hidden">
+    <div class="modal-box wide-box" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="modal-header">
+        <h2 id="guideTitle">📖 MANUAL DEL MAQUINISTA · VAPOR SOBRE EUROPA</h2>
+        <button id="btnCloseGuide" type="button" class="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-block">
+          <h3>📱 Pizarra Digital + Móviles Secretos</h3>
+          <ul>
+            <li>Cada jugador escanea el <strong>QR</strong> para llevar en su móvil sus <strong>cartas de vagón</strong> y <strong>billetes de destino</strong>.</li>
+            <li>En la pestaña <strong>🎫 Misiones</strong> del móvil dispones de un <strong>mini-mapa privado</strong> donde puedes tocar cada billete para localizar sus ciudades sin desvelarlas al resto.</li>
+            <li>En tu turno realizas <strong>una única acción</strong> (desde el móvil o tocando el mapa/mercado en la pizarra):</li>
+          </ul>
+        </div>
+        <div class="guide-block">
+          <h3>⚙️ Las 4 Acciones del Turno</h3>
+          <ul>
+            <li><strong>🃏 Robar 2 cartas:</strong> del mercado visible o del mazo oculto. Tomar una <strong>Locomotora visible</strong> cuenta por las 2 cartas. Si salen 3 locomotoras visibles, el mercado se renueva.</li>
+            <li><strong>🛤️ Reclamar una ruta:</strong> juega tantas cartas del color de la ruta (o del mismo color en rutas grises) + locomotoras como casillas tenga.</li>
+            <li><strong>🎫 Robar billetes:</strong> robas 3 billetes secretos en tu móvil y debes conservar al menos 1.</li>
+            <li><strong>🏛️ Construir Estación:</strong> en cualquier ciudad libre (1.ª = 1 carta, 2.ª = 2 iguales, 3.ª = 3 iguales). Cada estación no usada suma <strong>+4 PV</strong>; las usadas toman prestada automáticamente la mejor ruta rival adyacente al final.</li>
+          </ul>
+        </div>
+        <div class="guide-block">
+          <h3>🚇 Túneles y ⛴️ Ferrís</h3>
+          <ul>
+            <li><strong>⛴️ Ferrís (agua):</strong> exigen al menos tantas <strong>Locomotoras</strong> como ranuras azules tenga la ruta.</li>
+            <li><strong>🚇 Túneles (borde almenado):</strong> al reclamarlos se revelan <strong>3 cartas del mazo</strong>. Por cada carta del color usado o Locomotora revelada, debes añadir +1 carta extra (o abortar conservando tus cartas).</li>
+            <li><strong>Vías dobles:</strong> en partidas de 2–3 jugadores solo se puede ocupar 1 de las dos vías paralelas.</li>
+          </ul>
+        </div>
+        <div class="guide-block">
+          <h3>🏆 Final de Partida y Puntuación</h3>
+          <ul>
+            <li>Cuando una compañía queda con <strong>2 o menos vagones</strong>, se activa la <strong>Última Ronda</strong> (todos juegan 1 turno final).</li>
+            <li>Se revelan los billetes secretos: los completados <strong>suman</strong> sus PV y los incompletos <strong>restan</strong>.</li>
+            <li>Se suman <strong>+4 PV</strong> por estación sobrante y <strong>+10 PV</strong> al <strong>Expreso Europeo</strong> (ruta continua más larga).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CEREMONIA FINAL DE VICTORIA ==================== -->
+  <div id="modalVictory" class="modal-backdrop hidden">
+    <div class="modal-box wide-box victory-box" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="victoryTitle">👑 GRAN CEREMONIA DEL EXPRESO EUROPEO</h2>
+          <p id="victorySub" class="modal-sub">Recuento final de rutas, billetes secretos, estaciones y ruta más larga</p>
+        </div>
+        <button id="btnCloseVictory" type="button" class="modal-close" aria-label="Ver mapa">✕</button>
+      </div>
+      <div id="victoryContent" class="victory-content"></div>
+      <div class="victory-actions">
+        <button id="btnInspectMap" type="button" class="hud-btn teal">🗺️ Ver mapa y Ruta Más Larga</button>
+        <button id="btnPlayAgain" type="button" class="hud-btn brass">🔄 Nueva partida en Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts de Sala Móvil + Motor de Vapor sobre Europa -->
+  <script src="../sala_movil/sdk.js"></script>
+  <script src="js/constants.js"></script>
+  <script src="js/map-data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

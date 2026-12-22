@@ -1,0 +1,760 @@
+/**
+ * vapor_europa/css/mando.css
+ * ============================================================================
+ * ESTILOS STEAMPUNK MÓVIL-FIRST PARA LA CARTERA PRIVADA (MANDO)
+ * ============================================================================
+ */
+:root {
+  --bg: #120c08;
+  --surface: #20150e;
+  --card: #291b12;
+  --inset: #160e09;
+  --brass: #d4a14c;
+  --brass-bright: #f7dc88;
+  --brass-dark: #85571a;
+  --teal: #3ea396;
+  --teal-bright: #8de4d7;
+  --border: rgba(212, 161, 76, 0.34);
+  --text: #f7eedc;
+  --muted: #c2b093;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  min-height: 100%;
+  font-family: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  background: radial-gradient(circle at 50% 0%, #2c1d13 0%, var(--bg) 72%);
+  color: var(--text);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==================== CABECERA MÓVIL ==================== */
+.mando-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: linear-gradient(180deg, #312015, #1b120b);
+  border-bottom: 2px solid var(--brass);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
+.player-badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.player-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--brass-bright);
+  background: #1a1009;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.player-meta {
+  min-width: 0;
+}
+
+.player-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--brass-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.dot.warn { background: #f59e0b; }
+.dot.err { background: #f43f5e; }
+
+.privacy-btn {
+  background: rgba(212, 161, 76, 0.16);
+  border: 1.5px solid var(--brass);
+  color: var(--brass-bright);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.privacy-btn.active {
+  background: var(--brass);
+  color: #191008;
+}
+
+/* ==================== CONTENEDOR PRINCIPAL ==================== */
+.mando-main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 10px 28px;
+}
+
+/* ==================== PANTALLA DE ACCESO ==================== */
+.join-card {
+  background: linear-gradient(155deg, #2b1d13, #170f09);
+  border: 2px solid var(--brass);
+  border-radius: 18px;
+  padding: 20px 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+}
+
+.join-brand {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.join-brand .badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(62, 163, 150, 0.16);
+  border: 1px solid var(--teal);
+  color: var(--teal-bright);
+  margin-bottom: 8px;
+}
+
+.join-brand h1 {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1.28rem;
+  color: var(--brass-bright);
+  margin-bottom: 4px;
+}
+
+.join-brand p {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.field {
+  margin-bottom: 13px;
+}
+
+.field label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--brass-bright);
+  margin-bottom: 5px;
+}
+
+.input {
+  width: 100%;
+  background: #140c07;
+  border: 1.5px solid var(--brass-dark);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--brass-bright);
+}
+
+.code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.avatar-picker {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.avatar-opt {
+  background: #160e09;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 0;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.avatar-opt.selected {
+  border-color: var(--brass-bright);
+  background: rgba(212, 161, 76, 0.25);
+}
+
+.btn-primary {
+  width: 100%;
+  background: linear-gradient(135deg, #d4a14c, #996518);
+  border: 1.5px solid var(--brass-bright);
+  color: #1c1005;
+  border-radius: 11px;
+  padding: 11px 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-secondary {
+  width: 100%;
+  background: #23170e;
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-teal {
+  width: 100%;
+  background: linear-gradient(135deg, #216e68, #144744);
+  border: 1.5px solid var(--teal-bright);
+  color: #e6fffa;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-danger {
+  width: 100%;
+  background: rgba(220, 38, 38, 0.2);
+  border: 1.5px solid #f87171;
+  color: #fecaca;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.status-banner {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  background: rgba(62, 163, 150, 0.16);
+  border: 1px solid var(--teal);
+  color: #d8fbf5;
+  text-align: center;
+}
+
+.status-banner.error {
+  background: rgba(220, 38, 38, 0.18);
+  border-color: #f87171;
+  color: #fecaca;
+}
+
+/* ==================== VISTA ACTIVA DEL JUEGO ==================== */
+.vapor-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wait-box {
+  background: linear-gradient(155deg, #291b12, #170f09);
+  border: 1.5px solid var(--brass);
+  border-radius: 16px;
+  padding: 26px 18px;
+  text-align: center;
+}
+
+.wait-box .w-ico { font-size: 2.5rem; margin-bottom: 8px; }
+.wait-box h2 { font-family: 'Cinzel', serif; font-size: 1.08rem; color: var(--brass-bright); margin-bottom: 6px; }
+.wait-box p { font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+
+/* Pestañas del móvil */
+.m-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.m-tab-btn {
+  background: #1b120b;
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 8px 6px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.m-tab-btn.active {
+  background: linear-gradient(135deg, #3c2716, #24160c);
+  border-color: var(--brass-bright);
+  color: var(--brass-bright);
+  box-shadow: 0 4px 12px rgba(212, 161, 76, 0.22);
+}
+
+.m-card {
+  background: linear-gradient(155deg, #281a11, #170f09);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 12px;
+}
+
+.m-card.highlight {
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 18px rgba(212, 161, 76, 0.22);
+}
+
+.m-card.alert {
+  border-color: #f59e0b;
+  background: linear-gradient(155deg, #3a210d, #1e1107);
+}
+
+.m-card-title {
+  font-family: 'Cinzel', serif;
+  font-size: 0.86rem;
+  color: var(--brass-bright);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.turn-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.comp-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.comp-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--brass-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  background: #180f09;
+}
+
+.comp-name {
+  font-family: 'Cinzel', serif;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--brass-bright);
+}
+
+.comp-stats {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.turn-badge {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+
+.turn-badge.my-turn {
+  background: linear-gradient(135deg, #d4a14c, #996518);
+  color: #1a0f04;
+}
+
+.phase-note {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(62, 163, 150, 0.14);
+  border: 1px solid rgba(62, 163, 150, 0.42);
+  font-size: 0.8rem;
+  color: #dcfaf4;
+  line-height: 1.35;
+}
+
+.notice-bar {
+  margin-top: 7px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid #f59e0b;
+  color: #fef3c7;
+  font-size: 0.78rem;
+}
+
+/* ==================== MANO PRIVADA DE CARTAS DE VAGÓN ==================== */
+.hand-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.hand-card {
+  position: relative;
+  border: 1.8px solid var(--c-light, var(--brass));
+  background: linear-gradient(160deg, var(--c-dark, #26180f), #140d08);
+  border-radius: 10px;
+  padding: 6px 5px 5px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.hand-card.empty {
+  opacity: 0.34;
+  filter: grayscale(0.5);
+}
+
+.hand-card .wagon-svg {
+  width: 100%;
+  max-width: 78px;
+  height: 36px;
+}
+
+.hand-card .hc-name {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fdf6e7;
+}
+
+.hand-card .hc-qty {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  background: #120b06;
+  border: 1px solid var(--brass-bright);
+  color: var(--brass-bright);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0 5px;
+  border-radius: 6px;
+}
+
+/* ==================== ACCIONES DE TURNO ==================== */
+.action-mode-bar {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-bottom: 9px;
+}
+
+.act-pill {
+  background: #1b120b;
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 9px 8px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.act-pill.active {
+  border-color: var(--brass-bright);
+  background: rgba(212, 161, 76, 0.22);
+  color: var(--brass-bright);
+}
+
+.act-pill:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.market-mobile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.m-market-btn {
+  border: 1.8px solid var(--c-light, var(--brass));
+  background: linear-gradient(160deg, var(--c-dark, #26180f), #140d08);
+  border-radius: 10px;
+  padding: 6px 5px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.73rem;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.m-market-btn .wagon-svg {
+  width: 100%;
+  max-width: 72px;
+  height: 34px;
+}
+
+.m-market-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.m-market-btn.blind-btn {
+  border-color: var(--brass-bright);
+  background: linear-gradient(155deg, #4b321a, #24150a);
+  justify-content: center;
+}
+
+/* Lista de rutas reclamables y pagos */
+.route-search {
+  width: 100%;
+  background: #140c07;
+  border: 1.5px solid var(--brass-dark);
+  border-radius: 9px;
+  padding: 7px 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  margin-bottom: 8px;
+}
+
+.route-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 270px;
+  overflow-y: auto;
+}
+
+.route-item {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 9px;
+}
+
+.ri-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.ri-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pay-opt-btn {
+  background: linear-gradient(135deg, #3c2614, #22140a);
+  border: 1.5px solid var(--brass);
+  color: var(--brass-bright);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ==================== BILLETES DE DESTINO Y MINI-MAPA PRIVADO ==================== */
+.ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ticket-card {
+  background: linear-gradient(135deg, #302114, #1b120b);
+  border: 1.5px solid var(--border);
+  border-left: 5px solid var(--brass);
+  border-radius: 11px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.ticket-card.selected,
+.ticket-card.focused {
+  border-color: #fde047;
+  background: linear-gradient(135deg, #473018, #26180c);
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.22);
+}
+
+.ticket-card.completed {
+  border-left-color: #4ade80;
+}
+
+.tk-cities {
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--text);
+}
+
+.tk-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.tk-pts {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #fde047;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--brass-dark);
+  border-radius: 8px;
+  padding: 4px 8px;
+  flex-shrink: 0;
+}
+
+.minimap-wrap {
+  background: #142229;
+  border: 1.5px solid var(--brass);
+  border-radius: 11px;
+  overflow: hidden;
+  margin-bottom: 9px;
+}
+
+.minimap-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Túnel en móvil */
+.tunnel-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.tunnel-card-pill {
+  border-radius: 8px;
+  padding: 7px 4px;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: #150d08;
+  border: 2px solid var(--border);
+}
+
+.tunnel-card-pill.match {
+  border-color: #fde047;
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+/* Tabla clasificación en móvil */
+.rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rank-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--c, var(--brass));
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 0.8rem;
+}
+
+/* ==================== CORTINA DE PRIVACIDAD 1-TOQUE ==================== */
+.privacy-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: radial-gradient(circle at 50% 35%, #2a1c12, #0d0805);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  cursor: pointer;
+}
+
+.privacy-shield .shield-icon { font-size: 4rem; margin-bottom: 12px; }
+.privacy-shield h2 { font-family: 'Cinzel', serif; color: var(--brass-bright); margin-bottom: 8px; }
+.privacy-shield p { color: var(--muted); max-width: 30ch; font-size: 0.9rem; line-height: 1.45; }
